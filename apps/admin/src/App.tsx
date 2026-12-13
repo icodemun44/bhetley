@@ -1,26 +1,40 @@
 import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { UserRole } from "@nepchat/types";
 import { AdminLayout, Sidebar, type SidebarItem } from "@nepchat/components";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { PlatformConfigPage } from "./features/platform-config/PlatformConfigPage";
+import { ReportsPage } from "./features/reports/ReportsPage";
+import { UsersPage } from "./features/users/UsersPage";
+import { PaymentsPage } from "./features/payments/PaymentsPage";
+import { AuditLogPage } from "./features/audit-log/AuditLogPage";
+import { ModerationLogPage } from "./features/moderation/ModerationLogPage";
+import { TeamPage } from "./features/team/TeamPage";
+import { useAdminIdentity } from "./features/auth/AdminIdentity";
 
-const NAV_ITEMS: SidebarItem[] = [
+const BASE_NAV_ITEMS: SidebarItem[] = [
   { href: "/", label: "Dashboard" },
   { href: "/usage-limit", label: "Usage limit" },
   { href: "/reports", label: "Reports" },
   { href: "/users", label: "Users" },
   { href: "/payments", label: "Payments" },
+  { href: "/moderation", label: "Moderation" },
   { href: "/audit-log", label: "Audit log" },
 ];
 
+const TEAM_NAV_ITEM: SidebarItem = { href: "/team", label: "Team" };
+
 export function App() {
   const location = useLocation();
+  const identity = useAdminIdentity();
+  const navItems =
+    identity.role === UserRole.SuperAdmin ? [...BASE_NAV_ITEMS, TEAM_NAV_ITEM] : BASE_NAV_ITEMS;
 
   return (
     <AdminLayout
-      brand="NepChat Admin"
+      brand="Bhetley Admin"
       sidebar={
         <Sidebar
-          items={NAV_ITEMS}
+          items={navItems}
           activeHref={location.pathname}
           renderLink={({ item, isActive, className }) => (
             <Link
@@ -38,6 +52,12 @@ export function App() {
       <Routes>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/usage-limit" element={<PlatformConfigPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/users" element={<UsersPage />} />
+        <Route path="/payments" element={<PaymentsPage />} />
+        <Route path="/moderation" element={<ModerationLogPage />} />
+        <Route path="/audit-log" element={<AuditLogPage />} />
+        {identity.role === UserRole.SuperAdmin && <Route path="/team" element={<TeamPage />} />}
       </Routes>
     </AdminLayout>
   );

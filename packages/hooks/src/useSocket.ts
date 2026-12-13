@@ -16,6 +16,7 @@ export type SocketConnectionState =
 export interface UseSocketResult {
   socket: Socket | null;
   connectionState: SocketConnectionState;
+  connectionError: string | null;
   iceServers: IceServersPayload | null;
 }
 
@@ -24,6 +25,7 @@ export function useSocket(url: string): UseSocketResult {
   const [connectionState, setConnectionState] = useState<SocketConnectionState>(
     SocketConnectionState.Connecting,
   );
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const [iceServers, setIceServers] = useState<IceServersPayload | null>(null);
 
   useEffect(() => {
@@ -34,11 +36,18 @@ export function useSocket(url: string): UseSocketResult {
 
     setSocket(instance);
     setConnectionState(SocketConnectionState.Connecting);
+    setConnectionError(null);
     setIceServers(null);
 
-    instance.on("connect", () => setConnectionState(SocketConnectionState.Connected));
+    instance.on("connect", () => {
+      setConnectionState(SocketConnectionState.Connected);
+      setConnectionError(null);
+    });
     instance.on("disconnect", () => setConnectionState(SocketConnectionState.Disconnected));
-    instance.on("connect_error", () => setConnectionState(SocketConnectionState.Error));
+    instance.on("connect_error", (error: Error) => {
+      setConnectionState(SocketConnectionState.Error);
+      setConnectionError(error.message);
+    });
     instance.on(ServerSocketEvent.IceServers, (payload: IceServersPayload) => {
       setIceServers(payload);
     });
@@ -49,5 +58,5 @@ export function useSocket(url: string): UseSocketResult {
     };
   }, [url]);
 
-  return { socket, connectionState, iceServers };
+  return { socket, connectionState, connectionError, iceServers };
 }

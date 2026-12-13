@@ -15,6 +15,7 @@ import "@nepchat/design-system/tokens.css";
 import "./styles/global.css";
 import { App } from "./App";
 import { apiClient } from "./lib/api-client";
+import { AdminGate } from "./features/auth/AdminIdentity";
 
 const rootElement = document.getElementById("root");
 
@@ -29,7 +30,9 @@ createRoot(rootElement).render(
     <ApiClientContext.Provider value={apiClient}>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <App />
+          <AdminGate>
+            <App />
+          </AdminGate>
         </BrowserRouter>
       </QueryClientProvider>
     </ApiClientContext.Provider>
