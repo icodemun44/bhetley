@@ -1,4 +1,4 @@
-import type { ChatMode, SessionEndReason, ReportReason } from "./enums.js";
+import type { ChatMode, Interest, NepalCity, SessionEndReason, ReportReason } from "./enums.js";
 
 export const ClientSocketEvent = {
   JoinQueue: "queue:join",
@@ -10,6 +10,7 @@ export const ClientSocketEvent = {
   WebrtcIceCandidate: "webrtc:ice-candidate",
   Heartbeat: "usage:heartbeat",
   SendMessage: "chat:message:send",
+  FrameSample: "moderation:frame-sample",
 } as const;
 export type ClientSocketEvent = (typeof ClientSocketEvent)[keyof typeof ClientSocketEvent];
 
@@ -41,6 +42,8 @@ export type SocketErrorCode = (typeof SocketErrorCode)[keyof typeof SocketErrorC
 
 export interface JoinQueuePayload {
   mode: ChatMode;
+  interests?: Interest[];
+  city?: NepalCity;
 }
 
 export interface SkipPayload {
@@ -79,6 +82,13 @@ export interface MatchedPayload {
   sessionId: string;
   mode: ChatMode;
   isInitiator: boolean;
+  shouldSampleRemote: boolean;
+  partnerIsRegistered: boolean;
+}
+
+export interface FrameSamplePayload {
+  sessionId: string;
+  imageBase64: string;
 }
 
 export interface SessionEndedPayload {

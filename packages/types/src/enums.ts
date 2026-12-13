@@ -7,8 +7,29 @@ export type ParticipantKind = (typeof ParticipantKind)[keyof typeof ParticipantK
 export const UserRole = {
   Member: "MEMBER",
   Admin: "ADMIN",
+  SuperAdmin: "SUPER_ADMIN",
 } as const;
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+
+export const AuditAction = {
+  PlatformConfigUpdated: "PLATFORM_CONFIG_UPDATED",
+  AdminInviteSent: "ADMIN_INVITE_SENT",
+  AdminInviteRevoked: "ADMIN_INVITE_REVOKED",
+  AdminInviteAccepted: "ADMIN_INVITE_ACCEPTED",
+  UserSuspended: "USER_SUSPENDED",
+  UserBanned: "USER_BANNED",
+  UserReinstated: "USER_REINSTATED",
+  ReportStatusChanged: "REPORT_STATUS_CHANGED",
+} as const;
+export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
+
+export const AuditTargetType = {
+  PlatformConfig: "PLATFORM_CONFIG",
+  AdminInvite: "ADMIN_INVITE",
+  User: "USER",
+  Report: "REPORT",
+} as const;
+export type AuditTargetType = (typeof AuditTargetType)[keyof typeof AuditTargetType];
 
 export const AccountStatus = {
   Active: "ACTIVE",
@@ -45,6 +66,46 @@ export const ReportReason = {
   Other: "OTHER",
 } as const;
 export type ReportReason = (typeof ReportReason)[keyof typeof ReportReason];
+
+export const Interest = {
+  Music: "MUSIC",
+  Movies: "MOVIES",
+  Gaming: "GAMING",
+  Sports: "SPORTS",
+  Travel: "TRAVEL",
+  Food: "FOOD",
+  Books: "BOOKS",
+  Technology: "TECHNOLOGY",
+  Art: "ART",
+  Fashion: "FASHION",
+  Trekking: "TREKKING",
+  Fitness: "FITNESS",
+} as const;
+export type Interest = (typeof Interest)[keyof typeof Interest];
+
+export const NepalCity = {
+  Kathmandu: "KATHMANDU",
+  Pokhara: "POKHARA",
+  Lalitpur: "LALITPUR",
+  Bhaktapur: "BHAKTAPUR",
+  Biratnagar: "BIRATNAGAR",
+  Birgunj: "BIRGUNJ",
+  Dharan: "DHARAN",
+  Butwal: "BUTWAL",
+  Nepalgunj: "NEPALGUNJ",
+  Hetauda: "HETAUDA",
+  Dhangadhi: "DHANGADHI",
+  Itahari: "ITAHARI",
+  Janakpur: "JANAKPUR",
+  Bharatpur: "BHARATPUR",
+  Ghorahi: "GHORAHI",
+  Tulsipur: "TULSIPUR",
+  Bhairahawa: "BHAIRAHAWA",
+  Surkhet: "SURKHET",
+  Ilam: "ILAM",
+  Damak: "DAMAK",
+} as const;
+export type NepalCity = (typeof NepalCity)[keyof typeof NepalCity];
 
 export const ReportStatus = {
   Open: "OPEN",
@@ -108,3 +169,16 @@ export const MessageKind = {
   Direct: "DIRECT",
 } as const;
 export type MessageKind = (typeof MessageKind)[keyof typeof MessageKind];
+
+export const CoinLedgerEntryType = {
+  Purchase: "PURCHASE",
+  GiftSent: "GIFT_SENT",
+  GiftReceived: "GIFT_RECEIVED",
+} as const;
+export type CoinLedgerEntryType = (typeof CoinLedgerEntryType)[keyof typeof CoinLedgerEntryType];
+
+export const CoinGiftStatus = {
+  Pending: "PENDING",
+  Claimed: "CLAIMED",
+} as const;
+export type CoinGiftStatus = (typeof CoinGiftStatus)[keyof typeof CoinGiftStatus];

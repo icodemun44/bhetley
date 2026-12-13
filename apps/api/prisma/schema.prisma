@@ -17,8 +17,40 @@ enum ParticipantKind {
 enum UserRole {
   MEMBER
   ADMIN
+  SUPER_ADMIN
 
   @@map("user_role")
+}
+
+enum AuditAction {
+  PLATFORM_CONFIG_UPDATED
+  ADMIN_INVITE_SENT
+  ADMIN_INVITE_REVOKED
+  ADMIN_INVITE_ACCEPTED
+  USER_SUSPENDED
+  USER_BANNED
+  USER_REINSTATED
+  REPORT_STATUS_CHANGED
+
+  @@map("audit_action")
+}
+
+enum AuditTargetType {
+  PLATFORM_CONFIG
+  ADMIN_INVITE
+  USER
+  REPORT
+
+  @@map("audit_target_type")
+}
+
+enum ModerationEventType {
+  TEXT_FLAGGED
+  FRAME_FLAGGED
+  SAMPLING_MISSING
+  REPORT_FILED
+
+  @@map("moderation_event_type")
 }
 
 enum AccountStatus {
@@ -38,44 +70,55 @@ model Participant {
   user              User?
   anonymousIdentity AnonymousIdentity?
 
-  chatSessionsAsA  ChatSession[] @relation("ChatSessionParticipantA")
-  chatSessionsAsB  ChatSession[] @relation("ChatSessionParticipantB")
-  blocksMade       Block[]       @relation("BlockBlocker")
-  blocksReceived   Block[]       @relation("BlockBlocked")
-  reportsFiled     Report[]      @relation("ReportReporter")
-  reportsReceived  Report[]      @relation("ReportReported")
+  chatSessionsAsA  ChatSession[]     @relation("ChatSessionParticipantA")
+  chatSessionsAsB  ChatSession[]     @relation("ChatSessionParticipantB")
+  blocksMade       Block[]           @relation("BlockBlocker")
+  blocksReceived   Block[]           @relation("BlockBlocked")
+  reportsFiled     Report[]          @relation("ReportReporter")
+  reportsReceived  Report[]          @relation("ReportReported")
   usageLedgers     UsageLedger[]
   adRewards        AdReward[]
-  messagesSent     Message[]     @relation("MessageSender")
-  messagesReceived Message[]     @relation("MessageRecipient")
+  messagesSent     Message[]         @relation("MessageSender")
+  messagesReceived Message[]         @relation("MessageRecipient")
+  moderationEvents ModerationEvent[]
 
   @@map("participants")
 }
 
 model User {
-  id                String        @id @default(cuid())
-  participantId     String        @unique
-  participant       Participant   @relation(fields: [participantId], references: [id])
-  phoneHash         String?       @unique
-  phoneEncrypted    String?
-  googleId          String?       @unique
-  emailHash         String?       @unique
-  emailEncrypted    String?
-  signupCountryCode String?
-  role              UserRole      @default(MEMBER)
-  status            AccountStatus @default(ACTIVE)
-  nickname          String?
-  languagePref      String?
-  tosAcceptedAt     DateTime?
-  ageAttestedAt     DateTime?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  id                   String        @id @default(cuid())
+  participantId        String        @unique
+  participant          Participant   @relation(fields: [participantId], references: [id])
+  phoneHash            String?       @unique
+  phoneEncrypted       String?
+  googleId             String?       @unique
+  emailHash            String?       @unique
+  emailEncrypted       String?
+  signupCountryCode    String?
+  role                 UserRole      @default(MEMBER)
+  status               AccountStatus @default(ACTIVE)
+  nickname             String?
+  languagePref         String?
+  hideFromMatchHistory Boolean       @default(false)
+  tosAcceptedAt        DateTime?
+  ageAttestedAt        DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
 
-  authSessions    AuthSession[]
-  subscription    Subscription?
-  following       Follow[]         @relation("FollowerUser")
-  followers       Follow[]         @relation("FollowingUser")
-  paymentAttempts PaymentAttempt[]
+  authSessions        AuthSession[]
+  subscription        Subscription?
+  following           Follow[]              @relation("FollowerUser")
+  followers           Follow[]              @relation("FollowingUser")
+  paymentAttempts     PaymentAttempt[]
+  adminInvitesSent    AdminInvite[]         @relation("AdminInviteInviter")
+  adminInviteAccepted AdminInvite?          @relation("AdminInviteAcceptedBy")
+  auditLogsWritten    AuditLog[]
+  reportsReviewed     Report[]              @relation("ReportReviewer")
+  coinWallet          CoinWallet?
+  coinLedgerEntries   CoinLedgerEntry[]
+  coinPurchaseAttempts CoinPurchaseAttempt[]
+  coinGiftsSent       CoinGift[]            @relation("CoinGiftSender")
+  coinGiftsReceived   CoinGift[]            @relation("CoinGiftRecipient")
 
   @@map("users")
 }
@@ -171,8 +214,10 @@ model ChatSession {
   endedAt        DateTime?
   endReason      SessionEndReason?
 
-  reports  Report[]
-  messages Message[]
+  reports          Report[]
+  messages         Message[]
+  moderationEvents ModerationEvent[]
+  coinGifts        CoinGift[]
 
   @@index([participantAId, startedAt])
   @@index([participantBId, startedAt])
@@ -203,17 +248,73 @@ model Report {
   reason                ReportReason
   details               String?
   status                ReportStatus @default(OPEN)
+  reviewedByUserId      String?
+  reviewedByUser        User?        @relation("ReportReviewer", fields: [reviewedByUserId], references: [id])
+  reviewedAt            DateTime?
+  resolutionNotes       String?
   createdAt             DateTime     @default(now())
 
   @@index([reportedParticipantId, createdAt])
+  @@index([status, createdAt])
   @@map("reports")
 }
 
+model AdminInvite {
+  id               String    @id @default(cuid())
+  emailHash        String    @unique
+  emailEncrypted   String
+  tokenHash        String    @unique
+  invitedByUserId  String
+  invitedByUser    User      @relation("AdminInviteInviter", fields: [invitedByUserId], references: [id])
+  acceptedByUserId String?   @unique
+  acceptedByUser   User?     @relation("AdminInviteAcceptedBy", fields: [acceptedByUserId], references: [id])
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([invitedByUserId, createdAt])
+  @@map("admin_invites")
+}
+
+model AuditLog {
+  id          String          @id @default(cuid())
+  actorUserId String
+  actor       User            @relation(fields: [actorUserId], references: [id])
+  action      AuditAction
+  targetType  AuditTargetType
+  targetId    String
+  metadata    Json?
+  createdAt   DateTime        @default(now())
+
+  @@index([targetType, targetId])
+  @@index([actorUserId, createdAt])
+  @@map("audit_logs")
+}
+
+model ModerationEvent {
+  id            String              @id @default(cuid())
+  participantId String
+  participant   Participant         @relation(fields: [participantId], references: [id])
+  chatSessionId String?
+  chatSession   ChatSession?        @relation(fields: [chatSessionId], references: [id])
+  type          ModerationEventType
+  detail        String?
+  createdAt     DateTime            @default(now())
+
+  @@index([participantId, createdAt])
+  @@index([type, createdAt])
+  @@map("moderation_events")
+}
+
 model PlatformConfig {
-  id               String   @id @default(cuid())
-  singleton        Boolean  @unique @default(true)
-  freeDailySeconds Int      @default(7200)
-  updatedAt        DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  singleton            Boolean  @unique @default(true)
+  freeDailySeconds     Int      @default(7200)
+  sponsorBannerEnabled Boolean  @default(false)
+  sponsorBannerText    String?
+  sponsorBannerLinkUrl String?
+  updatedAt            DateTime @updatedAt
 
   @@map("platform_config")
 }
@@ -372,4 +473,87 @@ model SubscriptionEvent {
   @@unique([paymentAttemptId])
   @@index([subscriptionId, createdAt])
   @@map("subscription_events")
+}
+
+enum CoinLedgerEntryType {
+  PURCHASE
+  GIFT_SENT
+  GIFT_RECEIVED
+
+  @@map("coin_ledger_entry_type")
+}
+
+enum CoinGiftStatus {
+  PENDING
+  CLAIMED
+
+  @@map("coin_gift_status")
+}
+
+model CoinWallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@map("coin_wallets")
+}
+
+model CoinLedgerEntry {
+  id                String               @id @default(cuid())
+  userId            String
+  user              User                 @relation(fields: [userId], references: [id])
+  type              CoinLedgerEntryType
+  amount            Int
+  coinGiftId        String?
+  coinGift          CoinGift?            @relation(fields: [coinGiftId], references: [id])
+  purchaseAttemptId String?
+  purchaseAttempt   CoinPurchaseAttempt? @relation(fields: [purchaseAttemptId], references: [id])
+  createdAt         DateTime             @default(now())
+
+  @@index([userId, createdAt])
+  @@map("coin_ledger_entries")
+}
+
+model CoinGift {
+  id              String         @id @default(cuid())
+  senderUserId    String
+  senderUser      User           @relation("CoinGiftSender", fields: [senderUserId], references: [id])
+  recipientUserId String
+  recipientUser   User           @relation("CoinGiftRecipient", fields: [recipientUserId], references: [id])
+  chatSessionId   String?
+  chatSession     ChatSession?   @relation(fields: [chatSessionId], references: [id])
+  amount          Int
+  status          CoinGiftStatus @default(PENDING)
+  createdAt       DateTime       @default(now())
+  claimedAt       DateTime?
+
+  ledgerEntries CoinLedgerEntry[]
+
+  @@index([recipientUserId, status, createdAt])
+  @@index([senderUserId, createdAt])
+  @@map("coin_gifts")
+}
+
+model CoinPurchaseAttempt {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+  coins           Int
+  amountNpr       Int
+  productCode     String
+  transactionUuid String        @unique
+  status          PaymentStatus @default(PENDING)
+  refId           String?
+  initiatedAt     DateTime      @default(now())
+  expiresAt       DateTime
+  resolvedAt      DateTime?
+  updatedAt       DateTime      @updatedAt
+
+  ledgerEntries CoinLedgerEntry[]
+
+  @@index([userId, initiatedAt])
+  @@index([status, expiresAt])
+  @@map("coin_purchase_attempts")
 }
