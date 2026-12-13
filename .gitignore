@@ -23,6 +23,8 @@ playwright/.cache/
 .DS_Store
 Thumbs.db
 
+.claude-flow/
+
 .vscode/*
 !.vscode/extensions.json
 .idea/

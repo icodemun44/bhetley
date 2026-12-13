@@ -109,10 +109,10 @@ There is no self-serve signup for the admin panel and no separate login form —
 to the admin panel instead of the regular app shell (same shared session, client-side redirect).
 Visiting the admin panel while signed out bounces you to web's login and back.
 
-This platform has no passwords anywhere — authentication is phone OTP only. The **first** admin in
-an environment is therefore bootstrapped by phone number: set `ADMIN_BOOTSTRAP_PHONE` in
-`apps/api/.env`, and while zero `ADMIN` users exist, the next successful OTP verification for that
-number promotes the account to `ADMIN`. It fires once. From there, invite further admins from the
+This platform has no passwords anywhere — authentication is Google sign-in only. The **first**
+admin in an environment is therefore bootstrapped by email: set `ADMIN_BOOTSTRAP_EMAIL` in
+`apps/api/.env`, and while zero `ADMIN` users exist, the next Google sign-in matching that exact
+email promotes the account to `ADMIN`. It fires once. From there, invite further admins from the
 Team screen.
 
 ## Database Scripts
@@ -132,7 +132,7 @@ Run from `apps/api` (or via `pnpm --filter @nepchat/api <script>`):
 | File              | Used by              | Notes                                                                                                                      |
 | ----------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `.env`            | `docker-compose.yml` | Postgres credentials and published ports                                                                                   |
-| `apps/api/.env`   | API                  | `DATABASE_URL`, `JWT_SECRET`, token TTLs, `ALLOWED_ORIGINS`, OTP provider settings, `ADMIN_BOOTSTRAP_PHONE`, feature flags |
+| `apps/api/.env`   | API                  | `DATABASE_URL`, `JWT_SECRET`, token TTLs, `ALLOWED_ORIGINS`, Google OAuth settings, `ADMIN_BOOTSTRAP_EMAIL`, feature flags |
 | `apps/web/.env`   | Web                  | `API_URL`, `SITE_URL` (server-only); `NEXT_PUBLIC_*` values are exposed to the browser                                     |
 | `apps/admin/.env` | Admin                | `VITE_API_URL`, `VITE_WEB_URL` — both sent to the browser bundle                                                           |
 
