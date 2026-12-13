@@ -8,6 +8,7 @@ import {
 import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
 import { logger } from "../../shared/logger.js";
 import { endChatSession } from "../chat-session/service.js";
+import { clearExpectationsForSession } from "../moderation/sampling-tracker.js";
 import { fileReport } from "../safety/report.service.js";
 import { reportSchema } from "../safety/schemas.js";
 import {
@@ -37,6 +38,7 @@ export async function endActiveSessionForSocket(
   const pair = clearPair(socket.id);
   if (!pair) return;
 
+  clearExpectationsForSession(pair.sessionId);
   await endChatSession(pair.sessionId, reason);
 
   const partnerSocketId = pair.socketIdA === socket.id ? pair.socketIdB : pair.socketIdA;
@@ -67,6 +69,8 @@ export function registerMatchingHandlers(io: AppSocketServer, socket: AppSocket)
       participantId: socket.data.actor.participantId,
       mode: parsed.data.mode,
       joinedAt: Date.now(),
+      interests: parsed.data.interests ?? [],
+      city: parsed.data.city ?? null,
     });
     emitQueueStatus(socket, parsed.data.mode);
     void triggerPairingTick(io);

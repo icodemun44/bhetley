@@ -3,10 +3,19 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ChatMode, type ReportReason, SessionEndReason } from "@nepchat/types";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  ChatMode,
+  type Interest,
+  type NepalCity,
+  type ReportReason,
+  SessionEndReason,
+} from "@nepchat/types";
 import {
   LocalMediaStatus,
   MatchmakingStatus,
+  type MatchPreferences,
+  useFrameSampling,
   useLocalMedia,
   useMatchmaking,
   useSocket,
@@ -14,7 +23,8 @@ import {
   useUsage,
   useWebRtc,
 } from "@nepchat/hooks";
-import { Flag, FlipHorizontal2, PhoneOff, SkipForward } from "lucide-react";
+import { ApiRequestError } from "@nepchat/client";
+import { Coins, Flag, FlipHorizontal2, PhoneOff, SkipForward } from "lucide-react";
 import {
   Button,
   buttonVariants,
@@ -28,21 +38,55 @@ import {
   VideoTile,
 } from "@nepchat/design-system";
 import { apiClient, API_BASE_URL } from "@/lib/api-client";
+import { RewardedAdDialog } from "@/features/ads/RewardedAdDialog";
+import { SponsorBanner } from "@/features/ads/SponsorBanner";
+import { SendCoinsDialog } from "@/features/coins/SendCoinsDialog";
+import { MatchPreferencesPicker } from "./MatchPreferencesPicker";
 import { ReportDialog } from "./ReportDialog";
 
 type PendingIntent = "skip" | "leave" | null;
 
+const MATCH_PREFERENCES_STORAGE_KEY = "nepchat:match-preferences";
+
+interface StoredMatchPreferences {
+  interests: Interest[];
+  city: NepalCity | null;
+}
+
+function loadStoredPreferences(): StoredMatchPreferences {
+  if (typeof window === "undefined") return { interests: [], city: null };
+  try {
+    const raw = window.localStorage.getItem(MATCH_PREFERENCES_STORAGE_KEY);
+    if (!raw) return { interests: [], city: null };
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return { interests: [], city: null };
+    const candidate = parsed as Partial<StoredMatchPreferences>;
+    return {
+      interests: Array.isArray(candidate.interests) ? candidate.interests : [],
+      city: typeof candidate.city === "string" ? candidate.city : null,
+    };
+  } catch {
+    return { interests: [], city: null };
+  }
+}
+
 export function ChatExperience() {
   const t = useTranslations("chat");
+  const queryClient = useQueryClient();
   const [identityReady, setIdentityReady] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const [isAdOpen, setIsAdOpen] = useState(false);
+  const [isSendCoinsOpen, setIsSendCoinsOpen] = useState(false);
   const [startRequestId, setStartRequestId] = useState(0);
+  const [interests, setInterests] = useState<Interest[]>([]);
+  const [city, setCity] = useState<NepalCity | null>(null);
   const wantsToSearchRef = useRef(false);
   const pendingIntentRef = useRef<PendingIntent>(null);
   const desiredModeRef = useRef<ChatMode>(ChatMode.Video);
+  const desiredPreferencesRef = useRef<MatchPreferences>({});
 
   const localMedia = useLocalMedia();
-  const { socket, iceServers } = useSocket(identityReady ? API_BASE_URL : "");
+  const { socket, connectionError, iceServers } = useSocket(identityReady ? API_BASE_URL : "");
   const matchmaking = useMatchmaking(socket);
   const isMatched = matchmaking.status === MatchmakingStatus.Matched;
   const isVideoMatch = isMatched && matchmaking.mode === ChatMode.Video;
@@ -56,6 +100,12 @@ export function ChatExperience() {
   });
   const usage = useUsage({ socket, sessionId: isMatched ? matchmaking.sessionId : null });
   const textChat = useTextChat({ socket, sessionId: isTextMatch ? matchmaking.sessionId : null });
+  useFrameSampling({
+    socket,
+    sessionId: isVideoMatch ? matchmaking.sessionId : null,
+    remoteStream: webrtc.remoteStream,
+    enabled: isVideoMatch && matchmaking.shouldSampleRemote,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -68,6 +118,18 @@ export function ChatExperience() {
   }, []);
 
   useEffect(() => {
+    const stored = loadStoredPreferences();
+    setInterests(stored.interests);
+    setCity(stored.city);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const value: StoredMatchPreferences = { interests, city };
+    window.localStorage.setItem(MATCH_PREFERENCES_STORAGE_KEY, JSON.stringify(value));
+  }, [interests, city]);
+
+  useEffect(() => {
     if (!wantsToSearchRef.current) return;
     if (matchmaking.status !== MatchmakingStatus.Idle) return;
     if (!socket) return;
@@ -78,7 +140,7 @@ export function ChatExperience() {
       return;
     }
     wantsToSearchRef.current = false;
-    matchmaking.join(desiredModeRef.current);
+    matchmaking.join(desiredModeRef.current, desiredPreferencesRef.current);
   }, [socket, localMedia.status, matchmaking.status, matchmaking.join, startRequestId]);
 
   useEffect(() => {
@@ -86,7 +148,7 @@ export function ChatExperience() {
     const intent = pendingIntentRef.current;
     pendingIntentRef.current = null;
     if (intent === "skip") {
-      matchmaking.join(desiredModeRef.current);
+      matchmaking.join(desiredModeRef.current, desiredPreferencesRef.current);
     } else if (intent === "leave") {
       matchmaking.leaveQueue();
       localMedia.stop();
@@ -96,13 +158,17 @@ export function ChatExperience() {
   const handleStart = useCallback(
     async (mode: ChatMode) => {
       desiredModeRef.current = mode;
+      desiredPreferencesRef.current = {
+        ...(interests.length > 0 ? { interests } : {}),
+        ...(city !== null ? { city } : {}),
+      };
       wantsToSearchRef.current = true;
       setStartRequestId((current) => current + 1);
       await apiClient.auth.me();
       setIdentityReady(true);
       if (mode === ChatMode.Video) await localMedia.request();
     },
-    [localMedia.request],
+    [localMedia.request, interests, city],
   );
 
   const handleSkip = useCallback(() => {
@@ -116,7 +182,7 @@ export function ChatExperience() {
   }, [matchmaking.skip]);
 
   const handleFindAgain = useCallback(() => {
-    matchmaking.join(desiredModeRef.current);
+    matchmaking.join(desiredModeRef.current, desiredPreferencesRef.current);
   }, [matchmaking.join]);
 
   const handleReportSubmit = useCallback(
@@ -126,6 +192,28 @@ export function ChatExperience() {
     },
     [matchmaking.report],
   );
+
+  const sendGiftMutation = useMutation({
+    mutationFn: (amount: number) => {
+      const sessionId = matchmaking.sessionId;
+      if (!sessionId) return Promise.reject(new Error("No active session"));
+      return apiClient.coins.sendGiftToSession(sessionId, amount);
+    },
+    onSuccess: () => {
+      setIsSendCoinsOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ["coins", "wallet"] });
+    },
+  });
+
+  if (connectionError === "REGION_BLOCKED") {
+    return (
+      <ChatMessageScreen
+        title={t("regionBlockedTitle")}
+        body={t("regionBlockedBody")}
+        action={null}
+      />
+    );
+  }
 
   if (localMedia.status === LocalMediaStatus.Denied) {
     return (
@@ -158,10 +246,27 @@ export function ChatExperience() {
   }
 
   if (matchmaking.status === MatchmakingStatus.Searching) {
+    const isPreparingVideo = desiredModeRef.current === ChatMode.Video;
+
     return (
       <ChatMessageScreen
         title={t("searchingTitle")}
         body={t("searchingSubtitle")}
+        media={
+          isPreparingVideo ? (
+            <div className="w-full max-w-xs">
+              <VideoTile
+                stream={localMedia.stream}
+                muted
+                mirrored={localMedia.isSelfViewMirrored}
+                cameraOff={!localMedia.isCameraOn}
+                label={t("you")}
+                className="aspect-video w-full"
+              />
+              <p className="mt-2 text-xs text-muted-foreground">{t("cameraPreviewHint")}</p>
+            </div>
+          ) : undefined
+        }
         action={
           <>
             <Spinner size={28} />
@@ -175,19 +280,28 @@ export function ChatExperience() {
   }
 
   if (matchmaking.status === MatchmakingStatus.Ended) {
+    const isTimeLimitReached = matchmaking.endReason === SessionEndReason.TimeLimitReached;
+
     return (
-      <ChatMessageScreen
-        title={t("endedTitle")}
-        body={t(`endReasons.${matchmaking.endReason ?? SessionEndReason.PeerDisconnected}`)}
-        action={
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button onClick={handleFindAgain}>{t("findAnother")}</Button>
-            <Link href="/" className={buttonVariants({ variant: "secondary" })}>
-              {t("backHome")}
-            </Link>
-          </div>
-        }
-      />
+      <>
+        <ChatMessageScreen
+          title={t("endedTitle")}
+          body={t(`endReasons.${matchmaking.endReason ?? SessionEndReason.PeerDisconnected}`)}
+          action={
+            <div className="flex flex-col gap-3 sm:flex-row">
+              {isTimeLimitReached ? (
+                <Button onClick={() => setIsAdOpen(true)}>{t("watchAdButton")}</Button>
+              ) : (
+                <Button onClick={handleFindAgain}>{t("findAnother")}</Button>
+              )}
+              <Link href="/" className={buttonVariants({ variant: "secondary" })}>
+                {t("backHome")}
+              </Link>
+            </div>
+          }
+        />
+        <RewardedAdDialog open={isAdOpen} onOpenChange={setIsAdOpen} onGranted={handleFindAgain} />
+      </>
     );
   }
 
@@ -204,6 +318,13 @@ export function ChatExperience() {
               </span>
             )}
             <div className="flex items-center gap-1">
+              {matchmaking.partnerIsRegistered && (
+                <IconButton
+                  icon={<Coins size={18} />}
+                  label={t("sendCoins")}
+                  onClick={() => setIsSendCoinsOpen(true)}
+                />
+              )}
               <IconButton
                 icon={<SkipForward size={18} />}
                 label="Next"
@@ -235,6 +356,22 @@ export function ChatExperience() {
           onOpenChange={setIsReportOpen}
           onSubmit={handleReportSubmit}
         />
+        <SendCoinsDialog
+          open={isSendCoinsOpen}
+          onOpenChange={(next) => {
+            setIsSendCoinsOpen(next);
+            if (!next) sendGiftMutation.reset();
+          }}
+          onSubmit={(amount) => sendGiftMutation.mutate(amount)}
+          isSubmitting={sendGiftMutation.isPending}
+          errorMessage={
+            sendGiftMutation.error instanceof ApiRequestError
+              ? sendGiftMutation.error.message
+              : sendGiftMutation.isError
+                ? t("sendError")
+                : undefined
+          }
+        />
       </>
     );
   }
@@ -254,6 +391,15 @@ export function ChatExperience() {
               <div className="absolute top-4 left-1/2 -translate-x-1/2 rounded-full bg-video-chrome-bg px-3 py-1 text-sm font-medium text-video-chrome-text">
                 {t("timeRemainingLabel")}: {formatRemainingTime(usage.remainingSeconds)}
               </div>
+            )}
+            {matchmaking.partnerIsRegistered && (
+              <IconButton
+                icon={<Coins size={18} />}
+                label={t("sendCoins")}
+                variant="secondary"
+                onClick={() => setIsSendCoinsOpen(true)}
+                className="absolute top-4 right-4"
+              />
             )}
             <div className="absolute bottom-24 right-4 sm:bottom-28 sm:right-8">
               <VideoTile
@@ -290,6 +436,22 @@ export function ChatExperience() {
           onOpenChange={setIsReportOpen}
           onSubmit={handleReportSubmit}
         />
+        <SendCoinsDialog
+          open={isSendCoinsOpen}
+          onOpenChange={(next) => {
+            setIsSendCoinsOpen(next);
+            if (!next) sendGiftMutation.reset();
+          }}
+          onSubmit={(amount) => sendGiftMutation.mutate(amount)}
+          isSubmitting={sendGiftMutation.isPending}
+          errorMessage={
+            sendGiftMutation.error instanceof ApiRequestError
+              ? sendGiftMutation.error.message
+              : sendGiftMutation.isError
+                ? t("sendError")
+                : undefined
+          }
+        />
       </>
     );
   }
@@ -299,11 +461,26 @@ export function ChatExperience() {
       title={t("introTitle")}
       body={t("introSubtitle")}
       action={
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button onClick={() => void handleStart(ChatMode.Video)}>{t("startButton")}</Button>
-          <Button variant="secondary" onClick={() => void handleStart(ChatMode.Text)}>
-            {t("startTextButton")}
-          </Button>
+        <div className="flex w-full flex-col items-center gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button onClick={() => void handleStart(ChatMode.Video)}>{t("startButton")}</Button>
+            <Button variant="secondary" onClick={() => void handleStart(ChatMode.Text)}>
+              {t("startTextButton")}
+            </Button>
+          </div>
+          <MatchPreferencesPicker
+            interests={interests}
+            city={city}
+            onToggleInterest={(interest) =>
+              setInterests((current) =>
+                current.includes(interest)
+                  ? current.filter((existing) => existing !== interest)
+                  : [...current, interest],
+              )
+            }
+            onChangeCity={setCity}
+          />
+          <SponsorBanner />
         </div>
       }
     />
@@ -313,6 +490,7 @@ export function ChatExperience() {
 interface ChatMessageScreenProps {
   title: string;
   body: string;
+  media?: ReactNode;
   action: ReactNode;
 }
 
@@ -324,7 +502,7 @@ function formatRemainingTime(totalSeconds: number): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-function ChatMessageScreen({ title, body, action }: ChatMessageScreenProps) {
+function ChatMessageScreen({ title, body, media, action }: ChatMessageScreenProps) {
   return (
     <main
       id="main-content"
@@ -333,6 +511,7 @@ function ChatMessageScreen({ title, body, action }: ChatMessageScreenProps) {
       <LiveRegion message={title} />
       <h1 className="text-balance text-2xl font-bold text-foreground">{title}</h1>
       {body !== "" && <p className="text-muted-foreground">{body}</p>}
+      {media !== undefined && <div className="mt-2 flex justify-center">{media}</div>}
       <div className="mt-2 flex flex-col items-center gap-3">{action}</div>
     </main>
   );

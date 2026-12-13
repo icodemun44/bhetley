@@ -36,6 +36,9 @@ afterAll(async () => {
   io.close();
   await new Promise<void>((resolve) => httpServer.close(() => resolve()));
 
+  await prisma.moderationEvent.deleteMany({
+    where: { participantId: { in: createdParticipantIds } },
+  });
   await prisma.report.deleteMany({
     where: { reporterParticipantId: { in: createdParticipantIds } },
   });

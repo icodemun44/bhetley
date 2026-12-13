@@ -1,7 +1,17 @@
-import { ChatMode, ClientSocketEvent, ServerSocketEvent, SocketErrorCode } from "@nepchat/types";
+import {
+  ChatMode,
+  ClientSocketEvent,
+  ModerationEventType,
+  ServerSocketEvent,
+  SessionEndReason,
+  SocketErrorCode,
+} from "@nepchat/types";
 import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
 import { logger } from "../../shared/logger.js";
+import { endActiveSessionForSocket } from "../matching/events.js";
 import { getActivePair } from "../matching/registry.js";
+import { moderateText } from "../moderation/text-classifier.js";
+import { writeModerationEvent } from "../moderation/moderation-event.service.js";
 import { createSessionMessage } from "./message.service.js";
 import { sessionMessageLimiter } from "./rate-limits.js";
 import { sendMessageSchema } from "./schemas.js";
@@ -25,6 +35,24 @@ export function registerChatHandlers(io: AppSocketServer, socket: AppSocket): vo
     const partnerSocketId = pair.socketIdA === socket.id ? pair.socketIdB : pair.socketIdA;
     const partnerSocket = io.sockets.sockets.get(partnerSocketId);
     if (!partnerSocket) return;
+
+    const moderation = moderateText(parsed.data.body);
+    if (moderation.flagged) {
+      void (async () => {
+        try {
+          await writeModerationEvent({
+            participantId: socket.data.actor.participantId,
+            type: ModerationEventType.TextFlagged,
+            chatSessionId: pair.sessionId,
+            ...(moderation.matchedTerm ? { detail: moderation.matchedTerm } : {}),
+          });
+          await endActiveSessionForSocket(io, socket, SessionEndReason.ModerationBlocked);
+        } catch (error) {
+          logger.error({ err: error }, "failed to record flagged message");
+        }
+      })();
+      return;
+    }
 
     void (async () => {
       try {

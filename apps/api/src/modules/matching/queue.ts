@@ -1,4 +1,4 @@
-import { ChatMode } from "@nepchat/types";
+import { ChatMode, type Interest, type NepalCity } from "@nepchat/types";
 
 export const ALL_CHAT_MODES: readonly ChatMode[] = [ChatMode.Video, ChatMode.Text];
 
@@ -7,6 +7,8 @@ export interface QueueEntry {
   participantId: string;
   mode: ChatMode;
   joinedAt: number;
+  interests: Interest[];
+  city: NepalCity | null;
 }
 
 const queues = new Map<ChatMode, QueueEntry[]>();

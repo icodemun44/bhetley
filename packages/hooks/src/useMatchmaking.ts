@@ -7,13 +7,21 @@ import {
   ServerSocketEvent,
   SessionEndReason,
   type ChatMode,
+  type Interest,
+  type JoinQueuePayload,
   type MatchedPayload,
+  type NepalCity,
   type QueueStatusPayload,
   type ReportPayload,
   type ReportReason,
   type SessionEndedPayload,
   type SocketErrorPayload,
 } from "@nepchat/types";
+
+export interface MatchPreferences {
+  interests?: Interest[];
+  city?: NepalCity;
+}
 
 export const MatchmakingStatus = {
   Idle: "idle",
@@ -28,13 +36,15 @@ export interface MatchmakingState {
   sessionId: string | null;
   mode: ChatMode | null;
   isInitiator: boolean;
+  shouldSampleRemote: boolean;
+  partnerIsRegistered: boolean;
   endReason: SessionEndReason | null;
   queuePosition: number | null;
   lastError: SocketErrorPayload | null;
 }
 
 export interface UseMatchmakingResult extends MatchmakingState {
-  join: (mode: ChatMode) => void;
+  join: (mode: ChatMode, preferences?: MatchPreferences) => void;
   leaveQueue: () => void;
   skip: () => void;
   report: (reason: ReportReason, details?: string) => void;
@@ -45,6 +55,8 @@ const initialState: MatchmakingState = {
   sessionId: null,
   mode: null,
   isInitiator: false,
+  shouldSampleRemote: false,
+  partnerIsRegistered: false,
   endReason: null,
   queuePosition: null,
   lastError: null,
@@ -55,6 +67,7 @@ export function useMatchmaking(socket: Socket | null): UseMatchmakingResult {
   const stateRef = useRef(state);
   stateRef.current = state;
   const lastModeRef = useRef<ChatMode | null>(null);
+  const lastPreferencesRef = useRef<MatchPreferences>({});
 
   useEffect(() => {
     if (!socket) return;
@@ -77,7 +90,11 @@ export function useMatchmaking(socket: Socket | null): UseMatchmakingResult {
         return;
       }
       if (current.status === MatchmakingStatus.Searching && lastModeRef.current) {
-        activeSocket.emit(ClientSocketEvent.JoinQueue, { mode: lastModeRef.current });
+        const payload: JoinQueuePayload = {
+          mode: lastModeRef.current,
+          ...lastPreferencesRef.current,
+        };
+        activeSocket.emit(ClientSocketEvent.JoinQueue, payload);
       }
     }
 
@@ -87,6 +104,8 @@ export function useMatchmaking(socket: Socket | null): UseMatchmakingResult {
         sessionId: payload.sessionId,
         mode: payload.mode,
         isInitiator: payload.isInitiator,
+        shouldSampleRemote: payload.shouldSampleRemote,
+        partnerIsRegistered: payload.partnerIsRegistered,
         endReason: null,
         queuePosition: null,
         lastError: null,
@@ -133,11 +152,13 @@ export function useMatchmaking(socket: Socket | null): UseMatchmakingResult {
   }, [socket]);
 
   const join = useCallback(
-    (mode: ChatMode) => {
+    (mode: ChatMode, preferences: MatchPreferences = {}) => {
       if (!socket) return;
       lastModeRef.current = mode;
+      lastPreferencesRef.current = preferences;
       setState({ ...initialState, status: MatchmakingStatus.Searching });
-      socket.emit(ClientSocketEvent.JoinQueue, { mode });
+      const payload: JoinQueuePayload = { mode, ...preferences };
+      socket.emit(ClientSocketEvent.JoinQueue, payload);
     },
     [socket],
   );

@@ -69,6 +69,7 @@ describe("useMatchmaking reconnect resync", () => {
         sessionId: "session-1",
         mode: ChatMode.Video,
         isInitiator: true,
+        shouldSampleRemote: false,
       }),
     );
     expect(result.current.status).toBe(MatchmakingStatus.Matched);
