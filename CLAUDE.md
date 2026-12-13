@@ -179,3 +179,36 @@ config changed; and the phase's skill checkpoints in `IMPLEMENTATION_PLAN.md` §
 
 If implementation reveals that a decision in `IMPLEMENTATION_PLAN.md` or the architecture doc is
 wrong, update the doc in the same change. Docs that drift are worse than no docs.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+
+## Session context: graphify + MEMORY.md, not assumed memory
+
+A new session has no memory of prior conversations. Do not assume you know this codebase's
+current state, recent decisions, or open questions from anything other than what's actually on
+disk. At the start of a session, before substantive work:
+
+1. Run `graphify update .` so the graph reflects the current code, then use `graphify query`
+   (per the rules above) as the primary source for codebase-structure questions — not a cold
+   `grep`/`Read` pass, and not recollection from earlier in the conversation.
+2. Read `MEMORY.md` at the repo root for the smaller context that doesn't belong in the graph (a
+   structural index) or in the rules above (binding conventions): open questions blocking a
+   phase, decisions already made and why, and dead ends already ruled out so they don't get
+   re-tried. It's listed in `.git/info/exclude`, not `.gitignore` — local to this machine, not
+   shared via git, so treat it as a durable local notebook rather than something to skip because
+   "it's not tracked."
+3. When something is decided, reversed, or discovered mid-session that isn't obvious from the
+   code and would matter to a future session, add a short dated entry to `MEMORY.md` before the
+   session ends — don't rely on the conversation transcript to carry it forward.
+
+Verify against the live source before asserting behavior as fact — the graph and `MEMORY.md` are
+fast indexes, not a substitute for reading the code when precision matters.

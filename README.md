@@ -66,10 +66,12 @@ docker-compose.yml  Local Postgres (Redis behind a `stage2` profile, not started
 
 Planning documents:
 
-- `IMPLEMENTATION_PLAN.md` — phases, scope, exit criteria
 - `CLAUDE.md` — binding engineering rules
 - `PRD_Nepal_Chat_App.md` — product requirements
 - `Nepal Video Chat Architecture.pdf` — architecture, ADRs, cost model
+
+`IMPLEMENTATION_PLAN.md` (phases, scope, exit criteria) and `MEMORY.md` (decisions and open
+questions) also exist at the repo root but are local-only — see `.git/info/exclude`.
 
 ## Local infrastructure
 
