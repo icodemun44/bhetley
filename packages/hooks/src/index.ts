@@ -5,6 +5,7 @@ export {
   useMatchmaking,
   MatchmakingStatus,
   type MatchmakingState,
+  type MatchPreferences,
   type UseMatchmakingResult,
 } from "./useMatchmaking.js";
 export {
@@ -13,6 +14,7 @@ export {
   type UseWebRtcParams,
   type UseWebRtcResult,
 } from "./useWebRtc.js";
+export { useFrameSampling, type UseFrameSamplingParams } from "./useFrameSampling.js";
 export { useUsage, type UsageState, type UseUsageParams, type UseUsageResult } from "./useUsage.js";
 export {
   useTextChat,

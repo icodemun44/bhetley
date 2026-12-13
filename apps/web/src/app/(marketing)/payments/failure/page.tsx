@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PaymentReturnPage } from "@/features/payments/PaymentReturnPage";
+import { TransactionReturnPage } from "@/features/payments/TransactionReturnPage";
 
 export const metadata: Metadata = {
   title: "Payment failed",
@@ -13,5 +13,5 @@ interface PageProps {
 export default async function Page({ searchParams }: PageProps) {
   const params = await searchParams;
   const data = typeof params.data === "string" ? params.data : null;
-  return <PaymentReturnPage outcome="failure" data={data} />;
+  return <TransactionReturnPage variant="payments" outcome="failure" data={data} />;
 }

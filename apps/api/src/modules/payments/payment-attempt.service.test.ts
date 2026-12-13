@@ -23,7 +23,7 @@ async function newUser(): Promise<string> {
     data: {
       participantId: participant.id,
       phoneHash: hashForLookup(phone, env.HASH_SECRET),
-      phoneEncrypted: encryptWithKey(phone, env.PHONE_ENCRYPTION_KEY),
+      phoneEncrypted: encryptWithKey(phone, env.PII_ENCRYPTION_KEY),
     },
   });
   createdUserIds.push(user.id);

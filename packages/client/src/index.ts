@@ -5,14 +5,14 @@ export {
   type ApiClientCore,
   type ApiClientOptions,
 } from "./create-api-client.js";
+export { createAuthApi, type AuthApi, type AuthUser, type MeResult } from "./auth.js";
 export {
-  createAuthApi,
-  type AuthApi,
-  type AuthUser,
-  type MeResult,
-  type VerifyOtpResult,
-} from "./auth.js";
-export { createUsageApi, type UsageApi, type PlatformConfigResult } from "./usage.js";
+  createUsageApi,
+  type UsageApi,
+  type PlatformConfigResult,
+  type WatchAdResult,
+  type SponsorBannerConfig,
+} from "./usage.js";
 export {
   createSocialApi,
   type SocialApi,
@@ -28,3 +28,31 @@ export {
   type PaymentCallbackResult,
   type PaymentAttemptStatusResult,
 } from "./payments.js";
+export {
+  createCoinsApi,
+  type CoinsApi,
+  type WalletResult,
+  type CoinGiftResult,
+  type SentGiftResult,
+  type InitiateCoinPurchaseResult,
+  type CoinPurchaseCallbackResult,
+  type CoinPurchaseAttemptStatusResult,
+} from "./coins.js";
+export {
+  createChatHistoryApi,
+  type ChatHistoryApi,
+  type SessionHistoryItem,
+  type SessionHistoryMessage,
+  type SessionHistoryPartner,
+} from "./chat-history.js";
+export {
+  createAdminApi,
+  type AdminApi,
+  type AdminInviteResult,
+  type AdminInviteSummary,
+  type AdminReportSummary,
+  type AdminUserSummary,
+  type AdminPaymentAttempt,
+  type AdminAuditLogEntry,
+  type AdminModerationEvent,
+} from "./admin.js";

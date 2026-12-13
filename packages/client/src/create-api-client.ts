@@ -2,9 +2,12 @@ import axios, { type AxiosInstance } from "axios";
 import { ApiErrorCode, type ApiResponse } from "@nepchat/types";
 import { ApiRequestError, isApiErrorBody } from "./api-error.js";
 import { createAuthApi, type AuthApi } from "./auth.js";
+import { createChatHistoryApi, type ChatHistoryApi } from "./chat-history.js";
 import { createUsageApi, type UsageApi } from "./usage.js";
 import { createSocialApi, type SocialApi } from "./social.js";
 import { createPaymentsApi, type PaymentsApi } from "./payments.js";
+import { createCoinsApi, type CoinsApi } from "./coins.js";
+import { createAdminApi, type AdminApi } from "./admin.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -26,6 +29,9 @@ export interface ApiClient extends ApiClientCore {
   usage: UsageApi;
   social: SocialApi;
   payments: PaymentsApi;
+  coins: CoinsApi;
+  admin: AdminApi;
+  chatHistory: ChatHistoryApi;
 }
 
 function unwrap<TData>(payload: ApiResponse<TData>, status: number): TData {
@@ -91,5 +97,8 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions): 
     usage: createUsageApi(core),
     social: createSocialApi(core),
     payments: createPaymentsApi(core),
+    coins: createCoinsApi(core),
+    admin: createAdminApi(core),
+    chatHistory: createChatHistoryApi(core),
   };
 }

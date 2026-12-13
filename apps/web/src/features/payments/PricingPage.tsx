@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { Sparkles } from "lucide-react";
 import { ParticipantKind, type SubscriptionPlan } from "@nepchat/types";
 import {
   Button,
@@ -63,16 +64,21 @@ export function PricingPage() {
         {plansQuery.data.plans.map((option) => (
           <li
             key={option.plan}
-            className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-card p-6 sm:flex-row sm:items-center"
+            className="flex flex-col items-start justify-between gap-6 rounded-xl border border-primary/30 bg-card p-6 shadow-sm sm:flex-row sm:items-center"
           >
-            <div>
-              <p className="text-lg font-semibold text-card-foreground">
-                {t("premiumMonthlyTitle")}
-              </p>
-              <p className="text-sm text-muted-foreground">{t("premiumMonthlyDescription")}</p>
-              <p className="mt-2 text-2xl font-bold text-foreground">
-                {t("priceLabel", { price: option.priceNpr })}
-              </p>
+            <div className="flex items-start gap-4">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                <Sparkles size={20} aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-lg font-semibold text-card-foreground">
+                  {t("premiumMonthlyTitle")}
+                </p>
+                <p className="text-sm text-muted-foreground">{t("premiumMonthlyDescription")}</p>
+                <p className="mt-2 text-2xl font-bold text-foreground">
+                  {t("priceLabel", { price: option.priceNpr })}
+                </p>
+              </div>
             </div>
 
             {isSignedIn ? (

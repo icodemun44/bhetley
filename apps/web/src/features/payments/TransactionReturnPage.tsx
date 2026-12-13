@@ -6,12 +6,28 @@ import { useTranslations } from "next-intl";
 import { buttonVariants, LiveRegion, Spinner } from "@nepchat/design-system";
 import { apiClient } from "@/lib/api-client";
 
-export type PaymentReturnOutcome = "success" | "failure";
+export type TransactionReturnOutcome = "success" | "failure";
+export type TransactionReturnVariant = "payments" | "coins";
 
-export interface PaymentReturnPageProps {
-  outcome: PaymentReturnOutcome;
+export interface TransactionReturnPageProps {
+  variant: TransactionReturnVariant;
+  outcome: TransactionReturnOutcome;
   data: string | null;
 }
+
+const VARIANT_CONFIG: Record<
+  TransactionReturnVariant,
+  { resolveCallback: (data: string) => Promise<{ status: string }>; backHref: string }
+> = {
+  payments: {
+    resolveCallback: (data) => apiClient.payments.submitCallback(data),
+    backHref: "/pricing",
+  },
+  coins: {
+    resolveCallback: (data) => apiClient.coins.submitPurchaseCallback(data),
+    backHref: "/coins",
+  },
+};
 
 const ReturnState = {
   Checking: "checking",
@@ -21,8 +37,9 @@ const ReturnState = {
 } as const;
 type ReturnState = (typeof ReturnState)[keyof typeof ReturnState];
 
-export function PaymentReturnPage({ outcome, data }: PaymentReturnPageProps) {
-  const t = useTranslations("payments");
+export function TransactionReturnPage({ variant, outcome, data }: TransactionReturnPageProps) {
+  const t = useTranslations(variant);
+  const { resolveCallback, backHref } = VARIANT_CONFIG[variant];
   const [state, setState] = useState<ReturnState>(
     data ? ReturnState.Checking : outcome === "success" ? ReturnState.Error : ReturnState.Failed,
   );
@@ -31,8 +48,7 @@ export function PaymentReturnPage({ outcome, data }: PaymentReturnPageProps) {
     if (!data) return;
     let cancelled = false;
 
-    apiClient.payments
-      .submitCallback(data)
+    resolveCallback(data)
       .then((result) => {
         if (cancelled) return;
         setState(result.status === "SUCCESS" ? ReturnState.Confirmed : ReturnState.Failed);
@@ -44,7 +60,7 @@ export function PaymentReturnPage({ outcome, data }: PaymentReturnPageProps) {
     return () => {
       cancelled = true;
     };
-  }, [data]);
+  }, [data, resolveCallback]);
 
   return (
     <main
@@ -57,8 +73,8 @@ export function PaymentReturnPage({ outcome, data }: PaymentReturnPageProps) {
         {t(`return.${state}Title`)}
       </h1>
       <p className="text-muted-foreground">{t(`return.${state}Body`)}</p>
-      <Link href="/pricing" className={buttonVariants()}>
-        {t("return.backToPricing")}
+      <Link href={backHref} className={buttonVariants()}>
+        {t("return.backLabel")}
       </Link>
     </main>
   );

@@ -18,7 +18,9 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "purge:messages": "tsx src/jobs/purge-expired-messages.ts",
-    "reconcile:payments": "tsx src/jobs/reconcile-payments.ts"
+    "reconcile:payments": "tsx src/jobs/reconcile-payments.ts",
+    "reconcile:coin-purchases": "tsx src/jobs/reconcile-coin-purchases.ts",
+    "loadtest:matching": "node loadtest/matching-load-test.mjs"
   },
   "dependencies": {
     "@nepchat/types": "workspace:*",
@@ -31,8 +33,10 @@
     "express": "^5.2.0",
     "helmet": "^8.1.0",
     "jose": "^6.1.0",
+    "onnxruntime-node": "^1.29.0",
     "pino": "^10.1.0",
     "pino-http": "^11.0.0",
+    "sharp": "^0.35.3",
     "socket.io": "^4.8.3",
     "zod": "^4.1.13"
   },

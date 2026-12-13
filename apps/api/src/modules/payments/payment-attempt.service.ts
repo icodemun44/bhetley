@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { PaymentAttempt } from "@prisma/client";
+import type { CursorPage } from "@nepchat/types";
 import { PaymentStatus, type SubscriptionPlan } from "@nepchat/types";
 import { env } from "../../shared/config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -181,6 +182,35 @@ export async function getPaymentAttemptForUser(
   const attempt = await prisma.paymentAttempt.findUnique({ where: { transactionUuid } });
   if (!attempt || attempt.userId !== userId) throw AppError.notFound("Payment attempt not found");
   return attempt;
+}
+
+const ADMIN_PAYMENT_LOOKUP_PAGE_SIZE = 30;
+
+export interface AdminPaymentLookupQuery {
+  userId?: string;
+  transactionUuid?: string;
+  cursor: string | null;
+}
+
+export async function findPaymentAttemptsForAdmin(
+  query: AdminPaymentLookupQuery,
+): Promise<CursorPage<PaymentAttempt>> {
+  const where: Record<string, unknown> = {};
+  if (query.userId) where.userId = query.userId;
+  if (query.transactionUuid) where.transactionUuid = query.transactionUuid;
+
+  const rows = await prisma.paymentAttempt.findMany({
+    where,
+    orderBy: [{ initiatedAt: "desc" }, { id: "desc" }],
+    take: ADMIN_PAYMENT_LOOKUP_PAGE_SIZE + 1,
+    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+  });
+
+  const hasMore = rows.length > ADMIN_PAYMENT_LOOKUP_PAGE_SIZE;
+  const page = hasMore ? rows.slice(0, ADMIN_PAYMENT_LOOKUP_PAGE_SIZE) : rows;
+  const nextCursor = hasMore ? (page[page.length - 1]?.id ?? null) : null;
+
+  return { items: page, nextCursor };
 }
 
 export async function reconcileStuckPaymentAttempts(at: Date = new Date()): Promise<number> {

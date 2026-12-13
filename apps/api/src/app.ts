@@ -11,9 +11,12 @@ import { errorHandler, notFoundHandler } from "./shared/middleware/error-handler
 import { attachActor } from "./shared/middleware/attach-actor.js";
 import { healthRouter } from "./modules/health/health.routes.js";
 import { authRouter } from "./modules/auth/routes.js";
+import { chatRouter } from "./modules/chat/routes.js";
 import { usageRouter } from "./modules/usage/routes.js";
 import { socialRouter } from "./modules/social/routes.js";
 import { paymentsRouter } from "./modules/payments/routes.js";
+import { coinsRouter } from "./modules/coins/routes.js";
+import { adminRouter } from "./modules/admin/routes.js";
 
 const JSON_BODY_LIMIT = "1mb";
 
@@ -43,9 +46,12 @@ export function createApp(): Express {
 
   app.use(attachActor);
   app.use(authRouter);
+  app.use(chatRouter);
   app.use(usageRouter);
   app.use(socialRouter);
   app.use(paymentsRouter);
+  app.use(coinsRouter);
+  app.use(adminRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
