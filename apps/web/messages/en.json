@@ -1,0 +1,16 @@
+{
+  "common": {
+    "brand": "NepChat",
+    "signIn": "Sign in",
+    "startChat": "Start chatting"
+  },
+  "landing": {
+    "title": "Meet new people across Nepal",
+    "subtitle": "Anonymous one-to-one video and text chat, for Nepal only.",
+    "ageNotice": "You must be 18 or older to use NepChat."
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again shortly.",
+    "offline": "Could not reach the server. Check your connection and try again."
+  }
+}

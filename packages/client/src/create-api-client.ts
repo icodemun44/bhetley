@@ -1,0 +1,76 @@
+import axios, { type AxiosInstance } from "axios";
+import { ApiErrorCode, type ApiResponse } from "@nepchat/types";
+import { ApiRequestError, isApiErrorBody } from "./api-error.js";
+
+const REQUEST_TIMEOUT_MS = 15_000;
+
+export interface ApiClientOptions {
+  baseUrl: string;
+  onUnauthorized?: () => void;
+}
+
+export interface ApiClient {
+  get<TData>(path: string, params?: Record<string, string>): Promise<TData>;
+  post<TData>(path: string, body?: unknown): Promise<TData>;
+  patch<TData>(path: string, body?: unknown): Promise<TData>;
+  delete<TData>(path: string): Promise<TData>;
+  raw: AxiosInstance;
+}
+
+function unwrap<TData>(payload: ApiResponse<TData>, status: number): TData {
+  if (payload.error !== null) throw new ApiRequestError(payload.error, status);
+  return payload.data;
+}
+
+export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions): ApiClient {
+  const instance = axios.create({
+    baseURL: baseUrl,
+    timeout: REQUEST_TIMEOUT_MS,
+    withCredentials: true,
+    headers: { "Content-Type": "application/json" },
+  });
+
+  instance.interceptors.response.use(
+    (response) => response,
+    (error: unknown) => {
+      if (!axios.isAxiosError(error)) throw error;
+
+      const status = error.response?.status ?? 0;
+      const body = error.response?.data as { error?: unknown } | undefined;
+
+      if (body !== undefined && isApiErrorBody(body.error)) {
+        const apiError = new ApiRequestError(body.error, status);
+        if (apiError.isAuthError) onUnauthorized?.();
+        throw apiError;
+      }
+
+      throw new ApiRequestError(
+        {
+          code: ApiErrorCode.ProviderUnavailable,
+          message: "Could not reach the server. Check your connection and try again",
+        },
+        status,
+      );
+    },
+  );
+
+  return {
+    async get<TData>(path: string, params?: Record<string, string>): Promise<TData> {
+      const response = await instance.get<ApiResponse<TData>>(path, { params });
+      return unwrap(response.data, response.status);
+    },
+    async post<TData>(path: string, body?: unknown): Promise<TData> {
+      const response = await instance.post<ApiResponse<TData>>(path, body);
+      return unwrap(response.data, response.status);
+    },
+    async patch<TData>(path: string, body?: unknown): Promise<TData> {
+      const response = await instance.patch<ApiResponse<TData>>(path, body);
+      return unwrap(response.data, response.status);
+    },
+    async delete<TData>(path: string): Promise<TData> {
+      const response = await instance.delete<ApiResponse<TData>>(path);
+      return unwrap(response.data, response.status);
+    },
+    raw: instance,
+  };
+}

@@ -1,0 +1,193 @@
+# NepChat
+
+Nepal-only anonymous 1:1 video and text chat. Node.js + React monorepo, structured as a modular
+monolith so it can move fast now and split into separate services later without a rewrite.
+
+## Stack
+
+- **Monorepo:** pnpm workspaces + Turborepo
+- **API:** Node 22+, Express 5, Zod, Socket.IO, Prisma + PostgreSQL 16
+- **Web:** Next.js 16 (App Router, SSR/ISR), React 19, TanStack Query, next-intl (en/ne)
+- **Admin:** React 19 + Vite, TanStack Query — internal panel for moderation queues, user
+  management, and payment lookup
+- **Video:** peer-to-peer WebRTC with a self-hosted coturn relay (no SFU)
+- **Language:** TypeScript
+
+## Getting Started
+
+```bash
+# 1. Install dependencies
+pnpm install
+
+# 2. Copy env files
+cp .env.example .env
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+cp apps/admin/.env.example apps/admin/.env
+
+# 3. Start infrastructure (Postgres)
+docker compose up -d
+
+# 4. Set up the database
+pnpm --filter @nepchat/api db:generate
+pnpm --filter @nepchat/api db:migrate
+pnpm --filter @nepchat/api db:seed
+
+# 5. Run everything
+pnpm dev
+```
+
+- API: [http://localhost:4000](http://localhost:4000) (health: `/healthz`)
+- Web: [http://localhost:3000](http://localhost:3000)
+- Admin: [http://localhost:5173](http://localhost:5173) — no login form of its own; sign in via
+  Web and an `ADMIN` account is redirected here (see "Admin access")
+
+Set `JWT_SECRET` in `apps/api/.env` to any string of at least 32 characters before starting the
+API — it refuses to boot on invalid config rather than failing later at runtime.
+
+## Project Structure
+
+```
+apps/
+  api/            Express API + Socket.IO (modular monolith — one folder per domain)
+  web/            Next.js app (App Router) — features mirror the API's modules. SSR for SEO.
+  admin/          Vite + React admin panel. No login form — reuses web's session.
+packages/
+  client/         Typed HTTP client (axios) shared by web + admin — the only path to the API
+  components/     Shared layout shells (HeaderBar, Sidebar, AdminLayout) — apps plug in their
+                   own router
+  design-system/  Design tokens + UI primitives (Button, Input, Modal, Form), the single source
+                   of truth for web + admin styling
+  hooks/          Shared React hooks
+  types/          Types shared across api/web/admin (enums, API response envelope)
+  utils/          Runtime helpers shared across workspaces (+977 phone, Nepal date keys, HMAC)
+docker-compose.yml  Local Postgres (Redis behind a `stage2` profile, not started by default)
+```
+
+Planning documents:
+
+- `IMPLEMENTATION_PLAN.md` — phases, scope, exit criteria
+- `CLAUDE.md` — binding engineering rules
+- `PRD_Nepal_Chat_App.md` — product requirements
+- `Nepal Video Chat Architecture.pdf` — architecture, ADRs, cost model
+
+## Local infrastructure
+
+Containers hold the infrastructure; the apps run on the host via `pnpm dev`. Running Next.js or
+the API inside a container costs fast HMR and clean debugger attachment for no benefit at this
+size.
+
+Postgres is published on **5433**, not the default 5432, so it does not collide with any other
+Postgres already running on the machine. Change `POSTGRES_PORT` in `.env` (and `DATABASE_URL` in
+`apps/api/.env`) if you prefer a different port.
+
+Reset to a clean state:
+
+```bash
+docker compose down -v
+docker compose up -d
+pnpm --filter @nepchat/api db:migrate
+pnpm --filter @nepchat/api db:seed
+```
+
+Redis is defined but not started — it belongs to the multi-instance stage, not the MVP:
+
+```bash
+docker compose --profile stage2 up -d
+```
+
+## Admin access
+
+There is no self-serve signup for the admin panel and no separate login form — `apps/admin` has no
+`/login` page. Signing in always happens on `apps/web`; on success, an `ADMIN`-role account is sent
+to the admin panel instead of the regular app shell (same shared session, client-side redirect).
+Visiting the admin panel while signed out bounces you to web's login and back.
+
+This platform has no passwords anywhere — authentication is phone OTP only. The **first** admin in
+an environment is therefore bootstrapped by phone number: set `ADMIN_BOOTSTRAP_PHONE` in
+`apps/api/.env`, and while zero `ADMIN` users exist, the next successful OTP verification for that
+number promotes the account to `ADMIN`. It fires once. From there, invite further admins from the
+Team screen.
+
+## Database Scripts
+
+Run from `apps/api` (or via `pnpm --filter @nepchat/api <script>`):
+
+| Script        | Purpose                                   |
+| ------------- | ----------------------------------------- |
+| `db:migrate`  | Create + apply a migration (dev)          |
+| `db:deploy`   | Apply existing migrations (CI/production) |
+| `db:generate` | Regenerate the Prisma client              |
+| `db:seed`     | Seed demo data                            |
+| `db:studio`   | Browse the database in Prisma Studio      |
+
+## Environment Variables
+
+| File              | Used by              | Notes                                                                                                                      |
+| ----------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `.env`            | `docker-compose.yml` | Postgres credentials and published ports                                                                                   |
+| `apps/api/.env`   | API                  | `DATABASE_URL`, `JWT_SECRET`, token TTLs, `ALLOWED_ORIGINS`, OTP provider settings, `ADMIN_BOOTSTRAP_PHONE`, feature flags |
+| `apps/web/.env`   | Web                  | `API_URL`, `SITE_URL` (server-only); `NEXT_PUBLIC_*` values are exposed to the browser                                     |
+| `apps/admin/.env` | Admin                | `VITE_API_URL`, `VITE_WEB_URL` — both sent to the browser bundle                                                           |
+
+`.env` files are gitignored; only the `.env.example` templates are committed. The API validates its
+environment with Zod at boot and refuses to start on invalid config.
+
+### GitHub Variables (CI only)
+
+CI has no real services, so `.github/workflows/ci.yml` reads placeholder values from repo
+**Settings → Secrets and variables → Actions → Variables**. These are not secrets — nothing they
+point to is reachable — so they are Variables, not Secrets. The workflow falls back to working
+defaults if they are never set.
+
+| Variable          | Example value                                                            |
+| ----------------- | ------------------------------------------------------------------------ |
+| `CI_DATABASE_URL` | `postgresql://nepchat:nepchat@localhost:5432/nepchat_test?schema=public` |
+| `CI_JWT_SECRET`   | any string ≥ 32 characters                                               |
+| `CI_API_URL`      | `http://localhost:4000`                                                  |
+| `CI_SITE_URL`     | `http://localhost:3000`                                                  |
+
+## Code Quality & Commits
+
+- `pnpm lint` / `pnpm format` — ESLint (flat config, shared across all packages) and Prettier.
+- `pnpm typecheck` — TypeScript in strict mode across every workspace.
+- **Pre-commit:** staged files are auto-linted and formatted (Husky + lint-staged).
+- **Branch names:**
+
+  ```
+  <type>/<short-kebab-case-description>
+
+  feat/otp-verify-endpoint
+  fix/matching-queue-double-pop
+  refactor/usage-ledger-date-key
+  ```
+
+- **Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org), enforced
+  by a commit-msg hook (commitlint):
+
+  ```
+  <type>(<scope>): <subject, lower-case, no trailing period>
+
+  feat(web): add phone login screen
+  fix(api): reject payment callbacks with a tampered amount
+  docs: update implementation plan
+  ```
+
+  - **Types:** `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`, `ci`, `perf`, `style`, `revert`.
+  - **Scope** is optional, but if given must match a real workspace folder or one of the
+    cross-cutting scopes — `deps`, `config`, `ci`, `release`. Scopes are read from `apps/*` and
+    `packages/*` in `commitlint.scopes.cjs`, so a new package becomes a valid scope with no config
+    change.
+
+Hooks install automatically via `pnpm install` (the `prepare` script) — no manual step.
+
+## Status
+
+Phase 0 (foundation) is complete: the monorepo, shared packages, three app shells, local Docker
+infrastructure, CI, and the quality gates all run green. No product features exist yet —
+authentication is Phase 1. See `IMPLEMENTATION_PLAN.md` for what lands when.
+
+"MVP" here means a scoped feature set, not a lower engineering bar. The security rules in
+`CLAUDE.md` §7 are binding from the first feature: money and usage limits are server-authoritative,
+secrets never reach the client, and `/security-review` is a required gate before authentication,
+payments, and the admin panel ship.

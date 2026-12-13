@@ -1,0 +1,43 @@
+import express, { type Express } from "express";
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import helmet from "helmet";
+import { pinoHttp } from "pino-http";
+import { randomUUID } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { env } from "./shared/config/env.js";
+import { logger } from "./shared/logger.js";
+import { errorHandler, notFoundHandler } from "./shared/middleware/error-handler.js";
+import { healthRouter } from "./modules/health/health.routes.js";
+
+const JSON_BODY_LIMIT = "1mb";
+
+export function createApp(): Express {
+  const app = express();
+
+  app.set("trust proxy", 1);
+
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (req: IncomingMessage, res: ServerResponse): string => {
+        const existing = req.headers["x-request-id"];
+        const id = typeof existing === "string" ? existing : randomUUID();
+        res.setHeader("x-request-id", id);
+        return id;
+      },
+    }),
+  );
+
+  app.use(helmet());
+  app.use(cors({ origin: env.ALLOWED_ORIGINS, credentials: true }));
+  app.use(express.json({ limit: JSON_BODY_LIMIT }));
+  app.use(cookieParser());
+
+  app.use(healthRouter);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
