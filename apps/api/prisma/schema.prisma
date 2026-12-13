@@ -38,25 +38,39 @@ model Participant {
   user              User?
   anonymousIdentity AnonymousIdentity?
 
+  chatSessionsAsA  ChatSession[] @relation("ChatSessionParticipantA")
+  chatSessionsAsB  ChatSession[] @relation("ChatSessionParticipantB")
+  blocksMade       Block[]       @relation("BlockBlocker")
+  blocksReceived   Block[]       @relation("BlockBlocked")
+  reportsFiled     Report[]      @relation("ReportReporter")
+  reportsReceived  Report[]      @relation("ReportReported")
+  usageLedgers     UsageLedger[]
+  adRewards        AdReward[]
+  messagesSent     Message[]     @relation("MessageSender")
+  messagesReceived Message[]     @relation("MessageRecipient")
+
   @@map("participants")
 }
 
 model User {
-  id            String        @id @default(cuid())
-  participantId String        @unique
-  participant   Participant   @relation(fields: [participantId], references: [id])
-  phoneHash     String        @unique
+  id             String        @id @default(cuid())
+  participantId  String        @unique
+  participant    Participant   @relation(fields: [participantId], references: [id])
+  phoneHash      String        @unique
   phoneEncrypted String
-  role          UserRole      @default(MEMBER)
-  status        AccountStatus @default(ACTIVE)
-  nickname      String?
-  languagePref  String?
-  tosAcceptedAt DateTime?
-  ageAttestedAt DateTime?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  role           UserRole      @default(MEMBER)
+  status         AccountStatus @default(ACTIVE)
+  nickname       String?
+  languagePref   String?
+  tosAcceptedAt  DateTime?
+  ageAttestedAt  DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   authSessions AuthSession[]
+  subscription Subscription?
+  following    Follow[]      @relation("FollowerUser")
+  followers    Follow[]      @relation("FollowingUser")
 
   @@map("users")
 }
@@ -99,4 +113,201 @@ model OtpAttempt {
 
   @@index([phoneHash, createdAt])
   @@map("otp_attempts")
+}
+
+enum ChatMode {
+  VIDEO
+  TEXT
+
+  @@map("chat_mode")
+}
+
+enum SessionEndReason {
+  SKIPPED
+  PEER_DISCONNECTED
+  TIME_LIMIT_REACHED
+  REPORTED
+  MODERATION_BLOCKED
+  SERVER_SHUTDOWN
+  CONNECTION_FAILED
+
+  @@map("session_end_reason")
+}
+
+enum ReportReason {
+  NUDITY
+  SEXUAL_CONTENT
+  HARASSMENT
+  VIOLENCE
+  SUSPECTED_MINOR
+  SPAM
+  OTHER
+
+  @@map("report_reason")
+}
+
+enum ReportStatus {
+  OPEN
+  UNDER_REVIEW
+  ACTION_TAKEN
+  DISMISSED
+
+  @@map("report_status")
+}
+
+model ChatSession {
+  id             String            @id @default(cuid())
+  mode           ChatMode
+  participantAId String
+  participantA   Participant       @relation("ChatSessionParticipantA", fields: [participantAId], references: [id])
+  participantBId String
+  participantB   Participant       @relation("ChatSessionParticipantB", fields: [participantBId], references: [id])
+  startedAt      DateTime          @default(now())
+  endedAt        DateTime?
+  endReason      SessionEndReason?
+
+  reports  Report[]
+  messages Message[]
+
+  @@index([participantAId, startedAt])
+  @@index([participantBId, startedAt])
+  @@map("chat_sessions")
+}
+
+model Block {
+  id                   String      @id @default(cuid())
+  blockerParticipantId String
+  blockerParticipant   Participant @relation("BlockBlocker", fields: [blockerParticipantId], references: [id])
+  blockedParticipantId String
+  blockedParticipant   Participant @relation("BlockBlocked", fields: [blockedParticipantId], references: [id])
+  createdAt            DateTime    @default(now())
+
+  @@unique([blockerParticipantId, blockedParticipantId])
+  @@index([blockedParticipantId])
+  @@map("blocks")
+}
+
+model Report {
+  id                    String       @id @default(cuid())
+  chatSessionId         String
+  chatSession           ChatSession  @relation(fields: [chatSessionId], references: [id])
+  reporterParticipantId String
+  reporterParticipant   Participant  @relation("ReportReporter", fields: [reporterParticipantId], references: [id])
+  reportedParticipantId String
+  reportedParticipant   Participant  @relation("ReportReported", fields: [reportedParticipantId], references: [id])
+  reason                ReportReason
+  details               String?
+  status                ReportStatus @default(OPEN)
+  createdAt             DateTime     @default(now())
+
+  @@index([reportedParticipantId, createdAt])
+  @@map("reports")
+}
+
+model PlatformConfig {
+  id               String   @id @default(cuid())
+  singleton        Boolean  @unique @default(true)
+  freeDailySeconds Int      @default(7200)
+  updatedAt        DateTime @updatedAt
+
+  @@map("platform_config")
+}
+
+model UsageLedger {
+  id            String      @id @default(cuid())
+  participantId String
+  participant   Participant @relation(fields: [participantId], references: [id])
+  dateKey       String
+  secondsUsed   Int         @default(0)
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([participantId, dateKey])
+  @@index([dateKey])
+  @@map("usage_ledgers")
+}
+
+model Subscription {
+  id               String             @id @default(cuid())
+  userId           String             @unique
+  user             User               @relation(fields: [userId], references: [id])
+  plan             SubscriptionPlan   @default(PREMIUM_MONTHLY)
+  status           SubscriptionStatus @default(ACTIVE)
+  currentPeriodEnd DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@map("subscriptions")
+}
+
+enum SubscriptionPlan {
+  FREE
+  PREMIUM_MONTHLY
+
+  @@map("subscription_plan")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+
+  @@map("subscription_status")
+}
+
+enum AdNetwork {
+  TEST
+
+  @@map("ad_network")
+}
+
+model AdReward {
+  id                    String      @id @default(cuid())
+  participantId         String
+  participant           Participant @relation(fields: [participantId], references: [id])
+  network               AdNetwork
+  externalTransactionId String      @unique
+  rewardSeconds         Int
+  dateKey               String
+  verifiedAt            DateTime    @default(now())
+
+  @@index([participantId, dateKey])
+  @@map("ad_rewards")
+}
+
+enum MessageKind {
+  SESSION
+  DIRECT
+
+  @@map("message_kind")
+}
+
+model Message {
+  id                     String       @id @default(cuid())
+  kind                   MessageKind
+  chatSessionId          String?
+  chatSession            ChatSession? @relation(fields: [chatSessionId], references: [id])
+  senderParticipantId    String
+  senderParticipant      Participant  @relation("MessageSender", fields: [senderParticipantId], references: [id])
+  recipientParticipantId String?
+  recipientParticipant   Participant? @relation("MessageRecipient", fields: [recipientParticipantId], references: [id])
+  body                   String
+  createdAt              DateTime     @default(now())
+
+  @@index([chatSessionId, createdAt])
+  @@index([senderParticipantId, recipientParticipantId, createdAt])
+  @@index([recipientParticipantId, senderParticipantId, createdAt])
+  @@map("messages")
+}
+
+model Follow {
+  id              String   @id @default(cuid())
+  followerUserId  String
+  followerUser    User     @relation("FollowerUser", fields: [followerUserId], references: [id])
+  followingUserId String
+  followingUser   User     @relation("FollowingUser", fields: [followingUserId], references: [id])
+  createdAt       DateTime @default(now())
+
+  @@unique([followerUserId, followingUserId])
+  @@index([followingUserId])
+  @@map("follows")
 }

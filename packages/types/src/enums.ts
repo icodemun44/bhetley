@@ -90,3 +90,14 @@ export const RiskLevel = {
   High: "HIGH",
 } as const;
 export type RiskLevel = (typeof RiskLevel)[keyof typeof RiskLevel];
+
+export const AdNetwork = {
+  Test: "TEST",
+} as const;
+export type AdNetwork = (typeof AdNetwork)[keyof typeof AdNetwork];
+
+export const MessageKind = {
+  Session: "SESSION",
+  Direct: "DIRECT",
+} as const;
+export type MessageKind = (typeof MessageKind)[keyof typeof MessageKind];

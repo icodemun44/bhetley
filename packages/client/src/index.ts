@@ -12,3 +12,10 @@ export {
   type MeResult,
   type VerifyOtpResult,
 } from "./auth.js";
+export { createUsageApi, type UsageApi, type PlatformConfigResult } from "./usage.js";
+export {
+  createSocialApi,
+  type SocialApi,
+  type ConnectionSummary,
+  type DirectMessageResult,
+} from "./social.js";

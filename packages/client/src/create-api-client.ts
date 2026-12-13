@@ -2,6 +2,8 @@ import axios, { type AxiosInstance } from "axios";
 import { ApiErrorCode, type ApiResponse } from "@nepchat/types";
 import { ApiRequestError, isApiErrorBody } from "./api-error.js";
 import { createAuthApi, type AuthApi } from "./auth.js";
+import { createUsageApi, type UsageApi } from "./usage.js";
+import { createSocialApi, type SocialApi } from "./social.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -20,6 +22,8 @@ export interface ApiClientCore {
 
 export interface ApiClient extends ApiClientCore {
   auth: AuthApi;
+  usage: UsageApi;
+  social: SocialApi;
 }
 
 function unwrap<TData>(payload: ApiResponse<TData>, status: number): TData {
@@ -79,5 +83,10 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions): 
     raw: instance,
   };
 
-  return { ...core, auth: createAuthApi(core) };
+  return {
+    ...core,
+    auth: createAuthApi(core),
+    usage: createUsageApi(core),
+    social: createSocialApi(core),
+  };
 }

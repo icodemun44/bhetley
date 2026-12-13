@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiRequestError } from "@nepchat/client";
 import { Button, Form, Input } from "@nepchat/design-system";
@@ -17,6 +17,8 @@ type LoginStep = (typeof LoginStep)[keyof typeof LoginStep];
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+  const codeInputRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<LoginStep>(LoginStep.Phone);
   const [phone, setPhone] = useState("");
@@ -38,6 +40,7 @@ export function LoginForm() {
       setStep(LoginStep.Code);
     } catch (error) {
       setErrorMessage(error instanceof ApiRequestError ? error.message : "Something went wrong");
+      phoneInputRef.current?.focus();
     } finally {
       setIsSubmitting(false);
     }
@@ -59,6 +62,7 @@ export function LoginForm() {
       router.push(destination === "/" ? getDefaultRouteForUser(result.user) : destination);
     } catch (error) {
       setErrorMessage(error instanceof ApiRequestError ? error.message : "Something went wrong");
+      codeInputRef.current?.focus();
     } finally {
       setIsSubmitting(false);
     }
@@ -68,10 +72,13 @@ export function LoginForm() {
     return (
       <Form onSubmit={(event) => void handleSendOtp(event)}>
         <Input
+          ref={phoneInputRef}
           label="Phone number"
           type="tel"
           inputMode="tel"
-          placeholder="98XXXXXXXX"
+          name="phone"
+          autoComplete="tel"
+          placeholder="e.g. 98XXXXXXXX"
           value={phone}
           onChange={(event) => setPhone(event.target.value)}
           {...(errorMessage ? { error: errorMessage } : {})}
@@ -79,7 +86,7 @@ export function LoginForm() {
         />
         <TurnstileWidget onToken={setTurnstileToken} />
         <Button type="submit" isLoading={isSubmitting} disabled={!turnstileToken}>
-          Send code
+          {isSubmitting ? "Sending…" : "Send code"}
         </Button>
       </Form>
     );
@@ -88,32 +95,38 @@ export function LoginForm() {
   return (
     <Form onSubmit={(event) => void handleVerifyOtp(event)}>
       <Input
+        ref={codeInputRef}
         label="Verification code"
         inputMode="numeric"
-        placeholder="123456"
+        name="otp"
+        autoComplete="one-time-code"
+        spellCheck={false}
+        placeholder="e.g. 123456"
         value={code}
         onChange={(event) => setCode(event.target.value)}
         {...(errorMessage ? { error: errorMessage } : {})}
         required
       />
-      <label>
+      <label className="flex items-start gap-2 text-sm text-muted-foreground">
         <input
           type="checkbox"
           checked={tosAccepted}
           onChange={(event) => setTosAccepted(event.target.checked)}
+          className="mt-0.5 size-4 rounded border-input accent-primary"
         />
         I accept the Terms of Service
       </label>
-      <label>
+      <label className="flex items-start gap-2 text-sm text-muted-foreground">
         <input
           type="checkbox"
           checked={ageAttested}
           onChange={(event) => setAgeAttested(event.target.checked)}
+          className="mt-0.5 size-4 rounded border-input accent-primary"
         />
         I am 18 or older
       </label>
       <Button type="submit" isLoading={isSubmitting}>
-        Verify
+        {isSubmitting ? "Verifying…" : "Verify"}
       </Button>
     </Form>
   );

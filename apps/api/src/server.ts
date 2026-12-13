@@ -1,13 +1,20 @@
+import { createServer } from "node:http";
 import { createApp } from "./app.js";
-import { env } from "./shared/config/env.js";
+import { env, isTest } from "./shared/config/env.js";
 import { logger } from "./shared/logger.js";
+import { createSocketServer, shutdownSocketServer } from "./socket-server.js";
+import { assertTurnReachableOrWarn } from "./modules/realtime/turn-connectivity-check.js";
 
 const SHUTDOWN_SIGNALS = ["SIGTERM", "SIGINT"] as const;
 const FORCED_EXIT_TIMEOUT_MS = 10_000;
 
 const app = createApp();
-const server = app.listen(env.PORT, () => {
+const server = createServer(app);
+const io = createSocketServer(server);
+
+server.listen(env.PORT, () => {
   logger.info({ port: env.PORT, env: env.NODE_ENV }, "api listening");
+  if (!isTest) void assertTurnReachableOrWarn();
 });
 
 let shuttingDown = false;
@@ -23,6 +30,10 @@ async function shutdown(signal: string): Promise<void> {
     process.exit(1);
   }, FORCED_EXIT_TIMEOUT_MS);
   forcedExit.unref();
+
+  await shutdownSocketServer(io);
+  await new Promise((resolve) => setTimeout(resolve, env.GRACEFUL_SHUTDOWN_DRAIN_MS));
+  io.close();
 
   server.close((error) => {
     if (error) {

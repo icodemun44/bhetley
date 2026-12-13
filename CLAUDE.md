@@ -183,6 +183,32 @@ config changed; and the phase's skill checkpoints in `IMPLEMENTATION_PLAN.md` §
 If implementation reveals that a decision in `IMPLEMENTATION_PLAN.md` or the architecture doc is
 wrong, update the doc in the same change. Docs that drift are worse than no docs.
 
+## 14. Skills available in this project
+
+Installed under `.claude/skills/`. Use the one that matches the task instead of hand-rolling the
+equivalent work.
+
+- **agent-browser** (`/agent-browser`, or just invoke when a flow needs verifying) — real
+  Chrome-via-CDP browser automation. Use it to click through any user-facing flow (login, OTP,
+  the `/chat` lobby → call state machine) against the running dev stack before calling a frontend
+  change done. Run `agent-browser skills get core` first for the current command set; this file
+  does not duplicate it.
+- **web-design-guidelines** (`/web-design-guidelines <file-or-pattern>`, or ask to "review my UI",
+  "check accessibility", "audit design") — fetches Vercel's Web Interface Guidelines fresh and
+  checks the given files against them. Run this against any new or reworked component in
+  `packages/design-system`, `packages/components`, or `apps/web`/`apps/admin` pages before
+  shipping — it is the accessibility/UX audit pass, not a substitute for `agent-browser`'s
+  behavioral check.
+- **graphify** — codebase knowledge graph. See the dedicated section below; it is the first stop
+  for "where is X" / "how does A relate to B" questions once `graphify-out/` exists.
+
+There is no separate "SEO skill" — SEO is engineering work, not a review pass, and is governed
+directly by rule 10: real per-page `generateMetadata` (title, description, Open Graph, canonical
+URL) on every public route, `sitemap.ts`/`robots.ts` generated from route data rather than hand
+maintained, semantic HTML landmarks, and JSON-LD structured data where a page represents a
+concrete entity (organization, FAQ). Treat missing metadata on a shipped public page the same as
+a missing test: not done.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

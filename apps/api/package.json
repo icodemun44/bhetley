@@ -16,20 +16,23 @@
     "db:deploy": "prisma migrate deploy",
     "db:migrate:test": "node scripts/migrate-test-db.mjs",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "purge:messages": "tsx src/jobs/purge-expired-messages.ts"
   },
   "dependencies": {
     "@nepchat/types": "workspace:*",
     "@nepchat/utils": "workspace:*",
     "@prisma/client": "^6.18.0",
+    "cookie": "^2.0.1",
     "cookie-parser": "^1.4.7",
-    "dotenv": "^17.2.3",
     "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
     "express": "^5.2.0",
     "helmet": "^8.1.0",
     "jose": "^6.1.0",
     "pino": "^10.1.0",
     "pino-http": "^11.0.0",
+    "socket.io": "^4.8.3",
     "zod": "^4.1.13"
   },
   "devDependencies": {
@@ -40,6 +43,7 @@
     "@types/supertest": "^6.0.3",
     "pino-pretty": "^13.1.2",
     "prisma": "^6.18.0",
+    "socket.io-client": "^4.8.3",
     "supertest": "^7.1.4",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",

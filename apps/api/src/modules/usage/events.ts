@@ -1,0 +1,50 @@
+import { ClientSocketEvent, ServerSocketEvent, SessionEndReason } from "@nepchat/types";
+import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
+import { logger } from "../../shared/logger.js";
+import { endActiveSessionForSocket } from "../matching/events.js";
+import { getActivePair } from "../matching/registry.js";
+import { elapsedSecondsSinceLastAccrual } from "./accrual-clock.js";
+import { heartbeatLimiter } from "./rate-limits.js";
+import { heartbeatSchema } from "./schemas.js";
+import { accrueSeconds, getSecondsUsedToday } from "./usage-ledger.service.js";
+import { checkUsage } from "./usage-check.js";
+
+export function registerUsageHandlers(io: AppSocketServer, socket: AppSocket): void {
+  socket.on(ClientSocketEvent.Heartbeat, (payload) => {
+    if (!heartbeatLimiter.consume(socket.data.actor.participantId).allowed) return;
+
+    const parsed = heartbeatSchema.safeParse(payload);
+    if (!parsed.success) return;
+
+    const pair = getActivePair(socket.id);
+    if (!pair || pair.sessionId !== parsed.data.sessionId) return;
+
+    const { participantId, userId } = socket.data.actor;
+
+    void (async () => {
+      try {
+        const elapsedSeconds = elapsedSecondsSinceLastAccrual(participantId);
+        const secondsUsedToday =
+          elapsedSeconds > 0
+            ? await accrueSeconds(participantId, elapsedSeconds)
+            : await getSecondsUsedToday(participantId);
+
+        const usage = await checkUsage(participantId, userId, secondsUsedToday);
+
+        socket.emit(ServerSocketEvent.UsageUpdate, {
+          secondsUsedToday: usage.secondsUsedToday,
+          effectiveDailySeconds: usage.effectiveDailySeconds,
+          remainingSeconds: usage.remainingSeconds,
+          isSubscribed: usage.isSubscribed,
+        });
+
+        if (usage.limitReached) {
+          socket.emit(ServerSocketEvent.TimeExpired, { sessionId: pair.sessionId });
+          await endActiveSessionForSocket(io, socket, SessionEndReason.TimeLimitReached);
+        }
+      } catch (error) {
+        logger.error({ err: error }, "heartbeat processing failed");
+      }
+    })();
+  });
+}

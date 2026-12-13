@@ -55,12 +55,42 @@ const envSchema = z.object({
 
   ADMIN_BOOTSTRAP_PHONE: z.string().optional(),
 
-  FREE_DAILY_SECONDS: z.coerce.number().int().positive().default(1800),
+  FREE_DAILY_SECONDS: z.coerce.number().int().positive().default(7200),
   HEARTBEAT_INTERVAL_SECONDS: z.coerce.number().int().positive().default(20),
+  PLATFORM_CONFIG_CACHE_TTL_MS: z.coerce.number().int().positive().default(30_000),
+  AD_REWARD_SIGNING_SECRET: z
+    .string()
+    .min(32, "AD_REWARD_SIGNING_SECRET must be at least 32 characters"),
 
   FEATURE_TEXT_CHAT: z.stringbool().default(false),
   FEATURE_ADS: z.stringbool().default(false),
   FEATURE_FORCE_TURN_RELAY: z.stringbool().default(true),
+
+  RECENTLY_MATCHED_EXCLUSION_COUNT: z.coerce.number().int().positive().default(10),
+  RECENTLY_MATCHED_EXCLUSION_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60 * 60 * 1000),
+  MATCHING_PAIRING_INTERVAL_MS: z.coerce.number().int().positive().default(1000),
+  GRACEFUL_SHUTDOWN_DRAIN_MS: z.coerce.number().int().positive().default(5000),
+
+  TURN_HOST: z.string().default("127.0.0.1"),
+  TURN_PORT: z.coerce.number().int().positive().default(3478),
+  TURN_TLS_PORT: z.coerce.number().int().positive().optional(),
+  TURN_STATIC_AUTH_SECRET: z
+    .string()
+    .min(32, "TURN_STATIC_AUTH_SECRET must be at least 32 characters"),
+  TURN_CREDENTIAL_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
+  STUN_URLS: z
+    .string()
+    .default("stun:stun.l.google.com:19302")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((url) => url.trim())
+        .filter(Boolean),
+    ),
 
   SENTRY_DSN: z.string().optional(),
 });

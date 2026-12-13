@@ -11,6 +11,8 @@ import { errorHandler, notFoundHandler } from "./shared/middleware/error-handler
 import { attachActor } from "./shared/middleware/attach-actor.js";
 import { healthRouter } from "./modules/health/health.routes.js";
 import { authRouter } from "./modules/auth/routes.js";
+import { usageRouter } from "./modules/usage/routes.js";
+import { socialRouter } from "./modules/social/routes.js";
 
 const JSON_BODY_LIMIT = "1mb";
 
@@ -40,6 +42,8 @@ export function createApp(): Express {
 
   app.use(attachActor);
   app.use(authRouter);
+  app.use(usageRouter);
+  app.use(socialRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
