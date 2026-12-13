@@ -9,6 +9,7 @@ import {
   getTodayAdRewardBonusSeconds,
   grantAdReward,
   verifyAdRewardSignature,
+  watchTestAd,
   type AdRewardCallbackInput,
 } from "./ad-reward.service.js";
 
@@ -92,5 +93,63 @@ describe("grantAdReward", () => {
     await grantAdReward(input, at);
 
     expect(await getTodayAdRewardBonusSeconds(participantId, at)).toBe(60);
+  });
+});
+
+describe("watchTestAd", () => {
+  it("grants the configured reward and it accumulates in today's bonus", async () => {
+    const participantId = await newParticipant();
+    const at = new Date("2026-03-16T10:00:00Z");
+
+    const result = await watchTestAd(participantId, at);
+
+    expect(result.granted).toBe(true);
+    expect(result.rewardSeconds).toBe(env.AD_REWARD_SECONDS);
+    expect(await getTodayAdRewardBonusSeconds(participantId, at)).toBe(env.AD_REWARD_SECONDS);
+  });
+
+  it("returns a no-fill result once the daily cap is reached", async () => {
+    const participantId = await newParticipant();
+    const at = new Date("2026-03-17T10:00:00Z");
+
+    for (let i = 0; i < env.AD_REWARD_MAX_PER_DAY; i += 1) {
+      const result = await watchTestAd(participantId, at);
+      expect(result.granted).toBe(true);
+    }
+
+    const overCap = await watchTestAd(participantId, at);
+    expect(overCap.granted).toBe(false);
+    expect(overCap.rewardSeconds).toBe(0);
+    expect(await getTodayAdRewardBonusSeconds(participantId, at)).toBe(
+      env.AD_REWARD_SECONDS * env.AD_REWARD_MAX_PER_DAY,
+    );
+  });
+
+  it("resets the cap on a new day", async () => {
+    const participantId = await newParticipant();
+    const day1 = new Date("2026-03-18T10:00:00Z");
+    const day2 = new Date("2026-03-19T10:00:00Z");
+
+    for (let i = 0; i < env.AD_REWARD_MAX_PER_DAY; i += 1) {
+      await watchTestAd(participantId, day1);
+    }
+    expect((await watchTestAd(participantId, day1)).granted).toBe(false);
+    expect((await watchTestAd(participantId, day2)).granted).toBe(true);
+  });
+
+  it("caps successful grants at AD_REWARD_MAX_PER_DAY under concurrent requests", async () => {
+    const participantId = await newParticipant();
+    const at = new Date("2026-03-20T10:00:00Z");
+    const concurrentRequests = env.AD_REWARD_MAX_PER_DAY * 3;
+
+    const results = await Promise.all(
+      Array.from({ length: concurrentRequests }, () => watchTestAd(participantId, at)),
+    );
+
+    const grantedCount = results.filter((result) => result.granted).length;
+    expect(grantedCount).toBe(env.AD_REWARD_MAX_PER_DAY);
+    expect(await getTodayAdRewardBonusSeconds(participantId, at)).toBe(
+      env.AD_REWARD_SECONDS * env.AD_REWARD_MAX_PER_DAY,
+    );
   });
 });

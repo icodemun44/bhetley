@@ -14,3 +14,11 @@ export const adRewardCallbackLimiter = new FixedWindowLimiter(
   AD_REWARD_CALLBACK_MAX_PER_WINDOW,
   AD_REWARD_CALLBACK_WINDOW_MS,
 );
+
+const AD_REWARD_WATCH_WINDOW_MS = 60_000;
+const AD_REWARD_WATCH_MAX_PER_WINDOW = 10;
+
+export const adRewardWatchLimiter = new FixedWindowLimiter(
+  AD_REWARD_WATCH_MAX_PER_WINDOW,
+  AD_REWARD_WATCH_WINDOW_MS,
+);

@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { getNepalDateKey, verifyHmacSha256 } from "@nepchat/utils";
-import type { AdNetwork } from "@nepchat/types";
+import { AdNetwork } from "@nepchat/types";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
 
@@ -61,4 +61,38 @@ export async function getTodayAdRewardBonusSeconds(
     _sum: { rewardSeconds: true },
   });
   return result._sum.rewardSeconds ?? 0;
+}
+
+export interface WatchTestAdResult {
+  granted: boolean;
+  rewardSeconds: number;
+}
+
+export async function watchTestAd(
+  participantId: string,
+  at: Date = new Date(),
+): Promise<WatchTestAdResult> {
+  const dateKey = getNepalDateKey(at);
+
+  for (let slot = 0; slot < env.AD_REWARD_MAX_PER_DAY; slot += 1) {
+    try {
+      await prisma.adReward.create({
+        data: {
+          participantId,
+          network: AdNetwork.Test,
+          externalTransactionId: `test:${participantId}:${dateKey}:${slot}`,
+          rewardSeconds: env.AD_REWARD_SECONDS,
+          dateKey,
+        },
+      });
+      return { granted: true, rewardSeconds: env.AD_REWARD_SECONDS };
+    } catch (error) {
+      const isSlotTaken =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === UNIQUE_CONSTRAINT_VIOLATION;
+      if (!isSlotTaken) throw error;
+    }
+  }
+
+  return { granted: false, rewardSeconds: 0 };
 }

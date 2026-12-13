@@ -1,15 +1,29 @@
-import type { Subscription, SubscriptionEvent } from "@prisma/client";
+import type { Prisma, Subscription, SubscriptionEvent } from "@prisma/client";
 import { SubscriptionEventType, SubscriptionStatus, type SubscriptionPlan } from "@nepchat/types";
 import { prisma } from "../../shared/prisma/client.js";
 
+export function isSubscriptionActive(
+  subscription: Pick<Subscription, "status" | "currentPeriodEnd"> | null,
+  now: Date = new Date(),
+): boolean {
+  if (!subscription || subscription.status !== SubscriptionStatus.Active) return false;
+  if (subscription.currentPeriodEnd && subscription.currentPeriodEnd < now) return false;
+  return true;
+}
+
 export async function hasActiveSubscription(userId: string | null): Promise<boolean> {
   if (!userId) return false;
-
   const subscription = await prisma.subscription.findUnique({ where: { userId } });
-  if (!subscription || subscription.status !== SubscriptionStatus.Active) return false;
-  if (subscription.currentPeriodEnd && subscription.currentPeriodEnd < new Date()) return false;
+  return isSubscriptionActive(subscription);
+}
 
-  return true;
+export function activeSubscriptionUserFilter(now: Date = new Date()): Prisma.UserWhereInput {
+  return {
+    subscription: {
+      status: SubscriptionStatus.Active,
+      OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: now } }],
+    },
+  };
 }
 
 export interface SubscriptionActivationResult {
