@@ -7,10 +7,18 @@ const API_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 loadDotenv({ path: resolve(API_ROOT, ".env"), quiet: true });
 
-const OtpProvider = {
+export const OtpProvider = {
   Mock: "mock",
   Sparrow: "sparrow",
 } as const;
+
+export const TURNSTILE_ALWAYS_PASS_TEST_SECRET = "1x0000000000000000000000000000000AA";
+
+const base64EncryptionKey = z
+  .string()
+  .refine((value) => Buffer.from(value, "base64").byteLength === 32, {
+    message: "must be a base64-encoded 32-byte key (e.g. `openssl rand -base64 32`)",
+  });
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -36,7 +44,14 @@ const envSchema = z.object({
   OTP_PROVIDER: z.enum([OtpProvider.Mock, OtpProvider.Sparrow]).default(OtpProvider.Mock),
   OTP_TTL_SECONDS: z.coerce.number().int().positive().default(300),
   OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+  OTP_SEND_MAX_PER_PHONE_PER_HOUR: z.coerce.number().int().positive().default(3),
+  OTP_SEND_MAX_PER_IP_PER_HOUR: z.coerce.number().int().positive().default(10),
   SPARROW_API_TOKEN: z.string().optional(),
+
+  HASH_SECRET: z.string().min(32, "HASH_SECRET must be at least 32 characters"),
+  PHONE_ENCRYPTION_KEY: base64EncryptionKey,
+  GUEST_COOKIE_SECRET: z.string().min(32, "GUEST_COOKIE_SECRET must be at least 32 characters"),
+  TURNSTILE_SECRET_KEY: z.string().default(TURNSTILE_ALWAYS_PASS_TEST_SECRET),
 
   ADMIN_BOOTSTRAP_PHONE: z.string().optional(),
 
@@ -52,8 +67,16 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+function withoutBlankValues(source: NodeJS.ProcessEnv): Record<string, string> {
+  const cleaned: Record<string, string> = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (value !== undefined && value !== "") cleaned[key] = value;
+  }
+  return cleaned;
+}
+
 function loadEnv(): Env {
-  const parsed = envSchema.safeParse(process.env);
+  const parsed = envSchema.safeParse(withoutBlankValues(process.env));
 
   if (!parsed.success) {
     const issues = parsed.error.issues
@@ -64,6 +87,17 @@ function loadEnv(): Env {
 
   if (parsed.data.OTP_PROVIDER === OtpProvider.Sparrow && !parsed.data.SPARROW_API_TOKEN) {
     throw new Error("SPARROW_API_TOKEN is required when OTP_PROVIDER=sparrow");
+  }
+
+  if (
+    parsed.data.NODE_ENV === "production" &&
+    parsed.data.TURNSTILE_SECRET_KEY === TURNSTILE_ALWAYS_PASS_TEST_SECRET
+  ) {
+    throw new Error("TURNSTILE_SECRET_KEY must be a real secret in production");
+  }
+
+  if (parsed.data.NODE_ENV === "production" && parsed.data.OTP_PROVIDER === OtpProvider.Mock) {
+    throw new Error("OTP_PROVIDER must not be mock in production");
   }
 
   return parsed.data;

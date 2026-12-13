@@ -89,8 +89,12 @@ Reset to a clean state:
 docker compose down -v
 docker compose up -d
 pnpm --filter @nepchat/api db:migrate
+pnpm --filter @nepchat/api db:migrate:test   # applies the same migrations to nepchat_test
 pnpm --filter @nepchat/api db:seed
 ```
+
+`docker compose up -d` creates the `nepchat_test` database automatically on a fresh volume (see
+`docker/postgres-initdb/`) — tests and app code never share a database.
 
 Redis is defined but not started — it belongs to the multi-instance stage, not the MVP:
 

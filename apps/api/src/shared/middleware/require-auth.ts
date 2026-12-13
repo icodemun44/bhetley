@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import type { ParticipantKind, UserRole } from "@nepchat/types";
+import { ParticipantKind, type UserRole } from "@nepchat/types";
 import { AppError } from "../errors/app-error.js";
 
 export interface RequestActor {
@@ -15,12 +15,24 @@ declare module "express-serve-static-core" {
   }
 }
 
-export const requireAuth: RequestHandler = (_req, _res, _next) => {
-  throw new AppError("INTERNAL", "requireAuth is not implemented until the auth module lands");
+export const requireAuth: RequestHandler = (req, _res, next) => {
+  if (req.actor?.kind !== ParticipantKind.User || !req.actor.userId) {
+    next(AppError.unauthorized());
+    return;
+  }
+  next();
 };
 
-export function requireRole(_role: UserRole): RequestHandler {
-  return (_req, _res, _next) => {
-    throw new AppError("INTERNAL", "requireRole is not implemented until the auth module lands");
+export function requireRole(role: UserRole): RequestHandler {
+  return (req, _res, next) => {
+    if (req.actor?.kind !== ParticipantKind.User || !req.actor.userId) {
+      next(AppError.unauthorized());
+      return;
+    }
+    if (req.actor.role !== role) {
+      next(AppError.forbidden());
+      return;
+    }
+    next();
   };
 }

@@ -1,6 +1,7 @@
 import axios, { type AxiosInstance } from "axios";
 import { ApiErrorCode, type ApiResponse } from "@nepchat/types";
 import { ApiRequestError, isApiErrorBody } from "./api-error.js";
+import { createAuthApi, type AuthApi } from "./auth.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -9,12 +10,16 @@ export interface ApiClientOptions {
   onUnauthorized?: () => void;
 }
 
-export interface ApiClient {
+export interface ApiClientCore {
   get<TData>(path: string, params?: Record<string, string>): Promise<TData>;
   post<TData>(path: string, body?: unknown): Promise<TData>;
   patch<TData>(path: string, body?: unknown): Promise<TData>;
   delete<TData>(path: string): Promise<TData>;
   raw: AxiosInstance;
+}
+
+export interface ApiClient extends ApiClientCore {
+  auth: AuthApi;
 }
 
 function unwrap<TData>(payload: ApiResponse<TData>, status: number): TData {
@@ -54,7 +59,7 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions): 
     },
   );
 
-  return {
+  const core: ApiClientCore = {
     async get<TData>(path: string, params?: Record<string, string>): Promise<TData> {
       const response = await instance.get<ApiResponse<TData>>(path, { params });
       return unwrap(response.data, response.status);
@@ -73,4 +78,6 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions): 
     },
     raw: instance,
   };
+
+  return { ...core, auth: createAuthApi(core) };
 }

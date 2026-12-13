@@ -8,7 +8,9 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { env } from "./shared/config/env.js";
 import { logger } from "./shared/logger.js";
 import { errorHandler, notFoundHandler } from "./shared/middleware/error-handler.js";
+import { attachActor } from "./shared/middleware/attach-actor.js";
 import { healthRouter } from "./modules/health/health.routes.js";
+import { authRouter } from "./modules/auth/routes.js";
 
 const JSON_BODY_LIMIT = "1mb";
 
@@ -35,6 +37,9 @@ export function createApp(): Express {
   app.use(cookieParser());
 
   app.use(healthRouter);
+
+  app.use(attachActor);
+  app.use(authRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

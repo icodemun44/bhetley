@@ -56,15 +56,18 @@ font sizes in app code.
 
 ## 4. Comments
 
-Write code that doesn't need them. Do not add comments that restate what the code does, section
-banners, redundant JSDoc, or "TODO" notes left in place of doing the work.
+**No comments in code. None.** Not `//`, not `/* */`, not JSDoc, not section banners, not "why"
+explanations, not TODOs. This is strict, with no exception for a non-obvious rationale, a provider
+quirk, or a protocol requirement — put that in the commit message, `IMPLEMENTATION_PLAN.md`, or
+`MEMORY.md` instead, never in the file itself.
 
-The narrow exception: a short comment explaining a non-obvious **why** — a provider quirk, a
-protocol requirement, a deliberate deviation. Never a **what**. If a comment feels necessary to
-explain what code does, rename things or extract a function instead.
+If something feels like it needs a comment to be understood, rename things or extract a function
+until it doesn't. Naming carries the intent: `secondsUsedToday`, not `n`; `isBlockedPair()`, not
+`check()`. Booleans read as assertions (`isActive`, `hasVerifiedPhone`). Functions are verbs.
+Types are nouns.
 
-Naming carries the intent: `secondsUsedToday`, not `n`; `isBlockedPair()`, not `check()`. Booleans
-read as assertions (`isActive`, `hasVerifiedPhone`). Functions are verbs. Types are nouns.
+This applies to Prisma schema doc-comments (`///`) too — model and field names must be
+self-explanatory without them.
 
 ## 5. Git
 

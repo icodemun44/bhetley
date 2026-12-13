@@ -12,6 +12,14 @@ export function verifyHmacSha256(payload: string, signature: string, secret: str
   return timingSafeEqual(expected, provided);
 }
 
+function hmacHex(value: string, secret: string): string {
+  return createHmac("sha256", secret).update(value, "utf8").digest("hex");
+}
+
 export function hashOtpCode(code: string, secret: string): string {
-  return createHmac("sha256", secret).update(code, "utf8").digest("hex");
+  return hmacHex(code, secret);
+}
+
+export function hashForLookup(value: string, secret: string): string {
+  return hmacHex(value, secret);
 }

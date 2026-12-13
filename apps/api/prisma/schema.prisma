@@ -6,3 +6,97 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum ParticipantKind {
+  GUEST
+  USER
+
+  @@map("participant_kind")
+}
+
+enum UserRole {
+  MEMBER
+  ADMIN
+
+  @@map("user_role")
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+  DELETED
+
+  @@map("account_status")
+}
+
+model Participant {
+  id        String          @id @default(cuid())
+  kind      ParticipantKind
+  createdAt DateTime        @default(now())
+
+  user              User?
+  anonymousIdentity AnonymousIdentity?
+
+  @@map("participants")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  participantId String        @unique
+  participant   Participant   @relation(fields: [participantId], references: [id])
+  phoneHash     String        @unique
+  phoneEncrypted String
+  role          UserRole      @default(MEMBER)
+  status        AccountStatus @default(ACTIVE)
+  nickname      String?
+  languagePref  String?
+  tosAcceptedAt DateTime?
+  ageAttestedAt DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  authSessions AuthSession[]
+
+  @@map("users")
+}
+
+model AnonymousIdentity {
+  id              String      @id @default(cuid())
+  participantId   String      @unique
+  participant     Participant @relation(fields: [participantId], references: [id])
+  fingerprintHash String
+  createdAt       DateTime    @default(now())
+  lastSeenAt      DateTime    @default(now())
+
+  @@index([fingerprintHash])
+  @@map("anonymous_identities")
+}
+
+model AuthSession {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id])
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipHash           String?
+  createdAt        DateTime  @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+model OtpAttempt {
+  id         String    @id @default(cuid())
+  phoneHash  String
+  codeHash   String
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  consumedAt DateTime?
+
+  @@index([phoneHash, createdAt])
+  @@map("otp_attempts")
+}
