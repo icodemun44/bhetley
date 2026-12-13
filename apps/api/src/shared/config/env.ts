@@ -7,13 +7,6 @@ const API_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 loadDotenv({ path: resolve(API_ROOT, ".env"), quiet: true });
 
-export const OtpProvider = {
-  Mock: "mock",
-  Sparrow: "sparrow",
-} as const;
-
-export const TURNSTILE_ALWAYS_PASS_TEST_SECRET = "1x0000000000000000000000000000000AA";
-
 export const EsewaMode = {
   Sandbox: "sandbox",
   Production: "production",
@@ -25,6 +18,11 @@ export const ESEWA_SANDBOX_SECRET_KEY = "8gBm/:&EnhH.1/q";
 export const GoogleOAuthMode = {
   Mock: "mock",
   Live: "live",
+} as const;
+
+export const ModerationFrameProvider = {
+  Mock: "mock",
+  Onnx: "onnx",
 } as const;
 
 const base64EncryptionKey = z
@@ -57,19 +55,12 @@ const envSchema = z.object({
   WEB_APP_URL: z.string().url().default("http://localhost:3000"),
   API_BASE_URL: z.string().url().default("http://localhost:4000"),
 
-  OTP_PROVIDER: z.enum([OtpProvider.Mock, OtpProvider.Sparrow]).default(OtpProvider.Mock),
-  OTP_TTL_SECONDS: z.coerce.number().int().positive().default(300),
-  OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
-  OTP_SEND_MAX_PER_PHONE_PER_HOUR: z.coerce.number().int().positive().default(3),
-  OTP_SEND_MAX_PER_IP_PER_HOUR: z.coerce.number().int().positive().default(10),
-  SPARROW_API_TOKEN: z.string().optional(),
-
   HASH_SECRET: z.string().min(32, "HASH_SECRET must be at least 32 characters"),
-  PHONE_ENCRYPTION_KEY: base64EncryptionKey,
+  PII_ENCRYPTION_KEY: base64EncryptionKey,
   GUEST_COOKIE_SECRET: z.string().min(32, "GUEST_COOKIE_SECRET must be at least 32 characters"),
-  TURNSTILE_SECRET_KEY: z.string().default(TURNSTILE_ALWAYS_PASS_TEST_SECRET),
 
-  ADMIN_BOOTSTRAP_PHONE: z.string().optional(),
+  ADMIN_BOOTSTRAP_EMAIL: z.string().email().optional(),
+  ADMIN_INVITE_TTL_DAYS: z.coerce.number().int().positive().default(7),
 
   FREE_DAILY_SECONDS: z.coerce.number().int().positive().default(7200),
   HEARTBEAT_INTERVAL_SECONDS: z.coerce.number().int().positive().default(20),
@@ -77,6 +68,8 @@ const envSchema = z.object({
   AD_REWARD_SIGNING_SECRET: z
     .string()
     .min(32, "AD_REWARD_SIGNING_SECRET must be at least 32 characters"),
+  AD_REWARD_SECONDS: z.coerce.number().int().positive().default(300),
+  AD_REWARD_MAX_PER_DAY: z.coerce.number().int().positive().default(5),
 
   FEATURE_TEXT_CHAT: z.stringbool().default(false),
   FEATURE_ADS: z.stringbool().default(false),
@@ -89,6 +82,7 @@ const envSchema = z.object({
     .positive()
     .default(60 * 60 * 1000),
   MATCHING_PAIRING_INTERVAL_MS: z.coerce.number().int().positive().default(1000),
+  MATCHING_PREFERENCE_RELAX_WINDOW_MS: z.coerce.number().int().positive().default(8000),
   GRACEFUL_SHUTDOWN_DRAIN_MS: z.coerce.number().int().positive().default(5000),
 
   TURN_HOST: z.string().default("127.0.0.1"),
@@ -113,6 +107,7 @@ const envSchema = z.object({
   ESEWA_SECRET_KEY: z.string().optional(),
   SUBSCRIPTION_PREMIUM_MONTHLY_PRICE_NPR: z.coerce.number().int().positive().default(499),
   PAYMENT_ATTEMPT_EXPIRY_MINUTES: z.coerce.number().int().positive().default(30),
+  COIN_TO_NPR_RATE: z.coerce.number().int().positive().default(1),
 
   GOOGLE_OAUTH_MODE: z
     .enum([GoogleOAuthMode.Mock, GoogleOAuthMode.Live])
@@ -123,6 +118,18 @@ const envSchema = z.object({
     .string()
     .min(32, "OAUTH_STATE_SIGNING_SECRET must be at least 32 characters"),
   DEV_ASSUMED_COUNTRY_CODE: z.string().length(2).default("NP"),
+
+  MODERATION_FRAME_PROVIDER: z
+    .enum([ModerationFrameProvider.Mock, ModerationFrameProvider.Onnx])
+    .default(ModerationFrameProvider.Mock),
+  NSFW_MODEL_PATH: z.string().optional(),
+  MODERATION_FRAME_FLAG_THRESHOLD: z.coerce.number().min(0).max(1).default(0.85),
+  MODERATION_NEW_PARTICIPANT_SESSION_THRESHOLD: z.coerce.number().int().positive().default(3),
+  MODERATION_NEW_PARTICIPANT_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.5),
+  MODERATION_REPORTED_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(1),
+  MODERATION_BASELINE_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.05),
+  MODERATION_SAMPLE_EXPECTED_WITHIN_MS: z.coerce.number().int().positive().default(45_000),
+  MODERATION_FRAME_SAMPLE_MAX_BYTES: z.coerce.number().int().positive().default(300_000),
 
   SENTRY_DSN: z.string().optional(),
 });
@@ -145,21 +152,6 @@ function loadEnv(): Env {
       .map((issue) => `  ${issue.path.join(".") || "(root)"}: ${issue.message}`)
       .join("\n");
     throw new Error(`Invalid environment configuration:\n${issues}`);
-  }
-
-  if (parsed.data.OTP_PROVIDER === OtpProvider.Sparrow && !parsed.data.SPARROW_API_TOKEN) {
-    throw new Error("SPARROW_API_TOKEN is required when OTP_PROVIDER=sparrow");
-  }
-
-  if (
-    parsed.data.NODE_ENV === "production" &&
-    parsed.data.TURNSTILE_SECRET_KEY === TURNSTILE_ALWAYS_PASS_TEST_SECRET
-  ) {
-    throw new Error("TURNSTILE_SECRET_KEY must be a real secret in production");
-  }
-
-  if (parsed.data.NODE_ENV === "production" && parsed.data.OTP_PROVIDER === OtpProvider.Mock) {
-    throw new Error("OTP_PROVIDER must not be mock in production");
   }
 
   if (parsed.data.NODE_ENV === "production" && parsed.data.ESEWA_MODE === EsewaMode.Sandbox) {
@@ -189,6 +181,20 @@ function loadEnv(): Env {
     throw new Error(
       "GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET are required when GOOGLE_OAUTH_MODE=live",
     );
+  }
+
+  if (
+    parsed.data.NODE_ENV === "production" &&
+    parsed.data.MODERATION_FRAME_PROVIDER === ModerationFrameProvider.Mock
+  ) {
+    throw new Error("MODERATION_FRAME_PROVIDER must not be mock in production");
+  }
+
+  if (
+    parsed.data.MODERATION_FRAME_PROVIDER === ModerationFrameProvider.Onnx &&
+    !parsed.data.NSFW_MODEL_PATH
+  ) {
+    throw new Error("NSFW_MODEL_PATH is required when MODERATION_FRAME_PROVIDER=onnx");
   }
 
   return parsed.data;

@@ -1,22 +1,13 @@
 import { Router, type Response } from "express";
-import { z } from "zod";
 import { ParticipantKind } from "@nepchat/types";
-import { constantTimeEqual, normalizeNepalPhone } from "@nepchat/utils";
-import { OtpProvider, env, isProduction } from "../../shared/config/env.js";
+import { constantTimeEqual } from "@nepchat/utils";
+import { env } from "../../shared/config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { logger } from "../../shared/logger.js";
 import { sendData } from "../../shared/http/respond.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { resolveRequestCountryCode } from "../../shared/geo/resolve-country.js";
-import { verifyTurnstileToken } from "./turnstile.js";
-import {
-  googleCallbackQuerySchema,
-  googleStartQuerySchema,
-  sendOtpSchema,
-  verifyOtpSchema,
-} from "./schemas.js";
-import { sendOtp, verifyOtp } from "./otp.service.js";
-import { getLastMockOtpCode } from "./otp-provider.js";
+import { googleCallbackQuerySchema, googleStartQuerySchema } from "./schemas.js";
 import { getGoogleOAuthProvider } from "./google-oauth-provider.js";
 import { findOrCreateUserFromGoogle } from "./google-oauth.service.js";
 import { createOAuthNonce, decodeOAuthState, encodeOAuthState } from "./oauth-state.js";
@@ -26,6 +17,7 @@ import {
   oauthNonceCookieOptions,
 } from "./oauth-nonce-cookie.js";
 import { googleOAuthPerIpLimiter } from "./google-oauth-rate-limits.js";
+import { sessionActionLimiter } from "./session-rate-limits.js";
 import {
   issueSession,
   refreshSession,
@@ -51,7 +43,7 @@ function redirectToLoginWithError(res: Response): void {
   res.redirect(`${env.WEB_APP_URL}/login?oauthError=1`);
 }
 
-function deviceContextFrom(req: {
+export function deviceContextFrom(req: {
   ip: string | undefined;
   headers: Record<string, unknown>;
 }): DeviceContext {
@@ -61,58 +53,6 @@ function deviceContextFrom(req: {
     userAgent: typeof userAgent === "string" ? userAgent : null,
   };
 }
-
-authRouter.post("/auth/otp/send", async (req, res, next) => {
-  try {
-    const input = sendOtpSchema.parse(req.body);
-    const ip = req.ip ?? "unknown";
-
-    const turnstileOk = await verifyTurnstileToken(input.turnstileToken, ip);
-    if (!turnstileOk) throw AppError.validation("Verification challenge failed. Try again");
-
-    await sendOtp(input.phone, ip);
-    sendData(res, { sent: true });
-  } catch (error) {
-    next(error);
-  }
-});
-
-authRouter.post("/auth/otp/verify", async (req, res, next) => {
-  try {
-    if (!req.actor) {
-      throw AppError.rateLimited("Too many requests from this network. Try again later");
-    }
-    if (req.actor.kind !== ParticipantKind.Guest) {
-      throw AppError.validation("You're already signed in");
-    }
-
-    const input = verifyOtpSchema.parse(req.body);
-    const user = await verifyOtp({
-      phone: input.phone,
-      code: input.code,
-      guestParticipantId: req.actor.participantId,
-      signupCountryCode: resolveRequestCountryCode(req.headers),
-      ...(input.tosAccepted !== undefined ? { tosAccepted: input.tosAccepted } : {}),
-      ...(input.ageAttested !== undefined ? { ageAttested: input.ageAttested } : {}),
-    });
-
-    const session = await issueSession(user, deviceContextFrom(req));
-
-    res.cookie(ACCESS_TOKEN_COOKIE_NAME, session.accessToken, accessTokenCookieOptions);
-    res.cookie(REFRESH_TOKEN_COOKIE_NAME, session.refreshToken, refreshTokenCookieOptions);
-
-    sendData(res, {
-      user: {
-        id: user.id,
-        role: user.role,
-        nickname: user.nickname,
-        languagePref: user.languagePref,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-});
 
 authRouter.get("/auth/google/start", async (req, res, next) => {
   try {
@@ -139,6 +79,7 @@ authRouter.get("/auth/google/start", async (req, res, next) => {
       guestParticipantId: req.actor.participantId,
       tosAccepted: query.tosAccepted,
       ageAttested: query.ageAttested,
+      ...(query.returnTo ? { returnTo: query.returnTo } : {}),
     });
 
     res.cookie(OAUTH_NONCE_COOKIE_NAME, nonce, oauthNonceCookieOptions);
@@ -202,7 +143,9 @@ authRouter.get("/auth/google/callback", async (req, res) => {
     res.cookie(ACCESS_TOKEN_COOKIE_NAME, session.accessToken, accessTokenCookieOptions);
     res.cookie(REFRESH_TOKEN_COOKIE_NAME, session.refreshToken, refreshTokenCookieOptions);
 
-    res.redirect(env.WEB_APP_URL);
+    const returnTo =
+      statePayload.returnTo && statePayload.returnTo.startsWith("/") ? statePayload.returnTo : "";
+    res.redirect(`${env.WEB_APP_URL}${returnTo}`);
   } catch (error) {
     logger.error({ err: error }, "google oauth callback failed");
     redirectToLoginWithError(res);
@@ -211,6 +154,9 @@ authRouter.get("/auth/google/callback", async (req, res) => {
 
 authRouter.post("/auth/session/refresh", async (req, res, next) => {
   try {
+    const ip = req.ip ?? "unknown";
+    if (!sessionActionLimiter.consume(ip).allowed) throw AppError.rateLimited();
+
     const refreshToken: unknown = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME];
     if (typeof refreshToken !== "string") throw AppError.unauthorized();
 
@@ -227,6 +173,9 @@ authRouter.post("/auth/session/refresh", async (req, res, next) => {
 
 authRouter.post("/auth/session/logout", async (req, res, next) => {
   try {
+    const ip = req.ip ?? "unknown";
+    if (!sessionActionLimiter.consume(ip).allowed) throw AppError.rateLimited();
+
     const refreshToken: unknown = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME];
     if (typeof refreshToken === "string") await revokeSession(refreshToken);
 
@@ -238,18 +187,6 @@ authRouter.post("/auth/session/logout", async (req, res, next) => {
     next(error);
   }
 });
-
-if (!isProduction && env.OTP_PROVIDER === OtpProvider.Mock) {
-  authRouter.get("/auth/otp/debug-code", (req, res, next) => {
-    try {
-      const phone = z.string().parse(req.query.phone);
-      const code = getLastMockOtpCode(normalizeNepalPhone(phone)) ?? null;
-      sendData(res, { code });
-    } catch (error) {
-      next(error);
-    }
-  });
-}
 
 authRouter.get("/auth/me", async (req, res, next) => {
   try {

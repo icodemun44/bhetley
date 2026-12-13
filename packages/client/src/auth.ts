@@ -13,23 +13,8 @@ export interface MeResult {
   user: AuthUser | null;
 }
 
-export interface VerifyOtpResult {
-  user: AuthUser;
-}
-
 export function createAuthApi(client: ApiClientCore) {
   return {
-    sendOtp(phone: string, turnstileToken: string) {
-      return client.post<{ sent: boolean }>("/auth/otp/send", { phone, turnstileToken });
-    },
-    verifyOtp(input: {
-      phone: string;
-      code: string;
-      tosAccepted?: boolean;
-      ageAttested?: boolean;
-    }) {
-      return client.post<VerifyOtpResult>("/auth/otp/verify", input);
-    },
     refreshSession() {
       return client.post<{ refreshed: boolean }>("/auth/session/refresh");
     },

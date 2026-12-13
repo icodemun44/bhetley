@@ -21,28 +21,7 @@ function bootWithEnv(overrides: Record<string, string>): { failed: boolean; stde
 }
 
 describe("production environment guards", () => {
-  it("refuses to boot with OTP_PROVIDER=mock in production", () => {
-    const result = bootWithEnv({
-      NODE_ENV: "production",
-      OTP_PROVIDER: "mock",
-      TURNSTILE_SECRET_KEY: "a-real-production-secret",
-    });
-    expect(result.failed).toBe(true);
-    expect(result.stderr).toContain("OTP_PROVIDER must not be mock in production");
-  });
-
-  it("refuses to boot with the always-pass Turnstile secret in production", () => {
-    const result = bootWithEnv({
-      NODE_ENV: "production",
-      OTP_PROVIDER: "sparrow",
-      SPARROW_API_TOKEN: "token",
-      TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
-    });
-    expect(result.failed).toBe(true);
-    expect(result.stderr).toContain("TURNSTILE_SECRET_KEY must be a real secret in production");
-  });
-
-  it("boots in development with the mock provider and default Turnstile secret", () => {
+  it("boots in development with defaults", () => {
     const result = bootWithEnv({ NODE_ENV: "development" });
     expect(result.failed).toBe(false);
   });
@@ -50,9 +29,6 @@ describe("production environment guards", () => {
   it("refuses to boot with ESEWA_MODE=sandbox in production", () => {
     const result = bootWithEnv({
       NODE_ENV: "production",
-      OTP_PROVIDER: "sparrow",
-      SPARROW_API_TOKEN: "token",
-      TURNSTILE_SECRET_KEY: "a-real-production-secret",
       ESEWA_MODE: "sandbox",
     });
     expect(result.failed).toBe(true);
@@ -73,15 +49,14 @@ describe("production environment guards", () => {
   it("boots with ESEWA_MODE=production once both credentials are set", () => {
     const result = bootWithEnv({
       NODE_ENV: "production",
-      OTP_PROVIDER: "sparrow",
-      SPARROW_API_TOKEN: "token",
-      TURNSTILE_SECRET_KEY: "a-real-production-secret",
       ESEWA_MODE: "production",
       ESEWA_PRODUCT_CODE: "REAL_MERCHANT_CODE",
       ESEWA_SECRET_KEY: "a-real-esewa-secret-key",
       GOOGLE_OAUTH_MODE: "live",
       GOOGLE_OAUTH_CLIENT_ID: "real-client-id",
       GOOGLE_OAUTH_CLIENT_SECRET: "real-client-secret",
+      MODERATION_FRAME_PROVIDER: "onnx",
+      NSFW_MODEL_PATH: "/etc/nepchat/nsfw-model.onnx",
     });
     expect(result.failed).toBe(false);
   });
@@ -89,9 +64,6 @@ describe("production environment guards", () => {
   it("refuses to boot with GOOGLE_OAUTH_MODE=mock in production", () => {
     const result = bootWithEnv({
       NODE_ENV: "production",
-      OTP_PROVIDER: "sparrow",
-      SPARROW_API_TOKEN: "token",
-      TURNSTILE_SECRET_KEY: "a-real-production-secret",
       ESEWA_MODE: "production",
       ESEWA_PRODUCT_CODE: "REAL_MERCHANT_CODE",
       ESEWA_SECRET_KEY: "a-real-esewa-secret-key",
@@ -111,6 +83,32 @@ describe("production environment guards", () => {
     expect(result.failed).toBe(true);
     expect(result.stderr).toContain(
       "GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET are required when GOOGLE_OAUTH_MODE=live",
+    );
+  });
+
+  it("refuses to boot with MODERATION_FRAME_PROVIDER=mock in production", () => {
+    const result = bootWithEnv({
+      NODE_ENV: "production",
+      ESEWA_MODE: "production",
+      ESEWA_PRODUCT_CODE: "REAL_MERCHANT_CODE",
+      ESEWA_SECRET_KEY: "a-real-esewa-secret-key",
+      GOOGLE_OAUTH_MODE: "live",
+      GOOGLE_OAUTH_CLIENT_ID: "real-client-id",
+      GOOGLE_OAUTH_CLIENT_SECRET: "real-client-secret",
+    });
+    expect(result.failed).toBe(true);
+    expect(result.stderr).toContain("MODERATION_FRAME_PROVIDER must not be mock in production");
+  });
+
+  it("refuses to boot with MODERATION_FRAME_PROVIDER=onnx but no NSFW_MODEL_PATH", () => {
+    const result = bootWithEnv({
+      NODE_ENV: "development",
+      MODERATION_FRAME_PROVIDER: "onnx",
+      NSFW_MODEL_PATH: "",
+    });
+    expect(result.failed).toBe(true);
+    expect(result.stderr).toContain(
+      "NSFW_MODEL_PATH is required when MODERATION_FRAME_PROVIDER=onnx",
     );
   });
 });

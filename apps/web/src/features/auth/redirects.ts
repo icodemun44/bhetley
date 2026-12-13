@@ -8,7 +8,8 @@ export function getAdminUrl(): string {
 }
 
 export function getDefaultRouteForUser(user: AuthUser): string {
-  return user.role === UserRole.Admin ? getAdminUrl() : "/";
+  const isAdmin = user.role === UserRole.Admin || user.role === UserRole.SuperAdmin;
+  return isAdmin ? getAdminUrl() : "/";
 }
 
 export function getSafeRedirect(requested: string | null | undefined): string {

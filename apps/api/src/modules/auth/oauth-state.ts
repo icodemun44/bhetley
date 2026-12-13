@@ -8,6 +8,7 @@ const oauthStatePayloadSchema = z.object({
   guestParticipantId: z.string().min(1),
   tosAccepted: z.boolean(),
   ageAttested: z.boolean(),
+  returnTo: z.string().optional(),
 });
 
 export type OAuthStatePayload = z.infer<typeof oauthStatePayloadSchema>;

@@ -5,8 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import type { MeResult } from "@nepchat/client";
+import { ParticipantKind } from "@nepchat/types";
 import { buttonVariants, cn, IconButton } from "@nepchat/design-system";
 import { apiClient } from "@/lib/api-client";
+
+const GUEST_ME_RESULT: MeResult = { kind: ParticipantKind.Guest, user: null };
 
 export function HeaderAuthAction() {
   const router = useRouter();
@@ -14,23 +17,28 @@ export function HeaderAuthAction() {
 
   useEffect(() => {
     let cancelled = false;
-    void apiClient.auth.me().then((result) => {
-      if (!cancelled) setMe(result);
-    });
+    apiClient.auth
+      .me()
+      .then((result) => {
+        if (!cancelled) setMe(result);
+      })
+      .catch(() => {
+        if (!cancelled) setMe(GUEST_ME_RESULT);
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
   async function handleLogout(): Promise<void> {
-    await apiClient.auth.logout();
+    await apiClient.auth.logout().catch(() => undefined);
+    setMe(GUEST_ME_RESULT);
     router.refresh();
-    setMe({ kind: "GUEST", user: null });
   }
 
   if (me === null) return null;
 
-  if (me.kind === "GUEST") {
+  if (me.kind === ParticipantKind.Guest) {
     return (
       <Link href="/login" className={cn(buttonVariants({ size: "sm" }), "rounded-full")}>
         Sign in
