@@ -20,3 +20,19 @@ export const verifyOtpSchema = z.object({
 
 export type SendOtpInput = z.infer<typeof sendOtpSchema>;
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+
+const queryBooleanSchema = z.enum(["true", "false"]).transform((value) => value === "true");
+
+export const googleStartQuerySchema = z.object({
+  tosAccepted: queryBooleanSchema,
+  ageAttested: queryBooleanSchema,
+  mockEmail: z.string().email().optional(),
+});
+
+export const googleCallbackQuerySchema = z.object({
+  code: z.string().min(1),
+  state: z.string().min(1),
+});
+
+export type GoogleStartQuery = z.infer<typeof googleStartQuerySchema>;
+export type GoogleCallbackQuery = z.infer<typeof googleCallbackQuerySchema>;

@@ -84,6 +84,13 @@ export const SubscriptionStatus = {
 } as const;
 export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus];
 
+export const SubscriptionEventType = {
+  Activated: "ACTIVATED",
+  Extended: "EXTENDED",
+} as const;
+export type SubscriptionEventType =
+  (typeof SubscriptionEventType)[keyof typeof SubscriptionEventType];
+
 export const RiskLevel = {
   Low: "LOW",
   Medium: "MEDIUM",

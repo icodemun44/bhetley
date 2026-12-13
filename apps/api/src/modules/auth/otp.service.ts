@@ -59,6 +59,7 @@ async function upgradeGuestToUser(
   phoneHash: string,
   phoneEncrypted: string,
   role: UserRole,
+  signupCountryCode: string | null,
 ) {
   return prisma.$transaction(async (tx) => {
     await tx.participant.update({
@@ -72,6 +73,7 @@ async function upgradeGuestToUser(
         phoneHash,
         phoneEncrypted,
         role,
+        signupCountryCode,
         tosAcceptedAt: new Date(),
         ageAttestedAt: new Date(),
       },
@@ -85,6 +87,7 @@ export interface VerifyOtpParams {
   guestParticipantId: string;
   tosAccepted?: boolean;
   ageAttested?: boolean;
+  signupCountryCode?: string | null;
 }
 
 export async function verifyOtp(params: VerifyOtpParams) {
@@ -140,5 +143,11 @@ export async function verifyOtp(params: VerifyOtpParams) {
   const phoneEncrypted = encryptWithKey(normalizedPhone, env.PHONE_ENCRYPTION_KEY);
   const role = (await isAdminBootstrapEligible(normalizedPhone)) ? UserRole.Admin : UserRole.Member;
 
-  return upgradeGuestToUser(params.guestParticipantId, phoneHash, phoneEncrypted, role);
+  return upgradeGuestToUser(
+    params.guestParticipantId,
+    phoneHash,
+    phoneEncrypted,
+    role,
+    params.signupCountryCode ?? null,
+  );
 }

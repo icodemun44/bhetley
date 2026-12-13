@@ -17,9 +17,14 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
           </Link>
         }
         nav={
-          <Link href="/connections" className="hover:text-foreground">
-            Connections
-          </Link>
+          <>
+            <Link href="/connections" className="hover:text-foreground">
+              Connections
+            </Link>
+            <Link href="/pricing" className="hover:text-foreground">
+              Pricing
+            </Link>
+          </>
         }
         actions={
           <span className="flex items-center gap-3">

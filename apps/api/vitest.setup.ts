@@ -6,4 +6,6 @@ process.env.PHONE_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString("base64");
 process.env.GUEST_COOKIE_SECRET ??= "test-guest-cookie-secret-at-least-32-chars";
 process.env.TURN_STATIC_AUTH_SECRET ??= "test-turn-static-auth-secret-at-least-32-chars";
 process.env.AD_REWARD_SIGNING_SECRET ??= "test-ad-reward-signing-secret-at-least-32-chars";
+process.env.OAUTH_STATE_SIGNING_SECRET ??= "test-oauth-state-signing-secret-at-least-32-chars";
+process.env.GOOGLE_OAUTH_MODE = "mock";
 process.env.LOG_LEVEL ??= "silent";

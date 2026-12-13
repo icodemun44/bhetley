@@ -4,6 +4,7 @@ import { ApiRequestError, isApiErrorBody } from "./api-error.js";
 import { createAuthApi, type AuthApi } from "./auth.js";
 import { createUsageApi, type UsageApi } from "./usage.js";
 import { createSocialApi, type SocialApi } from "./social.js";
+import { createPaymentsApi, type PaymentsApi } from "./payments.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -24,6 +25,7 @@ export interface ApiClient extends ApiClientCore {
   auth: AuthApi;
   usage: UsageApi;
   social: SocialApi;
+  payments: PaymentsApi;
 }
 
 function unwrap<TData>(payload: ApiResponse<TData>, status: number): TData {
@@ -88,5 +90,6 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions): 
     auth: createAuthApi(core),
     usage: createUsageApi(core),
     social: createSocialApi(core),
+    payments: createPaymentsApi(core),
   };
 }

@@ -1,0 +1,17 @@
+import { z } from "zod";
+import { PURCHASABLE_SUBSCRIPTION_PLANS } from "./plan-config.js";
+
+export const initiatePaymentSchema = z.object({
+  plan: z.enum(PURCHASABLE_SUBSCRIPTION_PLANS),
+});
+
+export const paymentCallbackSchema = z.object({
+  data: z.string().min(1),
+});
+
+export const transactionUuidParamSchema = z.object({
+  transactionUuid: z.string().min(1),
+});
+
+export type InitiatePaymentInput = z.infer<typeof initiatePaymentSchema>;
+export type PaymentCallbackInput = z.infer<typeof paymentCallbackSchema>;

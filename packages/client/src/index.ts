@@ -19,3 +19,12 @@ export {
   type ConnectionSummary,
   type DirectMessageResult,
 } from "./social.js";
+export {
+  createPaymentsApi,
+  type PaymentsApi,
+  type SubscriptionPlanOption,
+  type EsewaFormFields,
+  type InitiatePaymentResult,
+  type PaymentCallbackResult,
+  type PaymentAttemptStatusResult,
+} from "./payments.js";

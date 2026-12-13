@@ -46,4 +46,71 @@ describe("production environment guards", () => {
     const result = bootWithEnv({ NODE_ENV: "development" });
     expect(result.failed).toBe(false);
   });
+
+  it("refuses to boot with ESEWA_MODE=sandbox in production", () => {
+    const result = bootWithEnv({
+      NODE_ENV: "production",
+      OTP_PROVIDER: "sparrow",
+      SPARROW_API_TOKEN: "token",
+      TURNSTILE_SECRET_KEY: "a-real-production-secret",
+      ESEWA_MODE: "sandbox",
+    });
+    expect(result.failed).toBe(true);
+    expect(result.stderr).toContain("ESEWA_MODE must not be sandbox in production");
+  });
+
+  it("refuses to boot with ESEWA_MODE=production but no product code or secret key", () => {
+    const result = bootWithEnv({
+      NODE_ENV: "development",
+      ESEWA_MODE: "production",
+    });
+    expect(result.failed).toBe(true);
+    expect(result.stderr).toContain(
+      "ESEWA_PRODUCT_CODE and ESEWA_SECRET_KEY are required when ESEWA_MODE=production",
+    );
+  });
+
+  it("boots with ESEWA_MODE=production once both credentials are set", () => {
+    const result = bootWithEnv({
+      NODE_ENV: "production",
+      OTP_PROVIDER: "sparrow",
+      SPARROW_API_TOKEN: "token",
+      TURNSTILE_SECRET_KEY: "a-real-production-secret",
+      ESEWA_MODE: "production",
+      ESEWA_PRODUCT_CODE: "REAL_MERCHANT_CODE",
+      ESEWA_SECRET_KEY: "a-real-esewa-secret-key",
+      GOOGLE_OAUTH_MODE: "live",
+      GOOGLE_OAUTH_CLIENT_ID: "real-client-id",
+      GOOGLE_OAUTH_CLIENT_SECRET: "real-client-secret",
+    });
+    expect(result.failed).toBe(false);
+  });
+
+  it("refuses to boot with GOOGLE_OAUTH_MODE=mock in production", () => {
+    const result = bootWithEnv({
+      NODE_ENV: "production",
+      OTP_PROVIDER: "sparrow",
+      SPARROW_API_TOKEN: "token",
+      TURNSTILE_SECRET_KEY: "a-real-production-secret",
+      ESEWA_MODE: "production",
+      ESEWA_PRODUCT_CODE: "REAL_MERCHANT_CODE",
+      ESEWA_SECRET_KEY: "a-real-esewa-secret-key",
+      GOOGLE_OAUTH_MODE: "mock",
+    });
+    expect(result.failed).toBe(true);
+    expect(result.stderr).toContain("GOOGLE_OAUTH_MODE must not be mock in production");
+  });
+
+  it("refuses to boot with GOOGLE_OAUTH_MODE=live but no client id or secret", () => {
+    const result = bootWithEnv({
+      NODE_ENV: "development",
+      GOOGLE_OAUTH_MODE: "live",
+      GOOGLE_OAUTH_CLIENT_ID: "",
+      GOOGLE_OAUTH_CLIENT_SECRET: "",
+    });
+    expect(result.failed).toBe(true);
+    expect(result.stderr).toContain(
+      "GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET are required when GOOGLE_OAUTH_MODE=live",
+    );
+  });
 });

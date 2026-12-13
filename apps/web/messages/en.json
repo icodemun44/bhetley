@@ -80,5 +80,31 @@
     "sendButton": "Send",
     "dmSendError": "Could not send that message. Try again.",
     "dmLoadError": "Could not load this conversation."
+  },
+  "payments": {
+    "title": "Upgrade to Premium",
+    "subtitle": "Unlimited daily chat time, no ads.",
+    "loadError": "Could not load pricing. Try again shortly.",
+    "premiumMonthlyTitle": "Premium — Monthly",
+    "premiumMonthlyDescription": "Unlimited daily video and text chat time.",
+    "priceLabel": "Rs. {price}/month",
+    "upgradeButton": "Upgrade",
+    "signInToUpgrade": "Sign in to upgrade",
+    "confirmTitle": "Confirm your purchase",
+    "confirmDescription": "You'll be redirected to eSewa to pay Rs. {price}. Your subscription starts as soon as the payment is confirmed.",
+    "cancelButton": "Cancel",
+    "confirmButton": "Continue to eSewa",
+    "initiateError": "Could not start the payment. Try again.",
+    "return": {
+      "checkingTitle": "Confirming your payment…",
+      "checkingBody": "This only takes a moment.",
+      "confirmedTitle": "Payment successful",
+      "confirmedBody": "Your Premium subscription is now active.",
+      "failedTitle": "Payment not completed",
+      "failedBody": "Your payment didn't go through. No charge was made.",
+      "errorTitle": "Something went wrong",
+      "errorBody": "We couldn't confirm this payment. If you were charged, it will resolve automatically shortly.",
+      "backToPricing": "Back to pricing"
+    }
   }
 }

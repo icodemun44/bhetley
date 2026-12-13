@@ -53,24 +53,29 @@ model Participant {
 }
 
 model User {
-  id             String        @id @default(cuid())
-  participantId  String        @unique
-  participant    Participant   @relation(fields: [participantId], references: [id])
-  phoneHash      String        @unique
-  phoneEncrypted String
-  role           UserRole      @default(MEMBER)
-  status         AccountStatus @default(ACTIVE)
-  nickname       String?
-  languagePref   String?
-  tosAcceptedAt  DateTime?
-  ageAttestedAt  DateTime?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id                String        @id @default(cuid())
+  participantId     String        @unique
+  participant       Participant   @relation(fields: [participantId], references: [id])
+  phoneHash         String?       @unique
+  phoneEncrypted    String?
+  googleId          String?       @unique
+  emailHash         String?       @unique
+  emailEncrypted    String?
+  signupCountryCode String?
+  role              UserRole      @default(MEMBER)
+  status            AccountStatus @default(ACTIVE)
+  nickname          String?
+  languagePref      String?
+  tosAcceptedAt     DateTime?
+  ageAttestedAt     DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
-  authSessions AuthSession[]
-  subscription Subscription?
-  following    Follow[]      @relation("FollowerUser")
-  followers    Follow[]      @relation("FollowingUser")
+  authSessions    AuthSession[]
+  subscription    Subscription?
+  following       Follow[]         @relation("FollowerUser")
+  followers       Follow[]         @relation("FollowingUser")
+  paymentAttempts PaymentAttempt[]
 
   @@map("users")
 }
@@ -236,6 +241,8 @@ model Subscription {
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
+  events SubscriptionEvent[]
+
   @@map("subscriptions")
 }
 
@@ -310,4 +317,59 @@ model Follow {
   @@unique([followerUserId, followingUserId])
   @@index([followingUserId])
   @@map("follows")
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+  EXPIRED
+
+  @@map("payment_status")
+}
+
+model PaymentAttempt {
+  id              String           @id @default(cuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id])
+  plan            SubscriptionPlan
+  amountNpr       Int
+  productCode     String
+  transactionUuid String           @unique
+  status          PaymentStatus    @default(PENDING)
+  refId           String?
+  initiatedAt     DateTime         @default(now())
+  expiresAt       DateTime
+  resolvedAt      DateTime?
+  updatedAt       DateTime         @updatedAt
+
+  subscriptionEvents SubscriptionEvent[]
+
+  @@index([userId, initiatedAt])
+  @@index([status, expiresAt])
+  @@map("payment_attempts")
+}
+
+enum SubscriptionEventType {
+  ACTIVATED
+  EXTENDED
+
+  @@map("subscription_event_type")
+}
+
+model SubscriptionEvent {
+  id                String                @id @default(cuid())
+  subscriptionId    String
+  subscription      Subscription          @relation(fields: [subscriptionId], references: [id])
+  paymentAttemptId  String?
+  paymentAttempt    PaymentAttempt?       @relation(fields: [paymentAttemptId], references: [id])
+  type              SubscriptionEventType
+  previousPeriodEnd DateTime?
+  newPeriodEnd      DateTime
+  createdAt         DateTime              @default(now())
+
+  @@unique([paymentAttemptId])
+  @@index([subscriptionId, createdAt])
+  @@map("subscription_events")
 }

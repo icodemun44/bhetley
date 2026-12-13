@@ -14,6 +14,19 @@ export const OtpProvider = {
 
 export const TURNSTILE_ALWAYS_PASS_TEST_SECRET = "1x0000000000000000000000000000000AA";
 
+export const EsewaMode = {
+  Sandbox: "sandbox",
+  Production: "production",
+} as const;
+
+export const ESEWA_SANDBOX_PRODUCT_CODE = "EPAYTEST";
+export const ESEWA_SANDBOX_SECRET_KEY = "8gBm/:&EnhH.1/q";
+
+export const GoogleOAuthMode = {
+  Mock: "mock",
+  Live: "live",
+} as const;
+
 const base64EncryptionKey = z
   .string()
   .refine((value) => Buffer.from(value, "base64").byteLength === 32, {
@@ -40,6 +53,9 @@ const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+
+  WEB_APP_URL: z.string().url().default("http://localhost:3000"),
+  API_BASE_URL: z.string().url().default("http://localhost:4000"),
 
   OTP_PROVIDER: z.enum([OtpProvider.Mock, OtpProvider.Sparrow]).default(OtpProvider.Mock),
   OTP_TTL_SECONDS: z.coerce.number().int().positive().default(300),
@@ -92,6 +108,22 @@ const envSchema = z.object({
         .filter(Boolean),
     ),
 
+  ESEWA_MODE: z.enum([EsewaMode.Sandbox, EsewaMode.Production]).default(EsewaMode.Sandbox),
+  ESEWA_PRODUCT_CODE: z.string().optional(),
+  ESEWA_SECRET_KEY: z.string().optional(),
+  SUBSCRIPTION_PREMIUM_MONTHLY_PRICE_NPR: z.coerce.number().int().positive().default(499),
+  PAYMENT_ATTEMPT_EXPIRY_MINUTES: z.coerce.number().int().positive().default(30),
+
+  GOOGLE_OAUTH_MODE: z
+    .enum([GoogleOAuthMode.Mock, GoogleOAuthMode.Live])
+    .default(GoogleOAuthMode.Mock),
+  GOOGLE_OAUTH_CLIENT_ID: z.string().optional(),
+  GOOGLE_OAUTH_CLIENT_SECRET: z.string().optional(),
+  OAUTH_STATE_SIGNING_SECRET: z
+    .string()
+    .min(32, "OAUTH_STATE_SIGNING_SECRET must be at least 32 characters"),
+  DEV_ASSUMED_COUNTRY_CODE: z.string().length(2).default("NP"),
+
   SENTRY_DSN: z.string().optional(),
 });
 
@@ -128,6 +160,35 @@ function loadEnv(): Env {
 
   if (parsed.data.NODE_ENV === "production" && parsed.data.OTP_PROVIDER === OtpProvider.Mock) {
     throw new Error("OTP_PROVIDER must not be mock in production");
+  }
+
+  if (parsed.data.NODE_ENV === "production" && parsed.data.ESEWA_MODE === EsewaMode.Sandbox) {
+    throw new Error("ESEWA_MODE must not be sandbox in production");
+  }
+
+  if (
+    parsed.data.ESEWA_MODE === EsewaMode.Production &&
+    (!parsed.data.ESEWA_PRODUCT_CODE || !parsed.data.ESEWA_SECRET_KEY)
+  ) {
+    throw new Error(
+      "ESEWA_PRODUCT_CODE and ESEWA_SECRET_KEY are required when ESEWA_MODE=production",
+    );
+  }
+
+  if (
+    parsed.data.NODE_ENV === "production" &&
+    parsed.data.GOOGLE_OAUTH_MODE === GoogleOAuthMode.Mock
+  ) {
+    throw new Error("GOOGLE_OAUTH_MODE must not be mock in production");
+  }
+
+  if (
+    parsed.data.GOOGLE_OAUTH_MODE === GoogleOAuthMode.Live &&
+    (!parsed.data.GOOGLE_OAUTH_CLIENT_ID || !parsed.data.GOOGLE_OAUTH_CLIENT_SECRET)
+  ) {
+    throw new Error(
+      "GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET are required when GOOGLE_OAUTH_MODE=live",
+    );
   }
 
   return parsed.data;

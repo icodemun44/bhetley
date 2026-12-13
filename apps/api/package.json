@@ -17,7 +17,8 @@
     "db:migrate:test": "node scripts/migrate-test-db.mjs",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "purge:messages": "tsx src/jobs/purge-expired-messages.ts"
+    "purge:messages": "tsx src/jobs/purge-expired-messages.ts",
+    "reconcile:payments": "tsx src/jobs/reconcile-payments.ts"
   },
   "dependencies": {
     "@nepchat/types": "workspace:*",

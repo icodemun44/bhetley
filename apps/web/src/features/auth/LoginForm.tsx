@@ -3,8 +3,8 @@
 import { useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiRequestError } from "@nepchat/client";
-import { Button, Form, Input } from "@nepchat/design-system";
-import { apiClient } from "@/lib/api-client";
+import { Button, buttonVariants, cn, Form, Input } from "@nepchat/design-system";
+import { API_BASE_URL, apiClient } from "@/lib/api-client";
 import { TurnstileWidget } from "./TurnstileWidget";
 import { getDefaultRouteForUser, getSafeRedirect } from "./redirects";
 
@@ -28,6 +28,15 @@ export function LoginForm() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const [googleTosAccepted, setGoogleTosAccepted] = useState(false);
+  const [googleAgeAttested, setGoogleAgeAttested] = useState(false);
+
+  const googleSignInUrl = `${API_BASE_URL}/auth/google/start?${new URLSearchParams({
+    tosAccepted: String(googleTosAccepted),
+    ageAttested: String(googleAgeAttested),
+  }).toString()}`;
+  const oauthFailed = searchParams.get("oauthError") === "1";
 
   async function handleSendOtp(event: React.FormEvent): Promise<void> {
     event.preventDefault();
@@ -70,25 +79,73 @@ export function LoginForm() {
 
   if (step === LoginStep.Phone) {
     return (
-      <Form onSubmit={(event) => void handleSendOtp(event)}>
-        <Input
-          ref={phoneInputRef}
-          label="Phone number"
-          type="tel"
-          inputMode="tel"
-          name="phone"
-          autoComplete="tel"
-          placeholder="e.g. 98XXXXXXXX"
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          {...(errorMessage ? { error: errorMessage } : {})}
-          required
-        />
-        <TurnstileWidget onToken={setTurnstileToken} />
-        <Button type="submit" isLoading={isSubmitting} disabled={!turnstileToken}>
-          {isSubmitting ? "Sending…" : "Send code"}
-        </Button>
-      </Form>
+      <div className="flex flex-col gap-6">
+        {oauthFailed && (
+          <p className="text-sm text-destructive" aria-live="polite">
+            Sign-in with Google didn't go through. Try again.
+          </p>
+        )}
+
+        <Form onSubmit={(event) => void handleSendOtp(event)}>
+          <Input
+            ref={phoneInputRef}
+            label="Phone number"
+            type="tel"
+            inputMode="tel"
+            name="phone"
+            autoComplete="tel"
+            placeholder="e.g. 98XXXXXXXX"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            {...(errorMessage ? { error: errorMessage } : {})}
+            required
+          />
+          <TurnstileWidget onToken={setTurnstileToken} />
+          <Button type="submit" isLoading={isSubmitting} disabled={!turnstileToken}>
+            {isSubmitting ? "Sending…" : "Send code"}
+          </Button>
+        </Form>
+
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          or
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <label className="flex items-start gap-2 text-sm text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={googleTosAccepted}
+              onChange={(event) => setGoogleTosAccepted(event.target.checked)}
+              className="mt-0.5 size-4 rounded border-input accent-primary"
+            />
+            I accept the Terms of Service
+          </label>
+          <label className="flex items-start gap-2 text-sm text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={googleAgeAttested}
+              onChange={(event) => setGoogleAgeAttested(event.target.checked)}
+              className="mt-0.5 size-4 rounded border-input accent-primary"
+            />
+            I am 18 or older
+          </label>
+          <a
+            href={googleSignInUrl}
+            aria-disabled={!googleTosAccepted || !googleAgeAttested}
+            className={cn(
+              buttonVariants({ variant: "secondary" }),
+              "aria-disabled:pointer-events-none aria-disabled:opacity-50",
+            )}
+            onClick={(event) => {
+              if (!googleTosAccepted || !googleAgeAttested) event.preventDefault();
+            }}
+          >
+            Continue with Google
+          </a>
+        </div>
+      </div>
     );
   }
 

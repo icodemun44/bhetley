@@ -5,7 +5,13 @@ export default function robots(): MetadataRoute.Robots {
   const siteUrl = getSiteUrl();
 
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/chat", "/login", "/connections"] }],
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: ["/api/", "/chat", "/login", "/connections", "/payments"],
+      },
+    ],
     sitemap: `${siteUrl}/sitemap.xml`,
   };
 }
