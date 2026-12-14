@@ -4,6 +4,7 @@ import { encryptWithKey, hashForLookup } from "@bhetly/utils";
 import { env } from "../../shared/config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../shared/prisma/client.js";
+import { createReferralCode, resolveReferrer } from "../referrals/referral.service.js";
 import type { GoogleProfile } from "./google-oauth-provider.js";
 
 async function isSuperAdminBootstrapEligible(email: string): Promise<boolean> {
@@ -20,6 +21,7 @@ export async function findOrCreateUserFromGoogle(
   profile: GoogleProfile,
   guestParticipantId: string,
   signupCountryCode: string | null,
+  referralCode: string | null = null,
 ): Promise<User> {
   const existingByGoogleId = await prisma.user.findUnique({
     where: { googleId: profile.googleId },
@@ -56,6 +58,11 @@ export async function findOrCreateUserFromGoogle(
       data: { kind: ParticipantKind.User },
     });
 
+    const [newReferralCode, referredById] = await Promise.all([
+      createReferralCode(tx),
+      resolveReferrer(tx, referralCode),
+    ]);
+
     return tx.user.create({
       data: {
         participantId: guestParticipantId,
@@ -66,6 +73,8 @@ export async function findOrCreateUserFromGoogle(
         role,
         nickname: profile.name,
         tosAcceptedAt: new Date(),
+        referralCode: newReferralCode,
+        referredById,
       },
     });
   });

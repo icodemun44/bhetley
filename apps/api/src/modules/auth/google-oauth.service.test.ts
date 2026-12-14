@@ -117,4 +117,68 @@ describe("findOrCreateUserFromGoogle", () => {
       ),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
+
+  it("assigns every new user their own unique referral code", async () => {
+    const guestParticipantId = await newGuestParticipantId();
+
+    const user = await findOrCreateUserFromGoogle(
+      {
+        googleId: "google-referral-code",
+        email: "coded@example.com",
+        emailVerified: true,
+        name: null,
+      },
+      guestParticipantId,
+      "NP",
+    );
+    createdUserIds.push(user.id);
+
+    expect(user.referralCode).toMatch(/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/);
+    expect(user.referredById).toBeNull();
+  });
+
+  it("attributes a new user to the referrer who owns the given referral code", async () => {
+    const referrerGuestId = await newGuestParticipantId();
+    const referrer = await findOrCreateUserFromGoogle(
+      {
+        googleId: "google-referrer",
+        email: "referrer@example.com",
+        emailVerified: true,
+        name: null,
+      },
+      referrerGuestId,
+      "NP",
+    );
+    createdUserIds.push(referrer.id);
+
+    const refereeGuestId = await newGuestParticipantId();
+    const referee = await findOrCreateUserFromGoogle(
+      { googleId: "google-referee", email: "referee@example.com", emailVerified: true, name: null },
+      refereeGuestId,
+      "NP",
+      referrer.referralCode,
+    );
+    createdUserIds.push(referee.id);
+
+    expect(referee.referredById).toBe(referrer.id);
+  });
+
+  it("ignores an unknown referral code instead of failing signup", async () => {
+    const guestParticipantId = await newGuestParticipantId();
+
+    const user = await findOrCreateUserFromGoogle(
+      {
+        googleId: "google-unknown-ref",
+        email: "unknownref@example.com",
+        emailVerified: true,
+        name: null,
+      },
+      guestParticipantId,
+      "NP",
+      "NOTAREAL",
+    );
+    createdUserIds.push(user.id);
+
+    expect(user.referredById).toBeNull();
+  });
 });

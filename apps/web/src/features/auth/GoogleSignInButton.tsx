@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Checkbox, GoogleIcon, buttonVariants, cn } from "@bhetly/design-system";
 import { API_BASE_URL } from "@/lib/api-client";
+import { readStoredReferralCode } from "./referral-storage";
 
 export interface GoogleSignInButtonProps {
   returnTo?: string;
@@ -19,11 +20,17 @@ export function GoogleSignInButton({
   signInLabel,
 }: GoogleSignInButtonProps) {
   const [tosAccepted, setTosAccepted] = useState(false);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    setReferralCode(readStoredReferralCode());
+  }, []);
 
   const params = new URLSearchParams({
     tosAccepted: String(tosAccepted),
   });
   if (returnTo !== undefined) params.set("returnTo", returnTo);
+  if (referralCode !== null) params.set("ref", referralCode);
   const googleSignInUrl = `${API_BASE_URL}/auth/google/start?${params.toString()}`;
 
   return (

@@ -16,7 +16,7 @@ export async function SiteFooter() {
           </Link>
           <p className="max-w-56 text-sm text-muted-foreground">{t("tagline")}</p>
         </div>
-        <div className="flex flex-1 flex-wrap justify-end gap-x-12 gap-y-8">
+        <div className="flex flex-1 flex-wrap justify-start gap-x-12 gap-y-8 sm:justify-end">
           <div className="flex flex-col gap-2">
             <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
               {t("productHeading")}

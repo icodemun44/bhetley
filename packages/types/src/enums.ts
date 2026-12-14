@@ -195,6 +195,7 @@ export const CoinLedgerEntryType = {
   GiftReceived: "GIFT_RECEIVED",
   AdminGrant: "ADMIN_GRANT",
   QuestReward: "QUEST_REWARD",
+  ReferralReward: "REFERRAL_REWARD",
 } as const;
 export type CoinLedgerEntryType = (typeof CoinLedgerEntryType)[keyof typeof CoinLedgerEntryType];
 

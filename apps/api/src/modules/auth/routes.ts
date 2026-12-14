@@ -102,6 +102,7 @@ authRouter.get("/auth/google/start", async (req, res) => {
       tosAccepted: query.tosAccepted,
       ...(query.returnTo ? { returnTo: query.returnTo } : {}),
       ...(query.returnApp ? { returnApp: query.returnApp } : {}),
+      ...(query.ref ? { referralCode: query.ref } : {}),
     });
 
     res.cookie(OAUTH_NONCE_COOKIE_NAME, nonce, oauthNonceCookieOptions);
@@ -162,6 +163,7 @@ authRouter.get("/auth/google/callback", async (req, res) => {
       profile,
       statePayload.guestParticipantId,
       signupCountryCode,
+      statePayload.referralCode ?? null,
     );
 
     const session = await issueSession(user, deviceContextFrom(req));

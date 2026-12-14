@@ -397,6 +397,16 @@
     "savedStatus": "Saved.",
     "genericError": "Something went wrong. Try again."
   },
+  "invite": {
+    "title": "Invite friends",
+    "description": "Share your link. When a friend joins and has their first real chat, you both get coins.",
+    "copyButton": "Copy link",
+    "copiedStatus": "Copied to clipboard.",
+    "copyFailedStatus": "Could not copy automatically. Copy the link manually.",
+    "invitedStat": "Invited",
+    "joinedStat": "Joined",
+    "coinsStat": "Coins earned"
+  },
   "ads": {
     "dialogTitle": "Watch an ad for more time",
     "playingDescription": "Playing a short ad...",

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { OAuthReturnApp } from "@bhetly/types";
+import { REFERRAL_CODE_PATTERN } from "../referrals/constants.js";
 
 const queryBooleanSchema = z.enum(["true", "false"]).transform((value) => value === "true");
 
@@ -16,6 +17,7 @@ export const googleStartQuerySchema = z.object({
   mockEmail: z.string().email().optional(),
   returnTo: safeReturnPathSchema.optional(),
   returnApp: z.enum([OAuthReturnApp.Web, OAuthReturnApp.Admin]).optional(),
+  ref: z.string().regex(REFERRAL_CODE_PATTERN).optional(),
 });
 
 export const googleCallbackQuerySchema = z.object({

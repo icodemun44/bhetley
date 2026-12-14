@@ -78,6 +78,7 @@ export {
   type QuestSeason,
   type QuestSeasonInput,
 } from "./quests.js";
+export { createReferralsApi, type ReferralsApi, type ReferralSummaryResult } from "./referrals.js";
 export {
   createAdminAnalyticsApi,
   type AdminAnalyticsApi,

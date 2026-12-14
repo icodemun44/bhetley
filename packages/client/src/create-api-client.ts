@@ -15,6 +15,7 @@ import {
   type QuestsApi,
   type QuestsAdminApi,
 } from "./quests.js";
+import { createReferralsApi, type ReferralsApi } from "./referrals.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const SESSION_REFRESH_PATH = "/auth/session/refresh";
@@ -47,6 +48,7 @@ export interface ApiClient extends ApiClientCore {
   chatHistory: ChatHistoryApi;
   quests: QuestsApi;
   questsAdmin: QuestsAdminApi;
+  referrals: ReferralsApi;
 }
 
 function unwrap<TData>(payload: ApiResponse<TData>, status: number): TData {
@@ -146,5 +148,6 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions): 
     chatHistory: createChatHistoryApi(core),
     quests: createQuestsApi(core),
     questsAdmin: createQuestsAdminApi(core),
+    referrals: createReferralsApi(core),
   };
 }

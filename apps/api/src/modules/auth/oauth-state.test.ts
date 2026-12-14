@@ -45,6 +45,36 @@ describe("OAuth state encode/decode", () => {
     expect(decodeOAuthState(encoded)).toEqual(payload);
   });
 
+  it("round-trips a referral code", () => {
+    const payload = {
+      nonce: createOAuthNonce(),
+      guestParticipantId: "participant-1",
+      tosAccepted: true,
+      referralCode: "23456789",
+    };
+    const encoded = encodeOAuthState(payload);
+    expect(decodeOAuthState(encoded)).toEqual(payload);
+  });
+
+  it("rejects a malformed referral code even if validly signed", () => {
+    const encoded = encodeOAuthState({
+      nonce: createOAuthNonce(),
+      guestParticipantId: "participant-1",
+      tosAccepted: true,
+    });
+    const [, signature] = encoded.split(".");
+    const badBody = Buffer.from(
+      JSON.stringify({
+        nonce: "n",
+        guestParticipantId: "participant-1",
+        tosAccepted: true,
+        referralCode: "not-valid!",
+      }),
+    ).toString("base64url");
+
+    expect(decodeOAuthState(`${badBody}.${signature}`)).toBeNull();
+  });
+
   it("rejects a payload missing required fields even if validly signed", () => {
     const encoded = encodeOAuthState({
       nonce: "n",

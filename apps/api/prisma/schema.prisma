@@ -116,6 +116,11 @@ model User {
   hideFromMatchHistory Boolean       @default(false)
   allowFollow          Boolean       @default(true)
   tosAcceptedAt        DateTime?
+  referralCode         String?       @unique
+  referredById         String?
+  referredBy           User?         @relation("UserReferrals", fields: [referredById], references: [id])
+  referredUsers        User[]        @relation("UserReferrals")
+  referralActivatedAt  DateTime?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
@@ -560,6 +565,7 @@ enum CoinLedgerEntryType {
   GIFT_RECEIVED
   ADMIN_GRANT
   QUEST_REWARD
+  REFERRAL_REWARD
 
   @@map("coin_ledger_entry_type")
 }

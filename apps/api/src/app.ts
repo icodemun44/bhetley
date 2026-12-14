@@ -22,6 +22,7 @@ import { adminGrantsRouter } from "./modules/admin-grants/routes.js";
 import { adminAnalyticsRouter } from "./modules/admin-analytics/routes.js";
 import { questsRouter } from "./modules/quests/routes.js";
 import { questsAdminRouter } from "./modules/quests/admin-routes.js";
+import { referralsRouter } from "./modules/referrals/routes.js";
 
 const JSON_BODY_LIMIT = "1mb";
 
@@ -72,6 +73,7 @@ export function createApp(): Express {
   app.use(adminAnalyticsRouter);
   app.use(questsRouter);
   app.use(questsAdminRouter);
+  app.use(referralsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

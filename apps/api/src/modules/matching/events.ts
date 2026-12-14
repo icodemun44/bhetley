@@ -14,6 +14,7 @@ import { reportSchema } from "../safety/schemas.js";
 import { getTargetCity } from "../usage/subscription.service.js";
 import { recordSessionEvent } from "../quests/progress.service.js";
 import { setHomeCityIfUnset } from "../quests/leaderboard.service.js";
+import { recordSessionReferralEvent } from "../referrals/referral.service.js";
 import {
   dequeueBySocketId,
   enqueue,
@@ -50,12 +51,12 @@ export async function endActiveSessionForSocket(
   socket.emit(ServerSocketEvent.SessionEnded, payload);
   io.to(partnerSocketId).emit(ServerSocketEvent.SessionEnded, payload);
 
-  recordSessionQuestEvent(pair, reason, io).catch((error: unknown) => {
-    logger.error({ err: error, sessionId: pair.sessionId }, "quests: session hook failed");
+  recordSessionEngagementEvents(pair, reason, io).catch((error: unknown) => {
+    logger.error({ err: error, sessionId: pair.sessionId }, "engagement: session hook failed");
   });
 }
 
-async function recordSessionQuestEvent(
+async function recordSessionEngagementEvents(
   pair: ActivePair,
   reason: SessionEndReason,
   io: AppSocketServer,
@@ -63,12 +64,14 @@ async function recordSessionQuestEvent(
   const session = await getSessionParticipantUsers(pair.sessionId);
   if (!session) return;
 
+  const endedAt = new Date();
+
   await recordSessionEvent(
     {
       mode: session.mode,
       reason,
       connectedAt: session.connectedAt,
-      endedAt: new Date(),
+      endedAt,
       participantIdA: pair.participantIdA,
       userIdA: session.userIdA,
       socketIdA: pair.socketIdA,
@@ -78,6 +81,14 @@ async function recordSessionQuestEvent(
     },
     io,
   );
+
+  await recordSessionReferralEvent({
+    reason,
+    connectedAt: session.connectedAt,
+    endedAt,
+    userIdA: session.userIdA,
+    userIdB: session.userIdB,
+  });
 }
 
 export function registerMatchingHandlers(io: AppSocketServer, socket: AppSocket): void {

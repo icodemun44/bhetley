@@ -3,13 +3,14 @@ import { IBM_Plex_Mono, Newsreader, Noto_Sans, Noto_Sans_Devanagari } from "next
 import { cookies } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import "@bhetly/design-system/tokens.css";
 import "./globals.css";
 import { SkipLink } from "@bhetly/design-system";
 import { getSiteUrl } from "@/lib/site";
 import { OrganizationJsonLd } from "@/features/layout/OrganizationJsonLd";
 import { SiteHeader } from "@/features/layout/SiteHeader";
+import { ReferralCapture } from "@/features/auth/ReferralCapture";
 import { THEME_COOKIE_NAME, isValidTheme } from "@/features/theme/config";
 import { Providers } from "./providers";
 
@@ -85,6 +86,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <OrganizationJsonLd />
         <NextIntlClientProvider messages={messages}>
           <Providers>
+            <Suspense fallback={null}>
+              <ReferralCapture />
+            </Suspense>
             <SkipLink />
             <SiteHeader />
             {children}

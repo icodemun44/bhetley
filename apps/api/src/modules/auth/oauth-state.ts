@@ -3,6 +3,7 @@ import { z } from "zod";
 import { OAuthReturnApp } from "@bhetly/types";
 import { signHmacSha256, verifyHmacSha256 } from "@bhetly/utils";
 import { env } from "../../shared/config/env.js";
+import { REFERRAL_CODE_PATTERN } from "../referrals/constants.js";
 
 const oauthStatePayloadSchema = z.object({
   nonce: z.string().min(1),
@@ -10,6 +11,7 @@ const oauthStatePayloadSchema = z.object({
   tosAccepted: z.boolean(),
   returnTo: z.string().optional(),
   returnApp: z.enum([OAuthReturnApp.Web, OAuthReturnApp.Admin]).optional(),
+  referralCode: z.string().regex(REFERRAL_CODE_PATTERN).optional(),
 });
 
 export type OAuthStatePayload = z.infer<typeof oauthStatePayloadSchema>;

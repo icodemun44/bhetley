@@ -10,6 +10,7 @@ import { Button, buttonVariants, Checkbox, Form, Input, Spinner } from "@bhetly/
 import { apiClient } from "@/lib/api-client";
 import { ME_QUERY_KEY, useMe } from "@/features/auth/useMe";
 import { QuestPanel } from "@/features/quests/QuestPanel";
+import { InvitePanel } from "./InvitePanel";
 
 export function AccountSettingsPage() {
   const t = useTranslations("account");
@@ -81,6 +82,8 @@ export function AccountSettingsPage() {
         />
         <p className="pl-9 text-sm text-muted-foreground">{t("allowFollowDescription")}</p>
       </div>
+
+      <InvitePanel />
 
       <QuestPanel />
 
