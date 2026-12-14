@@ -578,6 +578,7 @@ export function ChatExperience() {
               stream={webrtc.remoteStream}
               label={t("stranger")}
               cameraOff={webrtc.remoteStream === null}
+              mirrored={localMedia.isSelfViewMirrored}
               fit="contain"
             />
             {webrtc.connectionState !== WebRtcConnectionState.Connected && (
@@ -607,6 +608,7 @@ export function ChatExperience() {
                 stream={localMedia.stream}
                 muted
                 mirrored={localMedia.isSelfViewMirrored}
+                fit="contain"
                 label={t("you")}
                 cameraOff={!localMedia.isCameraOn}
               />
