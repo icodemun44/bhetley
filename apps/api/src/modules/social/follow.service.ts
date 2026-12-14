@@ -132,6 +132,20 @@ export async function listConnectedUserIds(
   );
 }
 
+export async function listAllConnectedUserIds(userId: string): Promise<string[]> {
+  const rows = await prisma.follow.findMany({
+    where: {
+      status: FollowStatus.Accepted,
+      OR: [{ followerUserId: userId }, { followingUserId: userId }],
+    },
+    select: { followerUserId: true, followingUserId: true },
+  });
+
+  return rows.map((row) =>
+    row.followerUserId === userId ? row.followingUserId : row.followerUserId,
+  );
+}
+
 export async function listFriends(
   userId: string,
   cursor: string | null,

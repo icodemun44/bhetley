@@ -19,6 +19,8 @@ import { coinsRouter } from "./modules/coins/routes.js";
 import { adminRouter } from "./modules/admin/routes.js";
 import { adminGrantsRouter } from "./modules/admin-grants/routes.js";
 import { adminAnalyticsRouter } from "./modules/admin-analytics/routes.js";
+import { questsRouter } from "./modules/quests/routes.js";
+import { questsAdminRouter } from "./modules/quests/admin-routes.js";
 
 const JSON_BODY_LIMIT = "1mb";
 
@@ -56,6 +58,8 @@ export function createApp(): Express {
   app.use(adminRouter);
   app.use(adminGrantsRouter);
   app.use(adminAnalyticsRouter);
+  app.use(questsRouter);
+  app.use(questsAdminRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

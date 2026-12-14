@@ -23,6 +23,12 @@ export const grantBonusTimeSchema = z.object({
   days: z.number().int().positive().max(MAX_BONUS_TIME_DAYS).default(1),
 });
 
+export const grantBadgeSchema = z.object({
+  email: z.string().trim().email(),
+  badgeDefinitionId: z.string().min(1),
+});
+
 export type GrantSubscriptionInput = z.infer<typeof grantSubscriptionSchema>;
 export type GrantCoinsInput = z.infer<typeof grantCoinsSchema>;
 export type GrantBonusTimeInput = z.infer<typeof grantBonusTimeSchema>;
+export type GrantBadgeInput = z.infer<typeof grantBadgeSchema>;

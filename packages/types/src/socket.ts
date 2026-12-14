@@ -29,6 +29,10 @@ export const ServerSocketEvent = {
   UsageUpdate: "usage:update",
   TimeExpired: "usage:time-expired",
   MessageReceived: "chat:message:received",
+  QuestProgressUpdated: "quests:progress-updated",
+  QuestCompleted: "quests:completed",
+  LevelUp: "quests:level-up",
+  BadgeAwarded: "quests:badge-awarded",
 } as const;
 export type ServerSocketEvent = (typeof ServerSocketEvent)[keyof typeof ServerSocketEvent];
 
@@ -90,12 +94,18 @@ export interface QueueStatusPayload {
   position: number | null;
 }
 
+export interface MatchedChallengePrompt {
+  id: string;
+  textKey: string;
+}
+
 export interface MatchedPayload {
   sessionId: string;
   mode: ChatMode;
   isInitiator: boolean;
   shouldSampleRemote: boolean;
   partnerIsRegistered: boolean;
+  prompt: MatchedChallengePrompt | null;
 }
 
 export interface FrameSamplePayload {
@@ -148,4 +158,25 @@ export interface MessageReceivedPayload {
   sessionId: string;
   body: string;
   sentAt: string;
+}
+
+export interface QuestProgressUpdatedPayload {
+  questAssignmentId: string;
+  progressCount: number;
+  targetCount: number;
+}
+
+export interface QuestCompletedPayload {
+  questAssignmentId: string;
+  xpReward: number;
+  coinReward: number;
+}
+
+export interface LevelUpPayload {
+  level: number;
+  totalXp: number;
+}
+
+export interface BadgeAwardedPayload {
+  badgeDefinitionId: string;
 }

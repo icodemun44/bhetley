@@ -9,6 +9,7 @@ import { expectSample } from "../moderation/sampling-tracker.js";
 import { isBlockedPair } from "../safety/block.service.js";
 import { isOnline } from "../presence/presence.service.js";
 import { isRegisteredParticipant, startChatSession } from "../chat-session/service.js";
+import { getRandomActivePrompt } from "../quests/quest-template.service.js";
 import { ALL_CHAT_MODES, type QueueEntry } from "./store/types.js";
 import { matchmakingStore, recentlyMatchedStore } from "./store/index.js";
 import { isAcceptablePair, isPreferenceMatch, isTargetCityBoostMatch } from "./compatibility.js";
@@ -137,10 +138,12 @@ async function pairOnce(io: AppSocketServer, mode: ChatMode): Promise<boolean> {
     );
   }
 
-  const [firstIsRegistered, secondIsRegistered] = await Promise.all([
+  const [firstIsRegistered, secondIsRegistered, activePrompt] = await Promise.all([
     isRegisteredParticipant(first.participantId),
     isRegisteredParticipant(second.participantId),
+    getRandomActivePrompt(),
   ]);
+  const prompt = activePrompt ? { id: activePrompt.id, textKey: activePrompt.textKey } : null;
 
   socketA.emit(ServerSocketEvent.Matched, {
     sessionId: session.id,
@@ -148,6 +151,7 @@ async function pairOnce(io: AppSocketServer, mode: ChatMode): Promise<boolean> {
     isInitiator: true,
     shouldSampleRemote: sampleSecond,
     partnerIsRegistered: secondIsRegistered,
+    prompt,
   });
   socketB.emit(ServerSocketEvent.Matched, {
     sessionId: session.id,
@@ -155,6 +159,7 @@ async function pairOnce(io: AppSocketServer, mode: ChatMode): Promise<boolean> {
     isInitiator: false,
     shouldSampleRemote: sampleFirst,
     partnerIsRegistered: firstIsRegistered,
+    prompt,
   });
 
   logger.info({ sessionId: session.id, mode }, "matchmaking:match-created");

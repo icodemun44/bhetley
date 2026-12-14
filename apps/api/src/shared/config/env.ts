@@ -80,6 +80,7 @@ const envSchema = z.object({
   FREE_DAILY_SECONDS: z.coerce.number().int().positive().default(7200),
   HEARTBEAT_INTERVAL_SECONDS: z.coerce.number().int().positive().default(20),
   PLATFORM_CONFIG_CACHE_TTL_MS: z.coerce.number().int().positive().default(30_000),
+  QUEST_CONTENT_CACHE_TTL_MS: z.coerce.number().int().positive().default(30_000),
   AD_REWARD_SIGNING_SECRET: z
     .string()
     .min(32, "AD_REWARD_SIGNING_SECRET must be at least 32 characters"),

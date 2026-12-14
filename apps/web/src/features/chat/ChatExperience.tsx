@@ -22,6 +22,7 @@ import {
   useFrameSampling,
   useLocalMedia,
   useMatchmaking,
+  useQuests,
   useSocket,
   useTextChat,
   useUsage,
@@ -73,6 +74,8 @@ import { ME_QUERY_KEY, meQueryOptions, useMe } from "@/features/auth/useMe";
 import { RewardedAdDialog } from "@/features/ads/RewardedAdDialog";
 import { SponsorBanner } from "@/features/ads/SponsorBanner";
 import { SendCoinsDialog } from "@/features/coins/SendCoinsDialog";
+import { ChallengeCard } from "@/features/quests/ChallengeCard";
+import { GuestXpNudge } from "@/features/quests/GuestXpNudge";
 import {
   CITY_LABELS,
   CityPicker,
@@ -113,6 +116,7 @@ function loadStoredPreferences(): StoredMatchPreferences {
 export function ChatExperience() {
   const t = useTranslations("chat");
   const tAccount = useTranslations("account");
+  const tQuests = useTranslations("quests");
   const queryClient = useQueryClient();
   const [identityReady, setIdentityReady] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
@@ -172,6 +176,9 @@ export function ChatExperience() {
     iceServers,
   });
   const usage = useUsage({ socket, sessionId: isMatched ? matchmaking.sessionId : null });
+  const questsLive = useQuests(socket);
+  const [guestSessionCount, setGuestSessionCount] = useState(0);
+  const [levelUpToast, setLevelUpToast] = useState<number | null>(null);
   const followStatusQuery = useQuery({
     queryKey: ["follow-status", matchmaking.sessionId],
     queryFn: () => apiClient.social.getSessionFollowStatus(matchmaking.sessionId as string),
@@ -262,6 +269,7 @@ export function ChatExperience() {
 
   useEffect(() => {
     if (matchmaking.status !== MatchmakingStatus.Ended) return;
+    if (!isSignedIn) setGuestSessionCount((current) => current + 1);
     void queryClient.invalidateQueries({ queryKey: ["usage-today"] });
     const intent = pendingIntentRef.current;
     pendingIntentRef.current = null;
@@ -280,6 +288,7 @@ export function ChatExperience() {
     matchmaking.leaveQueue,
     localMedia.stop,
     queryClient,
+    isSignedIn,
   ]);
 
   const handleStart = useCallback(
@@ -343,6 +352,13 @@ export function ChatExperience() {
     const timer = setTimeout(() => setShowConnectedToast(false), CONNECTED_TOAST_DURATION_MS);
     return () => clearTimeout(timer);
   }, [webrtc.connectionState]);
+
+  useEffect(() => {
+    if (questsLive.lastEvent?.type !== "levelUp") return;
+    setLevelUpToast(questsLive.lastEvent.payload.level);
+    const timer = setTimeout(() => setLevelUpToast(null), CONNECTED_TOAST_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [questsLive.lastEvent]);
 
   useEffect(() => {
     if (!isVideoMatch) return;
@@ -561,6 +577,16 @@ export function ChatExperience() {
               />
             </div>
           </header>
+          {matchmaking.prompt && (
+            <div className="px-3 pt-3">
+              <ChallengeCard prompt={matchmaking.prompt} />
+            </div>
+          )}
+          {levelUpToast !== null && (
+            <p role="status" className="px-3 pt-2 text-center text-sm font-medium text-primary">
+              {tQuests("levelLabel", { level: levelUpToast })}
+            </p>
+          )}
           {followMutation.isError && (
             <p
               role="alert"
@@ -643,6 +669,16 @@ export function ChatExperience() {
             {showConnectedToast && (
               <div className="absolute top-[106px] left-1/2 -translate-x-1/2 rounded-full border border-video-chrome-border bg-video-chrome-bg-strong px-4 py-2.5 text-sm font-medium text-video-chrome-text">
                 {t("connectedToast")}
+              </div>
+            )}
+            {levelUpToast !== null && (
+              <div className="absolute top-[150px] left-1/2 -translate-x-1/2 rounded-full border border-video-chrome-border bg-video-chrome-bg-strong px-4 py-2.5 text-sm font-medium text-video-chrome-text">
+                {tQuests("levelLabel", { level: levelUpToast })}
+              </div>
+            )}
+            {matchmaking.prompt && (
+              <div className="absolute top-4 left-1/2 max-w-xs -translate-x-1/2">
+                <ChallengeCard prompt={matchmaking.prompt} />
               </div>
             )}
             <div className="absolute top-4 left-4">
@@ -909,9 +945,12 @@ export function ChatExperience() {
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-card p-3">
-            <UserRoundPlus size={20} strokeWidth={1.75} className="shrink-0 text-primary" />
-            <p className="text-sm text-foreground">{t("signInUnlockText")}</p>
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-card p-3">
+              <UserRoundPlus size={20} strokeWidth={1.75} className="shrink-0 text-primary" />
+              <p className="text-sm text-foreground">{t("signInUnlockText")}</p>
+            </div>
+            <GuestXpNudge completedSessionCount={guestSessionCount} />
           </div>
         )}
 

@@ -17,6 +17,11 @@ export const redisKeys = {
 
   presence: (participantId: string) => key("presence", participantId),
 
+  questDailyAssignments: (userId: string, dateKey: string) =>
+    key("quests", "daily", userId, dateKey),
+
+  cityLeaderboard: (city: string) => key("quests", "leaderboard", "city", city),
+
   pairingTickLock: () => key("lock", "matching", "tick"),
 
   rateLimit: (name: string, subject: string) => key("rl", name, subject),

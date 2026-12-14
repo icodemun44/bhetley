@@ -57,7 +57,27 @@ export {
   type AdminPaymentAttempt,
   type AdminAuditLogEntry,
   type AdminModerationEvent,
+  type AdminBadgeGrantResult,
 } from "./admin.js";
+export {
+  createQuestsApi,
+  createQuestsAdminApi,
+  type QuestsApi,
+  type QuestsAdminApi,
+  type TodayQuestsResult,
+  type TodayQuest,
+  type TodayBadge,
+  type FriendLeaderboardEntry,
+  type CityAggregate,
+  type QuestTemplate,
+  type QuestTemplateInput,
+  type ConversationPrompt,
+  type ConversationPromptInput,
+  type BadgeDefinition,
+  type BadgeDefinitionInput,
+  type QuestSeason,
+  type QuestSeasonInput,
+} from "./quests.js";
 export {
   createAdminAnalyticsApi,
   type AdminAnalyticsApi,

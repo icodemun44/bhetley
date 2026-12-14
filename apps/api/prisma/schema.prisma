@@ -35,6 +35,11 @@ enum AuditAction {
   SUBSCRIPTION_GRANTED
   COINS_GRANTED
   BONUS_TIME_GRANTED
+  QUEST_TEMPLATE_UPDATED
+  PROMPT_UPDATED
+  BADGE_DEFINITION_UPDATED
+  BADGE_GRANTED
+  QUEST_SEASON_UPDATED
 
   @@map("audit_action")
 }
@@ -44,6 +49,10 @@ enum AuditTargetType {
   ADMIN_INVITE
   USER
   REPORT
+  QUEST_TEMPLATE
+  PROMPT
+  BADGE_DEFINITION
+  QUEST_SEASON
 
   @@map("audit_target_type")
 }
@@ -99,6 +108,7 @@ model User {
   emailHash            String?       @unique
   emailEncrypted       String?
   signupCountryCode    String?
+  homeCity             NepalCity?
   role                 UserRole      @default(MEMBER)
   status               AccountStatus @default(ACTIVE)
   nickname             String?
@@ -123,6 +133,9 @@ model User {
   coinPurchaseAttempts CoinPurchaseAttempt[]
   coinGiftsSent        CoinGift[]            @relation("CoinGiftSender")
   coinGiftsReceived    CoinGift[]            @relation("CoinGiftRecipient")
+  questAssignments     QuestAssignment[]
+  userProgress         UserProgress?
+  badgeAwards          BadgeAward[]
 
   @@index([createdAt, id])
   @@map("users")
@@ -546,6 +559,7 @@ enum CoinLedgerEntryType {
   GIFT_SENT
   GIFT_RECEIVED
   ADMIN_GRANT
+  QUEST_REWARD
 
   @@map("coin_ledger_entry_type")
 }
@@ -623,4 +637,156 @@ model CoinPurchaseAttempt {
   @@index([userId, initiatedAt])
   @@index([status, expiresAt])
   @@map("coin_purchase_attempts")
+}
+
+enum QuestCategory {
+  SESSION_COUNT
+  DURATION
+  DISTINCT_PARTNERS
+  TEXT_MESSAGE
+  SOCIAL
+
+  @@map("quest_category")
+}
+
+enum PromptCategory {
+  CULTURE
+  LOCAL
+  DEBATE
+  ICEBREAKER
+
+  @@map("prompt_category")
+}
+
+enum BadgeKind {
+  MILESTONE
+  STREAK
+  SEASONAL
+  CUSTOM
+
+  @@map("badge_kind")
+}
+
+model QuestTemplate {
+  id                String        @id @default(cuid())
+  category          QuestCategory
+  titleKey          String
+  descriptionKey    String
+  targetCount       Int
+  xpReward          Int
+  coinReward        Int           @default(0)
+  premiumCoinBonus  Int           @default(0)
+  seasonId          String?
+  season            QuestSeason?  @relation(fields: [seasonId], references: [id])
+  isActive          Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  assignments QuestAssignment[]
+
+  @@index([isActive, category])
+  @@index([seasonId])
+  @@map("quest_templates")
+}
+
+model QuestAssignment {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  templateId    String
+  template      QuestTemplate @relation(fields: [templateId], references: [id])
+  dateKey       String
+  progressCount Int           @default(0)
+  progressData  Json?
+  completedAt   DateTime?
+  rewardedAt    DateTime?
+  createdAt     DateTime      @default(now())
+
+  @@unique([userId, templateId, dateKey])
+  @@index([userId, dateKey])
+  @@map("quest_assignments")
+}
+
+model UserProgress {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  user                   User     @relation(fields: [userId], references: [id])
+  totalXp                Int      @default(0)
+  level                  Int      @default(1)
+  currentStreakDays      Int      @default(0)
+  longestStreakDays      Int      @default(0)
+  lastActivityDateKey    String?
+  streakFreezesAvailable Int      @default(0)
+  lastFreezeGrantDateKey String?
+  leaderboardOptIn       Boolean  @default(false)
+  updatedAt              DateTime @updatedAt
+
+  @@map("user_progress")
+}
+
+model ConversationPrompt {
+  id        String         @id @default(cuid())
+  category  PromptCategory
+  textKey   String
+  interest  String?
+  city      NepalCity?
+  seasonId  String?
+  season    QuestSeason?   @relation(fields: [seasonId], references: [id])
+  isActive  Boolean        @default(true)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([isActive, category])
+  @@index([seasonId])
+  @@map("conversation_prompts")
+}
+
+model BadgeDefinition {
+  id             String       @id @default(cuid())
+  kind           BadgeKind
+  titleKey       String
+  descriptionKey String
+  iconKey        String
+  requirement    Json?
+  seasonId       String?
+  season         QuestSeason? @relation(fields: [seasonId], references: [id])
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  awards BadgeAward[]
+
+  @@index([seasonId])
+  @@map("badge_definitions")
+}
+
+model QuestSeason {
+  id        String   @id @default(cuid())
+  titleKey  String
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  templates QuestTemplate[]
+  prompts   ConversationPrompt[]
+  badges    BadgeDefinition[]
+
+  @@index([isActive, startDate, endDate])
+  @@map("quest_seasons")
+}
+
+model BadgeAward {
+  id                String          @id @default(cuid())
+  userId            String
+  user              User            @relation(fields: [userId], references: [id])
+  badgeDefinitionId String
+  badgeDefinition   BadgeDefinition @relation(fields: [badgeDefinitionId], references: [id])
+  awardedAt         DateTime        @default(now())
+  equippedAt        DateTime?
+
+  @@unique([userId, badgeDefinitionId])
+  @@index([userId])
+  @@map("badge_awards")
 }

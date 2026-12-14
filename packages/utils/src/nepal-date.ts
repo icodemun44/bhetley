@@ -27,3 +27,9 @@ export function nepalDateKeyToUtcRange(dateKey: string): UtcRange {
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
   return { start, end };
 }
+
+export function daysBetweenNepalDateKeys(fromDateKey: string, toDateKey: string): number {
+  const fromStart = nepalDateKeyToUtcRange(fromDateKey).start;
+  const toStart = nepalDateKeyToUtcRange(toDateKey).start;
+  return Math.round((toStart.getTime() - fromStart.getTime()) / (24 * 60 * 60 * 1000));
+}

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getNepalDateKey, isSameNepalDay, nepalDateKeyToUtcRange } from "./nepal-date.js";
+import {
+  daysBetweenNepalDateKeys,
+  getNepalDateKey,
+  isSameNepalDay,
+  nepalDateKeyToUtcRange,
+} from "./nepal-date.js";
 
 describe("getNepalDateKey", () => {
   it("returns an ISO-style date key", () => {
@@ -45,5 +50,27 @@ describe("nepalDateKeyToUtcRange", () => {
   it("spans exactly 24 hours", () => {
     const { start, end } = nepalDateKeyToUtcRange("2026-01-01");
     expect(end.getTime() - start.getTime()).toBe(24 * 60 * 60 * 1000);
+  });
+});
+
+describe("daysBetweenNepalDateKeys", () => {
+  it("returns 0 for the same date key", () => {
+    expect(daysBetweenNepalDateKeys("2026-03-15", "2026-03-15")).toBe(0);
+  });
+
+  it("returns 1 for consecutive days", () => {
+    expect(daysBetweenNepalDateKeys("2026-03-15", "2026-03-16")).toBe(1);
+  });
+
+  it("returns a negative number when the second key is earlier", () => {
+    expect(daysBetweenNepalDateKeys("2026-03-16", "2026-03-15")).toBe(-1);
+  });
+
+  it("rolls over a month boundary correctly", () => {
+    expect(daysBetweenNepalDateKeys("2026-02-28", "2026-03-01")).toBe(1);
+  });
+
+  it("counts a multi-day gap", () => {
+    expect(daysBetweenNepalDateKeys("2026-03-10", "2026-03-17")).toBe(7);
   });
 });

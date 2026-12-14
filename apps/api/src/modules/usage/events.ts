@@ -4,6 +4,7 @@ import { logger } from "../../shared/logger.js";
 import { heartbeat as refreshPresence } from "../presence/presence.service.js";
 import { endActiveSessionForSocket } from "../matching/events.js";
 import { getActivePair } from "../matching/registry.js";
+import { recordDurationEvent } from "../quests/progress.service.js";
 import { elapsedSecondsSinceLastAccrual } from "./accrual-clock.js";
 import { heartbeatLimiter } from "./rate-limits.js";
 import { heartbeatSchema } from "./schemas.js";
@@ -30,6 +31,8 @@ export function registerUsageHandlers(io: AppSocketServer, socket: AppSocket): v
           elapsedSeconds > 0
             ? await accrueSeconds(participantId, elapsedSeconds)
             : await getSecondsUsedToday(participantId);
+
+        void recordDurationEvent(userId, elapsedSeconds, socket.id, io);
 
         const usage = await checkUsage(participantId, userId, secondsUsedToday);
 

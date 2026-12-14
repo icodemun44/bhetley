@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { SubscriptionPlan } from "@bhetly/types";
 import { Button, Form, Input } from "@bhetly/design-system";
 import { useApiClient } from "@bhetly/hooks";
@@ -20,6 +20,7 @@ export function GrantsPage() {
       <SubscriptionGrantSection />
       <CoinsGrantSection />
       <BonusTimeGrantSection />
+      <BadgeGrantSection />
     </section>
   );
 }
@@ -194,6 +195,79 @@ function BonusTimeGrantSection() {
         {grantMutation.isSuccess && (
           <p role="status" className="text-sm text-success">
             Granted.
+          </p>
+        )}
+        {grantMutation.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            {describeError(grantMutation.error)}
+          </p>
+        )}
+      </Form>
+    </div>
+  );
+}
+
+function BadgeGrantSection() {
+  const apiClient = useApiClient();
+  const [email, setEmail] = useState("");
+  const [badgeDefinitionId, setBadgeDefinitionId] = useState("");
+
+  const badgesQuery = useQuery({
+    queryKey: ["admin-badge-definitions-for-grant"],
+    queryFn: () => apiClient.questsAdmin.listBadges(),
+  });
+
+  const grantMutation = useMutation({
+    mutationFn: () => apiClient.admin.grantBadge(email, badgeDefinitionId),
+  });
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (!badgeDefinitionId) return;
+    grantMutation.mutate();
+  }
+
+  return (
+    <div className="flex flex-col gap-4 border-t border-border pt-6">
+      <div>
+        <h2 className="text-xl font-bold text-foreground">Grant a badge</h2>
+        <p className="text-muted-foreground">
+          Directly awards a badge to this account — the only way to grant Seasonal/Custom badges,
+          which aren't auto-evaluated.
+        </p>
+      </div>
+      <Form onSubmit={handleSubmit} className="max-w-sm">
+        <Input
+          label="Email"
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+        />
+        <label className="flex flex-col gap-1 text-sm text-foreground">
+          Badge
+          <select
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+            value={badgeDefinitionId}
+            onChange={(event) => setBadgeDefinitionId(event.target.value)}
+            required
+          >
+            <option value="" disabled>
+              Select a badge
+            </option>
+            {badgesQuery.data?.map((badge) => (
+              <option key={badge.id} value={badge.id}>
+                {badge.kind} — {badge.titleKey}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button type="submit" isLoading={grantMutation.isPending}>
+          Grant badge
+        </Button>
+        {grantMutation.isSuccess && (
+          <p role="status" className="text-sm text-success">
+            {grantMutation.data.alreadyAwarded ? "Already had this badge." : "Granted."}
           </p>
         )}
         {grantMutation.isError && (

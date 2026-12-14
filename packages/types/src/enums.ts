@@ -23,6 +23,11 @@ export const AuditAction = {
   SubscriptionGranted: "SUBSCRIPTION_GRANTED",
   CoinsGranted: "COINS_GRANTED",
   BonusTimeGranted: "BONUS_TIME_GRANTED",
+  QuestTemplateUpdated: "QUEST_TEMPLATE_UPDATED",
+  PromptUpdated: "PROMPT_UPDATED",
+  BadgeDefinitionUpdated: "BADGE_DEFINITION_UPDATED",
+  BadgeGranted: "BADGE_GRANTED",
+  QuestSeasonUpdated: "QUEST_SEASON_UPDATED",
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 
@@ -31,6 +36,10 @@ export const AuditTargetType = {
   AdminInvite: "ADMIN_INVITE",
   User: "USER",
   Report: "REPORT",
+  QuestTemplate: "QUEST_TEMPLATE",
+  Prompt: "PROMPT",
+  BadgeDefinition: "BADGE_DEFINITION",
+  QuestSeason: "QUEST_SEASON",
 } as const;
 export type AuditTargetType = (typeof AuditTargetType)[keyof typeof AuditTargetType];
 
@@ -185,6 +194,7 @@ export const CoinLedgerEntryType = {
   GiftSent: "GIFT_SENT",
   GiftReceived: "GIFT_RECEIVED",
   AdminGrant: "ADMIN_GRANT",
+  QuestReward: "QUEST_REWARD",
 } as const;
 export type CoinLedgerEntryType = (typeof CoinLedgerEntryType)[keyof typeof CoinLedgerEntryType];
 
@@ -205,3 +215,28 @@ export const OAuthReturnApp = {
   Admin: "admin",
 } as const;
 export type OAuthReturnApp = (typeof OAuthReturnApp)[keyof typeof OAuthReturnApp];
+
+export const QuestCategory = {
+  SessionCount: "SESSION_COUNT",
+  Duration: "DURATION",
+  DistinctPartners: "DISTINCT_PARTNERS",
+  TextMessage: "TEXT_MESSAGE",
+  Social: "SOCIAL",
+} as const;
+export type QuestCategory = (typeof QuestCategory)[keyof typeof QuestCategory];
+
+export const PromptCategory = {
+  Culture: "CULTURE",
+  Local: "LOCAL",
+  Debate: "DEBATE",
+  Icebreaker: "ICEBREAKER",
+} as const;
+export type PromptCategory = (typeof PromptCategory)[keyof typeof PromptCategory];
+
+export const BadgeKind = {
+  Milestone: "MILESTONE",
+  Streak: "STREAK",
+  Seasonal: "SEASONAL",
+  Custom: "CUSTOM",
+} as const;
+export type BadgeKind = (typeof BadgeKind)[keyof typeof BadgeKind];

@@ -27,3 +27,4 @@ export {
   type UseInfiniteCursorPageParams,
   type UseInfiniteCursorPageResult,
 } from "./useInfiniteCursorPage.js";
+export { useQuests, type QuestLiveEvent, type UseQuestsResult } from "./useQuests.js";

@@ -7,11 +7,13 @@ import {
 } from "@bhetly/types";
 import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
 import { logger } from "../../shared/logger.js";
-import { endChatSession } from "../chat-session/service.js";
+import { endChatSession, getSessionParticipantUsers } from "../chat-session/service.js";
 import { clearExpectationsForSession } from "../moderation/sampling-tracker.js";
 import { fileReport } from "../safety/report.service.js";
 import { reportSchema } from "../safety/schemas.js";
 import { getTargetCity } from "../usage/subscription.service.js";
+import { recordSessionEvent } from "../quests/progress.service.js";
+import { setHomeCityIfUnset } from "../quests/leaderboard.service.js";
 import {
   dequeueBySocketId,
   enqueue,
@@ -21,7 +23,7 @@ import {
 } from "./queue.js";
 import { triggerPairingTick } from "./pairing.js";
 import { queueActionLimiter, reportLimiter } from "./rate-limits.js";
-import { clearPair, getActivePair } from "./registry.js";
+import { clearPair, getActivePair, type ActivePair } from "./registry.js";
 import { joinQueueSchema, skipSchema } from "./schemas.js";
 
 async function emitQueueStatus(socket: AppSocket, mode: ChatMode): Promise<void> {
@@ -47,6 +49,35 @@ export async function endActiveSessionForSocket(
   const payload = { sessionId: pair.sessionId, reason };
   socket.emit(ServerSocketEvent.SessionEnded, payload);
   io.to(partnerSocketId).emit(ServerSocketEvent.SessionEnded, payload);
+
+  recordSessionQuestEvent(pair, reason, io).catch((error: unknown) => {
+    logger.error({ err: error, sessionId: pair.sessionId }, "quests: session hook failed");
+  });
+}
+
+async function recordSessionQuestEvent(
+  pair: ActivePair,
+  reason: SessionEndReason,
+  io: AppSocketServer,
+): Promise<void> {
+  const session = await getSessionParticipantUsers(pair.sessionId);
+  if (!session) return;
+
+  await recordSessionEvent(
+    {
+      mode: session.mode,
+      reason,
+      connectedAt: session.connectedAt,
+      endedAt: new Date(),
+      participantIdA: pair.participantIdA,
+      userIdA: session.userIdA,
+      socketIdA: pair.socketIdA,
+      participantIdB: pair.participantIdB,
+      userIdB: session.userIdB,
+      socketIdB: pair.socketIdB,
+    },
+    io,
+  );
 }
 
 export function registerMatchingHandlers(io: AppSocketServer, socket: AppSocket): void {
@@ -78,6 +109,10 @@ export function registerMatchingHandlers(io: AppSocketServer, socket: AppSocket)
       if (await findQueueEntry(socket.id)) {
         logger.info({ participantId }, "join queue ignored: already queued");
         return;
+      }
+
+      if (parsed.data.city && socket.data.actor.userId) {
+        void setHomeCityIfUnset(socket.data.actor.userId, parsed.data.city);
       }
 
       try {

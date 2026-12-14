@@ -13,7 +13,13 @@ import { resolveUserByEmailOrThrow } from "./lookup.js";
 import { grantSubscription } from "./subscription-grant.service.js";
 import { grantCoins } from "./coin-grant.service.js";
 import { grantBonusTime } from "./time-grant.service.js";
-import { grantBonusTimeSchema, grantCoinsSchema, grantSubscriptionSchema } from "./schemas.js";
+import { grantBadge } from "./badge-grant.service.js";
+import {
+  grantBadgeSchema,
+  grantBonusTimeSchema,
+  grantCoinsSchema,
+  grantSubscriptionSchema,
+} from "./schemas.js";
 
 export const adminGrantsRouter: Router = Router();
 
@@ -107,3 +113,26 @@ adminGrantsRouter.post(
     }
   },
 );
+
+adminGrantsRouter.post("/admin/grants/badge", requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const actor = actorOf(req);
+    if (!adminMutationLimiter.consume(actor.userId).allowed) throw AppError.rateLimited();
+
+    const input = grantBadgeSchema.parse(req.body);
+    const target = await resolveUserByEmailOrThrow(input.email);
+    const result = await grantBadge(target.id, input.badgeDefinitionId);
+
+    await writeAuditLog({
+      actorUserId: actor.userId,
+      action: AuditAction.BadgeGranted,
+      targetType: AuditTargetType.User,
+      targetId: target.id,
+      metadata: { email: input.email, badgeDefinitionId: input.badgeDefinitionId },
+    });
+
+    sendData(res, result, 201);
+  } catch (error) {
+    next(error);
+  }
+});

@@ -9,6 +9,7 @@ import { ApiRequestError } from "@bhetly/client";
 import { Button, buttonVariants, Checkbox, Form, Input, Spinner } from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 import { ME_QUERY_KEY, useMe } from "@/features/auth/useMe";
+import { QuestPanel } from "@/features/quests/QuestPanel";
 
 export function AccountSettingsPage() {
   const t = useTranslations("account");
@@ -80,6 +81,8 @@ export function AccountSettingsPage() {
         />
         <p className="pl-9 text-sm text-muted-foreground">{t("allowFollowDescription")}</p>
       </div>
+
+      <QuestPanel />
 
       {updateMutation.isSuccess && (
         <p role="status" className="mt-4 text-sm text-success">

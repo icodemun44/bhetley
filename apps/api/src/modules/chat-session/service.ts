@@ -37,6 +37,35 @@ export async function isRegisteredParticipant(participantId: string): Promise<bo
   return user !== null;
 }
 
+export interface SessionParticipantUsers {
+  mode: ChatMode;
+  connectedAt: Date | null;
+  userIdA: string | null;
+  userIdB: string | null;
+}
+
+export async function getSessionParticipantUsers(
+  sessionId: string,
+): Promise<SessionParticipantUsers | null> {
+  const session = await prisma.chatSession.findUnique({
+    where: { id: sessionId },
+    select: {
+      mode: true,
+      connectedAt: true,
+      participantA: { select: { user: { select: { id: true } } } },
+      participantB: { select: { user: { select: { id: true } } } },
+    },
+  });
+  if (!session) return null;
+
+  return {
+    mode: session.mode,
+    connectedAt: session.connectedAt,
+    userIdA: session.participantA.user?.id ?? null,
+    userIdB: session.participantB.user?.id ?? null,
+  };
+}
+
 export type OtherParticipantUserResult =
   | { status: "ok"; recipientUserId: string; recipientParticipantId: string }
   | { status: "not-participant" }

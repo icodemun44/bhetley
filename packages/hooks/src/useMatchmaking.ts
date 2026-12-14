@@ -9,6 +9,7 @@ import {
   type ChatMode,
   type Interest,
   type JoinQueuePayload,
+  type MatchedChallengePrompt,
   type MatchedPayload,
   type NepalCity,
   type QueueStatusPayload,
@@ -38,6 +39,7 @@ export interface MatchmakingState {
   isInitiator: boolean;
   shouldSampleRemote: boolean;
   partnerIsRegistered: boolean;
+  prompt: MatchedChallengePrompt | null;
   endReason: SessionEndReason | null;
   queuePosition: number | null;
   lastError: SocketErrorPayload | null;
@@ -57,6 +59,7 @@ const initialState: MatchmakingState = {
   isInitiator: false,
   shouldSampleRemote: false,
   partnerIsRegistered: false,
+  prompt: null,
   endReason: null,
   queuePosition: null,
   lastError: null,
@@ -106,6 +109,7 @@ export function useMatchmaking(socket: Socket | null): UseMatchmakingResult {
         isInitiator: payload.isInitiator,
         shouldSampleRemote: payload.shouldSampleRemote,
         partnerIsRegistered: payload.partnerIsRegistered,
+        prompt: payload.prompt,
         endReason: null,
         queuePosition: null,
         lastError: null,

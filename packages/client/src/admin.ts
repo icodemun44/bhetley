@@ -94,6 +94,11 @@ export interface AdminBonusTimeGrantResult {
   dateKeys: string[];
 }
 
+export interface AdminBadgeGrantResult {
+  badgeDefinitionId: string;
+  alreadyAwarded: boolean;
+}
+
 function cursorParams(cursor?: string | null): Record<string, string> {
   return cursor ? { cursor } : {};
 }
@@ -169,6 +174,12 @@ export function createAdminApi(client: ApiClientCore) {
         email,
         secondsPerDay,
         days,
+      });
+    },
+    grantBadge(email: string, badgeDefinitionId: string) {
+      return client.post<AdminBadgeGrantResult>("/admin/grants/badge", {
+        email,
+        badgeDefinitionId,
       });
     },
   };

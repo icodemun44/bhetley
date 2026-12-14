@@ -2,13 +2,17 @@ import type { Server, Socket } from "socket.io";
 import {
   type ClientSocketEvent,
   type ServerSocketEvent,
+  type BadgeAwardedPayload,
   type FrameSamplePayload,
   type HeartbeatPayload,
   type IceServersPayload,
   type JoinQueuePayload,
+  type LevelUpPayload,
   type MatchedPayload,
   type MessageReceivedPayload,
   type QueueStatusPayload,
+  type QuestCompletedPayload,
+  type QuestProgressUpdatedPayload,
   type ReportPayload,
   type SendMessagePayload,
   type SessionEndedPayload,
@@ -52,6 +56,10 @@ export interface ServerToClientEvents {
   [ServerSocketEvent.UsageUpdate]: (payload: UsageUpdatePayload) => void;
   [ServerSocketEvent.TimeExpired]: (payload: TimeExpiredPayload) => void;
   [ServerSocketEvent.MessageReceived]: (payload: MessageReceivedPayload) => void;
+  [ServerSocketEvent.QuestProgressUpdated]: (payload: QuestProgressUpdatedPayload) => void;
+  [ServerSocketEvent.QuestCompleted]: (payload: QuestCompletedPayload) => void;
+  [ServerSocketEvent.LevelUp]: (payload: LevelUpPayload) => void;
+  [ServerSocketEvent.BadgeAwarded]: (payload: BadgeAwardedPayload) => void;
 }
 
 export type InterServerEvents = Record<string, never>;

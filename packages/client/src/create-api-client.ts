@@ -9,6 +9,12 @@ import { createPaymentsApi, type PaymentsApi } from "./payments.js";
 import { createCoinsApi, type CoinsApi } from "./coins.js";
 import { createAdminApi, type AdminApi } from "./admin.js";
 import { createAdminAnalyticsApi, type AdminAnalyticsApi } from "./admin-analytics.js";
+import {
+  createQuestsApi,
+  createQuestsAdminApi,
+  type QuestsApi,
+  type QuestsAdminApi,
+} from "./quests.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const SESSION_REFRESH_PATH = "/auth/session/refresh";
@@ -39,6 +45,8 @@ export interface ApiClient extends ApiClientCore {
   admin: AdminApi;
   adminAnalytics: AdminAnalyticsApi;
   chatHistory: ChatHistoryApi;
+  quests: QuestsApi;
+  questsAdmin: QuestsAdminApi;
 }
 
 function unwrap<TData>(payload: ApiResponse<TData>, status: number): TData {
@@ -136,5 +144,7 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions): 
     admin: createAdminApi(core),
     adminAnalytics: createAdminAnalyticsApi(core),
     chatHistory: createChatHistoryApi(core),
+    quests: createQuestsApi(core),
+    questsAdmin: createQuestsAdminApi(core),
   };
 }
