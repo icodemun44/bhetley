@@ -28,8 +28,11 @@ function cursorParams(cursor?: string | null): Record<string, string> {
 
 export function createSocialApi(client: ApiClientCore) {
   return {
-    sendFollowRequest(userId: string) {
-      return client.post<{ status: RelationshipStatus }>(`/social/follow/${userId}`);
+    sendFollowRequest(userId: string, chatSessionId?: string) {
+      return client.post<{ status: RelationshipStatus }>(
+        `/social/follow/${userId}`,
+        chatSessionId ? { chatSessionId } : undefined,
+      );
     },
     acceptFollowRequest(userId: string) {
       return client.post<{ status: RelationshipStatus }>(`/social/follow/${userId}/accept`);

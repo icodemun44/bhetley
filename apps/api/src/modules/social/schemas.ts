@@ -17,5 +17,10 @@ export const sendDirectMessageSchema = z.object({
   body: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
 });
 
+export const sendFollowRequestSchema = z.object({
+  chatSessionId: z.string().min(1).optional(),
+});
+
 export type CursorQuery = z.infer<typeof cursorQuerySchema>;
 export type SendDirectMessageInput = z.infer<typeof sendDirectMessageSchema>;
+export type SendFollowRequestInput = z.infer<typeof sendFollowRequestSchema>;

@@ -133,6 +133,48 @@ describe("POST /social/follow/:userId (send request)", () => {
     expect(response.status).toBe(403);
     expect(response.body.error.code).toBe("FORBIDDEN");
   });
+
+  it("records the origin session when it genuinely pairs the two users", async () => {
+    const a = await newAuthenticatedUser("origin-route-a");
+    const b = await newAuthenticatedUser("origin-route-b");
+    const session = await startChatSession({
+      mode: ChatMode.Video,
+      participantAId: a.participantId,
+      participantBId: b.participantId,
+    });
+
+    await request(app)
+      .post(`/social/follow/${b.id}`)
+      .set("Cookie", a.cookie)
+      .send({ chatSessionId: session.id });
+
+    const follow = await prisma.follow.findFirstOrThrow({
+      where: { followerUserId: a.id, followingUserId: b.id },
+    });
+    expect(follow.originChatSessionId).toBe(session.id);
+  });
+
+  it("ignores a chatSessionId that doesn't actually pair the two users", async () => {
+    const a = await newAuthenticatedUser("spoof-route-a");
+    const b = await newAuthenticatedUser("spoof-route-b");
+    const stranger = await newAuthenticatedUser("spoof-route-stranger");
+    const unrelatedSession = await startChatSession({
+      mode: ChatMode.Video,
+      participantAId: a.participantId,
+      participantBId: stranger.participantId,
+    });
+
+    const response = await request(app)
+      .post(`/social/follow/${b.id}`)
+      .set("Cookie", a.cookie)
+      .send({ chatSessionId: unrelatedSession.id });
+
+    expect(response.status).toBe(200);
+    const follow = await prisma.follow.findFirstOrThrow({
+      where: { followerUserId: a.id, followingUserId: b.id },
+    });
+    expect(follow.originChatSessionId).toBeNull();
+  });
 });
 
 describe("POST /social/follow/:userId/accept", () => {

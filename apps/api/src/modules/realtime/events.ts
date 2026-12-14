@@ -5,11 +5,13 @@ import {
   SocketErrorCode,
 } from "@nepchat/types";
 import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
+import { markChatSessionConnected } from "../chat-session/service.js";
 import { endActiveSessionForSocket } from "../matching/events.js";
 import { getActivePair } from "../matching/registry.js";
 import { signalingLimiter } from "./rate-limits.js";
 import {
   webrtcAnswerSchema,
+  webrtcConnectedSchema,
   webrtcFailedSchema,
   webrtcIceCandidateSchema,
   webrtcOfferSchema,
@@ -80,6 +82,19 @@ export function registerRealtimeHandlers(io: AppSocketServer, socket: AppSocket)
       if (!pair || pair.sessionId !== parsed.data.sessionId) return;
 
       await endActiveSessionForSocket(io, socket, SessionEndReason.ConnectionFailed);
+    })();
+  });
+
+  socket.on(ClientSocketEvent.WebrtcConnected, (payload) => {
+    void (async () => {
+      if (!(await signalingLimiter.consume(socket.data.actor.participantId)).allowed) return;
+      const parsed = webrtcConnectedSchema.safeParse(payload);
+      if (!parsed.success) return;
+
+      const pair = await getActivePair(socket.id);
+      if (!pair || pair.sessionId !== parsed.data.sessionId) return;
+
+      await markChatSessionConnected(pair.sessionId);
     })();
   });
 }

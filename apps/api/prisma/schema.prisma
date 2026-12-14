@@ -109,20 +109,20 @@ model User {
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  authSessions        AuthSession[]
-  subscription        Subscription?
-  following           Follow[]              @relation("FollowerUser")
-  followers           Follow[]              @relation("FollowingUser")
-  paymentAttempts     PaymentAttempt[]
-  adminInvitesSent    AdminInvite[]         @relation("AdminInviteInviter")
-  adminInviteAccepted AdminInvite?          @relation("AdminInviteAcceptedBy")
-  auditLogsWritten    AuditLog[]
-  reportsReviewed     Report[]              @relation("ReportReviewer")
-  coinWallet          CoinWallet?
-  coinLedgerEntries   CoinLedgerEntry[]
+  authSessions         AuthSession[]
+  subscription         Subscription?
+  following            Follow[]              @relation("FollowerUser")
+  followers            Follow[]              @relation("FollowingUser")
+  paymentAttempts      PaymentAttempt[]
+  adminInvitesSent     AdminInvite[]         @relation("AdminInviteInviter")
+  adminInviteAccepted  AdminInvite?          @relation("AdminInviteAcceptedBy")
+  auditLogsWritten     AuditLog[]
+  reportsReviewed      Report[]              @relation("ReportReviewer")
+  coinWallet           CoinWallet?
+  coinLedgerEntries    CoinLedgerEntry[]
   coinPurchaseAttempts CoinPurchaseAttempt[]
-  coinGiftsSent       CoinGift[]            @relation("CoinGiftSender")
-  coinGiftsReceived   CoinGift[]            @relation("CoinGiftRecipient")
+  coinGiftsSent        CoinGift[]            @relation("CoinGiftSender")
+  coinGiftsReceived    CoinGift[]            @relation("CoinGiftRecipient")
 
   @@index([createdAt, id])
   @@map("users")
@@ -223,16 +223,21 @@ model ChatSession {
   participantBId String
   participantB   Participant       @relation("ChatSessionParticipantB", fields: [participantBId], references: [id])
   startedAt      DateTime          @default(now())
+  connectedAt    DateTime?
   endedAt        DateTime?
   endReason      SessionEndReason?
 
-  reports          Report[]
-  messages         Message[]
-  moderationEvents ModerationEvent[]
-  coinGifts        CoinGift[]
+  reports            Report[]
+  messages           Message[]
+  moderationEvents   ModerationEvent[]
+  coinGifts          CoinGift[]
+  originatingFollows Follow[]          @relation("FollowOriginSession")
 
   @@index([participantAId, startedAt])
   @@index([participantBId, startedAt])
+  @@index([startedAt])
+  @@index([endReason, startedAt])
+  @@index([connectedAt])
   @@map("chat_sessions")
 }
 
@@ -425,20 +430,26 @@ model Message {
   @@index([chatSessionId, createdAt])
   @@index([senderParticipantId, recipientParticipantId, createdAt])
   @@index([recipientParticipantId, senderParticipantId, createdAt])
+  @@index([kind, createdAt])
   @@map("messages")
 }
 
 model Follow {
-  id              String       @id @default(cuid())
-  followerUserId  String
-  followerUser    User         @relation("FollowerUser", fields: [followerUserId], references: [id])
-  followingUserId String
-  followingUser   User         @relation("FollowingUser", fields: [followingUserId], references: [id])
-  status          FollowStatus @default(PENDING)
-  createdAt       DateTime     @default(now())
+  id                  String       @id @default(cuid())
+  followerUserId      String
+  followerUser        User         @relation("FollowerUser", fields: [followerUserId], references: [id])
+  followingUserId     String
+  followingUser       User         @relation("FollowingUser", fields: [followingUserId], references: [id])
+  status              FollowStatus @default(PENDING)
+  originChatSessionId String?
+  originChatSession   ChatSession? @relation("FollowOriginSession", fields: [originChatSessionId], references: [id])
+  createdAt           DateTime     @default(now())
 
   @@unique([followerUserId, followingUserId])
   @@index([followingUserId])
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([originChatSessionId])
   @@map("follows")
 }
 

@@ -20,6 +20,7 @@ import { dmSendLimiter, followActionLimiter } from "./rate-limits.js";
 import {
   cursorQuerySchema,
   sendDirectMessageSchema,
+  sendFollowRequestSchema,
   sessionIdParamSchema,
   userIdParamSchema,
 } from "./schemas.js";
@@ -46,6 +47,25 @@ async function findUserByIdOrThrow(userId: string) {
   return user;
 }
 
+async function verifiedOriginSessionId(
+  chatSessionId: string | undefined,
+  actorParticipantId: string,
+  targetParticipantId: string,
+): Promise<string | undefined> {
+  if (!chatSessionId) return undefined;
+  const session = await prisma.chatSession.findUnique({
+    where: { id: chatSessionId },
+    select: { participantAId: true, participantBId: true },
+  });
+  if (!session) return undefined;
+  const pairsActorAndTarget =
+    (session.participantAId === actorParticipantId &&
+      session.participantBId === targetParticipantId) ||
+    (session.participantBId === actorParticipantId &&
+      session.participantAId === targetParticipantId);
+  return pairsActorAndTarget ? chatSessionId : undefined;
+}
+
 socialRouter.post("/social/follow/:userId", requireAuth, async (req, res, next) => {
   try {
     const actor = requireUserActor(req);
@@ -60,7 +80,13 @@ socialRouter.post("/social/follow/:userId", requireAuth, async (req, res, next) 
       throw AppError.forbidden("This user isn't accepting friend requests");
     }
 
-    const status = await sendFollowRequest(actor.userId, target.id);
+    const input = sendFollowRequestSchema.parse(req.body ?? {});
+    const originChatSessionId = await verifiedOriginSessionId(
+      input.chatSessionId,
+      actor.participantId,
+      target.participantId,
+    );
+    const status = await sendFollowRequest(actor.userId, target.id, originChatSessionId);
     sendData(res, { status });
   } catch (error) {
     next(error);

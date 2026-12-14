@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { ParticipantKind } from "@nepchat/types";
+import { ChatMode, ParticipantKind } from "@nepchat/types";
 import { hashForLookup } from "@nepchat/utils";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
@@ -17,6 +17,7 @@ import {
 
 const createdParticipantIds: string[] = [];
 const createdUserIds: string[] = [];
+const createdSessionIds: string[] = [];
 
 async function newUser(nickname: string): Promise<string> {
   const participant = await prisma.participant.create({ data: { kind: ParticipantKind.User } });
@@ -35,8 +36,25 @@ async function newUser(nickname: string): Promise<string> {
   return user.id;
 }
 
+async function newSessionBetween(userAId: string, userBId: string): Promise<string> {
+  const [participantA, participantB] = await Promise.all([
+    prisma.user.findUniqueOrThrow({ where: { id: userAId }, select: { participantId: true } }),
+    prisma.user.findUniqueOrThrow({ where: { id: userBId }, select: { participantId: true } }),
+  ]);
+  const session = await prisma.chatSession.create({
+    data: {
+      mode: ChatMode.Video,
+      participantAId: participantA.participantId,
+      participantBId: participantB.participantId,
+    },
+  });
+  createdSessionIds.push(session.id);
+  return session.id;
+}
+
 afterAll(async () => {
   await prisma.follow.deleteMany({ where: { followerUserId: { in: createdUserIds } } });
+  await prisma.chatSession.deleteMany({ where: { id: { in: createdSessionIds } } });
   await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
   await prisma.participant.deleteMany({ where: { id: { in: createdParticipantIds } } });
 });
@@ -85,6 +103,33 @@ describe("sendFollowRequest", () => {
 
     const status = await sendFollowRequest(a, b);
     expect(status).toBe(RelationshipStatus.Accepted);
+  });
+});
+
+describe("sendFollowRequest - origin session", () => {
+  it("records the originating chat session on the created follow", async () => {
+    const a = await newUser("origin-a");
+    const b = await newUser("origin-b");
+    const sessionId = await newSessionBetween(a, b);
+
+    await sendFollowRequest(a, b, sessionId);
+
+    const follow = await prisma.follow.findFirstOrThrow({
+      where: { followerUserId: a, followingUserId: b },
+    });
+    expect(follow.originChatSessionId).toBe(sessionId);
+  });
+
+  it("leaves the origin unset when none is provided", async () => {
+    const a = await newUser("origin-c");
+    const b = await newUser("origin-d");
+
+    await sendFollowRequest(a, b);
+
+    const follow = await prisma.follow.findFirstOrThrow({
+      where: { followerUserId: a, followingUserId: b },
+    });
+    expect(follow.originChatSessionId).toBeNull();
   });
 });
 

@@ -7,6 +7,7 @@ import {
   ServerSocketEvent,
   type IceServersPayload,
   type WebrtcAnswerPayload,
+  type WebrtcConnectedPayload,
   type WebrtcIceCandidatePayload,
   type WebrtcOfferPayload,
 } from "@nepchat/types";
@@ -57,6 +58,7 @@ export function useWebRtc(params: UseWebRtcParams): UseWebRtcResult {
     setRemoteStream(remote);
 
     const pendingCandidates: RTCIceCandidateInit[] = [];
+    let hasReportedConnected = false;
 
     for (const track of localStream.getTracks()) {
       peer.addTrack(track, localStream);
@@ -82,10 +84,20 @@ export function useWebRtc(params: UseWebRtcParams): UseWebRtcResult {
     };
 
     peer.onconnectionstatechange = () => {
-      if (peer.connectionState === "connected") setConnectionState(WebRtcConnectionState.Connected);
-      else if (peer.connectionState === "failed") setConnectionState(WebRtcConnectionState.Failed);
-      else if (peer.connectionState === "closed") setConnectionState(WebRtcConnectionState.Closed);
-      else setConnectionState(WebRtcConnectionState.Connecting);
+      if (peer.connectionState === "connected") {
+        setConnectionState(WebRtcConnectionState.Connected);
+        if (!hasReportedConnected) {
+          hasReportedConnected = true;
+          const payload: WebrtcConnectedPayload = { sessionId };
+          activeSocket.emit(ClientSocketEvent.WebrtcConnected, payload);
+        }
+      } else if (peer.connectionState === "failed") {
+        setConnectionState(WebRtcConnectionState.Failed);
+      } else if (peer.connectionState === "closed") {
+        setConnectionState(WebRtcConnectionState.Closed);
+      } else {
+        setConnectionState(WebRtcConnectionState.Connecting);
+      }
     };
 
     async function flushPendingCandidates(): Promise<void> {

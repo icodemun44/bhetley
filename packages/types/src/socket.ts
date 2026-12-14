@@ -9,6 +9,7 @@ export const ClientSocketEvent = {
   WebrtcAnswer: "webrtc:answer",
   WebrtcIceCandidate: "webrtc:ice-candidate",
   WebrtcFailed: "webrtc:failed",
+  WebrtcConnected: "webrtc:connected",
   Heartbeat: "usage:heartbeat",
   PresenceHeartbeat: "presence:heartbeat",
   SendMessage: "chat:message:send",
@@ -77,6 +78,10 @@ export interface WebrtcIceCandidatePayload {
 }
 
 export interface WebrtcFailedPayload {
+  sessionId: string;
+}
+
+export interface WebrtcConnectedPayload {
   sessionId: string;
 }
 

@@ -17,6 +17,7 @@ import {
   type TimeExpiredPayload,
   type UsageUpdatePayload,
   type WebrtcAnswerPayload,
+  type WebrtcConnectedPayload,
   type WebrtcFailedPayload,
   type WebrtcIceCandidatePayload,
   type WebrtcOfferPayload,
@@ -32,6 +33,7 @@ export interface ClientToServerEvents {
   [ClientSocketEvent.WebrtcAnswer]: (payload: WebrtcAnswerPayload) => void;
   [ClientSocketEvent.WebrtcIceCandidate]: (payload: WebrtcIceCandidatePayload) => void;
   [ClientSocketEvent.WebrtcFailed]: (payload: WebrtcFailedPayload) => void;
+  [ClientSocketEvent.WebrtcConnected]: (payload: WebrtcConnectedPayload) => void;
   [ClientSocketEvent.Heartbeat]: (payload: HeartbeatPayload) => void;
   [ClientSocketEvent.PresenceHeartbeat]: () => void;
   [ClientSocketEvent.SendMessage]: (payload: SendMessagePayload) => void;

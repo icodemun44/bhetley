@@ -161,7 +161,9 @@ export function ChatExperience() {
       const peerUserId = followStatusQuery.data?.userId;
       if (!peerUserId) throw new Error("No connection target");
       const status = followStatusQuery.data?.status ?? "none";
-      if (status === "none") return apiClient.social.sendFollowRequest(peerUserId);
+      if (status === "none") {
+        return apiClient.social.sendFollowRequest(peerUserId, matchmaking.sessionId ?? undefined);
+      }
       if (status === "pending-outgoing") return apiClient.social.removeConnection(peerUserId);
       if (status === "pending-incoming") return apiClient.social.acceptFollowRequest(peerUserId);
       return apiClient.social.removeConnection(peerUserId);

@@ -38,6 +38,7 @@ async function findRow(userAId: string, userBId: string) {
 export async function sendFollowRequest(
   requesterUserId: string,
   targetUserId: string,
+  originChatSessionId?: string,
 ): Promise<RelationshipStatus> {
   const existing = await findRow(requesterUserId, targetUserId);
 
@@ -47,6 +48,7 @@ export async function sendFollowRequest(
         followerUserId: requesterUserId,
         followingUserId: targetUserId,
         status: FollowStatus.Pending,
+        ...(originChatSessionId ? { originChatSessionId } : {}),
       },
     });
     return RelationshipStatus.PendingOutgoing;

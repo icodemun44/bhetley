@@ -1,4 +1,4 @@
-import type { ChatMode, SessionEndReason } from "@nepchat/types";
+import { ChatMode, type SessionEndReason } from "@nepchat/types";
 import { prisma } from "../../shared/prisma/client.js";
 
 export interface StartChatSessionInput {
@@ -13,6 +13,7 @@ export async function startChatSession(input: StartChatSessionInput) {
       mode: input.mode,
       participantAId: input.participantAId,
       participantBId: input.participantBId,
+      connectedAt: input.mode === ChatMode.Text ? new Date() : null,
     },
   });
 }
@@ -21,6 +22,13 @@ export async function endChatSession(sessionId: string, reason: SessionEndReason
   await prisma.chatSession.updateMany({
     where: { id: sessionId, endedAt: null },
     data: { endedAt: new Date(), endReason: reason },
+  });
+}
+
+export async function markChatSessionConnected(sessionId: string): Promise<void> {
+  await prisma.chatSession.updateMany({
+    where: { id: sessionId, connectedAt: null },
+    data: { connectedAt: new Date() },
   });
 }
 
