@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMe } from "@/features/auth/useMe";
 import { useTranslations } from "next-intl";
 import { useInfiniteCursorPage } from "@nepchat/hooks";
 import { ParticipantKind } from "@nepchat/types";
@@ -28,7 +29,7 @@ export function ConnectionsPage() {
   const [tab, setTab] = useState<ConnectionsTab>(ConnectionsTab.Following);
   const queryClient = useQueryClient();
 
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: () => apiClient.auth.me() });
+  const meQuery = useMe();
   const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
 
   const following = useInfiniteCursorPage({

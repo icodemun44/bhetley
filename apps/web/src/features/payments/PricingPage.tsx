@@ -18,13 +18,14 @@ import {
   Spinner,
 } from "@nepchat/design-system";
 import { apiClient } from "@/lib/api-client";
+import { useMe } from "@/features/auth/useMe";
 import { redirectToEsewa } from "./esewa-redirect";
 
 export function PricingPage() {
   const t = useTranslations("payments");
   const [openPlan, setOpenPlan] = useState<SubscriptionPlan | null>(null);
 
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: () => apiClient.auth.me() });
+  const meQuery = useMe();
   const plansQuery = useQuery({
     queryKey: ["payments", "plans"],
     queryFn: () => apiClient.payments.listPlans(),

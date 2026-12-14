@@ -21,6 +21,7 @@ import {
   Spinner,
 } from "@nepchat/design-system";
 import { apiClient } from "@/lib/api-client";
+import { useMe } from "@/features/auth/useMe";
 import { redirectToEsewa } from "@/features/payments/esewa-redirect";
 
 const WALLET_QUERY_KEY = ["coins", "wallet"];
@@ -35,7 +36,7 @@ export function CoinsPage() {
   const [purchaseCoins, setPurchaseCoins] = useState<number>(100);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: () => apiClient.auth.me() });
+  const meQuery = useMe();
   const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
 
   const walletQuery = useQuery({

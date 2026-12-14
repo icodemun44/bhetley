@@ -8,6 +8,7 @@ import { ApiRequestError, type SessionHistoryPartner } from "@nepchat/client";
 import { ApiErrorCode, ChatMode, ParticipantKind } from "@nepchat/types";
 import { Button, buttonVariants, LiveRegion, Spinner } from "@nepchat/design-system";
 import { apiClient } from "@/lib/api-client";
+import { useMe } from "@/features/auth/useMe";
 
 const HISTORY_QUERY_KEY = ["chat-history"];
 const VISIBILITY_QUERY_KEY = ["chat-history-visibility"];
@@ -18,7 +19,7 @@ export function SessionHistoryPage() {
   const tSocial = useTranslations("social");
   const queryClient = useQueryClient();
 
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: () => apiClient.auth.me() });
+  const meQuery = useMe();
   const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
 
   const history = useInfiniteCursorPage({

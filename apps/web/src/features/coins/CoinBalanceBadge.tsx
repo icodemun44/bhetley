@@ -6,11 +6,12 @@ import { Coins } from "lucide-react";
 import { ParticipantKind } from "@nepchat/types";
 import { Badge } from "@nepchat/design-system";
 import { apiClient } from "@/lib/api-client";
+import { useMe } from "@/features/auth/useMe";
 
 const WALLET_POLL_MS = 45_000;
 
 export function CoinBalanceBadge() {
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: () => apiClient.auth.me() });
+  const meQuery = useMe();
   const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
 
   const walletQuery = useQuery({

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMe } from "@/features/auth/useMe";
 import { useTranslations } from "next-intl";
 import { ParticipantKind } from "@nepchat/types";
 import { ApiRequestError } from "@nepchat/client";
@@ -17,7 +18,7 @@ export function AdminInviteAcceptPage({ token }: AdminInviteAcceptPageProps) {
   const t = useTranslations("adminInvite");
   const queryClient = useQueryClient();
 
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: () => apiClient.auth.me() });
+  const meQuery = useMe();
 
   const acceptMutation = useMutation({
     mutationFn: (inviteToken: string) => apiClient.admin.acceptInvite(inviteToken),

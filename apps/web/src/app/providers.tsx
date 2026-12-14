@@ -18,7 +18,11 @@ export function Providers({ children }: { children: ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { retry: shouldRetry },
+          queries: {
+            retry: shouldRetry,
+            staleTime: 60_000,
+            refetchOnWindowFocus: false,
+          },
         },
       }),
   );

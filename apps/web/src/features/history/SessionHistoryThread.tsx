@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useMe } from "@/features/auth/useMe";
 import { useTranslations } from "next-intl";
 import { useInfiniteCursorPage } from "@nepchat/hooks";
 import { ApiRequestError } from "@nepchat/client";
@@ -12,7 +12,7 @@ import { apiClient } from "@/lib/api-client";
 export function SessionHistoryThread({ sessionId }: { sessionId: string }) {
   const t = useTranslations("history");
 
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: () => apiClient.auth.me() });
+  const meQuery = useMe();
   const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
 
   const thread = useInfiniteCursorPage({

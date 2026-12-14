@@ -3,9 +3,8 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
 import { ParticipantKind } from "@nepchat/types";
-import { apiClient } from "@/lib/api-client";
+import { useMe } from "./useMe";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 
 export function LoginForm() {
@@ -13,7 +12,7 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const oauthFailed = searchParams.get("oauthError") === "1";
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: () => apiClient.auth.me() });
+  const meQuery = useMe();
   const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
 
   useEffect(() => {

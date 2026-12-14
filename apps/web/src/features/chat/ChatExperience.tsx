@@ -40,6 +40,7 @@ import {
   VideoTile,
 } from "@nepchat/design-system";
 import { apiClient, API_BASE_URL } from "@/lib/api-client";
+import { meQueryOptions, useMe } from "@/features/auth/useMe";
 import { RewardedAdDialog } from "@/features/ads/RewardedAdDialog";
 import { SponsorBanner } from "@/features/ads/SponsorBanner";
 import { SendCoinsDialog } from "@/features/coins/SendCoinsDialog";
@@ -88,6 +89,7 @@ export function ChatExperience() {
   const desiredModeRef = useRef<ChatMode>(ChatMode.Video);
   const desiredPreferencesRef = useRef<MatchPreferences>({});
 
+  const meQuery = useMe();
   const localMedia = useLocalMedia();
   const { socket, connectionError, iceServers } = useSocket(identityReady ? API_BASE_URL : "");
   const matchmaking = useMatchmaking(socket);
@@ -111,14 +113,8 @@ export function ChatExperience() {
   });
 
   useEffect(() => {
-    let cancelled = false;
-    void apiClient.auth.me().then(() => {
-      if (!cancelled) setIdentityReady(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (meQuery.isSuccess) setIdentityReady(true);
+  }, [meQuery.isSuccess]);
 
   useEffect(() => {
     const stored = loadStoredPreferences();
@@ -174,11 +170,11 @@ export function ChatExperience() {
       };
       wantsToSearchRef.current = true;
       setStartRequestId((current) => current + 1);
-      await apiClient.auth.me();
+      await queryClient.ensureQueryData(meQueryOptions);
       setIdentityReady(true);
       if (mode === ChatMode.Video) await localMedia.request();
     },
-    [localMedia.request, interests, city],
+    [queryClient, localMedia.request, interests, city],
   );
 
   const handleSkip = useCallback(() => {
