@@ -28,7 +28,7 @@ import {
   useWebRtc,
   WebRtcConnectionState,
 } from "@nepchat/hooks";
-import { ApiRequestError } from "@nepchat/client";
+import { ApiRequestError, type RelationshipStatus } from "@nepchat/client";
 import {
   AlertCircle,
   CheckCircle2,
@@ -40,6 +40,8 @@ import {
   PhoneOff,
   Plus,
   SkipForward,
+  UserCheck,
+  UserPlus,
   UserRoundPlus,
   VideoOff,
 } from "lucide-react";
@@ -138,6 +140,38 @@ export function ChatExperience() {
     iceServers,
   });
   const usage = useUsage({ socket, sessionId: isMatched ? matchmaking.sessionId : null });
+  const followStatusQuery = useQuery({
+    queryKey: ["follow-status", matchmaking.sessionId],
+    queryFn: () => apiClient.social.getSessionFollowStatus(matchmaking.sessionId as string),
+    enabled: isMatched && isSignedIn && matchmaking.partnerIsRegistered,
+  });
+  const followMutation = useMutation({
+    mutationFn: async () => {
+      const peerUserId = followStatusQuery.data?.userId;
+      if (!peerUserId) throw new Error("No connection target");
+      const status = followStatusQuery.data?.status ?? "none";
+      if (status === "none") return apiClient.social.sendFollowRequest(peerUserId);
+      if (status === "pending-outgoing") return apiClient.social.removeConnection(peerUserId);
+      if (status === "pending-incoming") return apiClient.social.acceptFollowRequest(peerUserId);
+      return apiClient.social.removeConnection(peerUserId);
+    },
+    onSuccess: (result) => {
+      queryClient.setQueryData(
+        ["follow-status", matchmaking.sessionId],
+        (current: { userId: string | null; status: RelationshipStatus } | undefined) =>
+          current ? { ...current, status: result.status } : current,
+      );
+    },
+  });
+  const connectionStatus: RelationshipStatus = followStatusQuery.data?.status ?? "none";
+  const connectionButtonLabel =
+    connectionStatus === "accepted"
+      ? t("friends")
+      : connectionStatus === "pending-outgoing"
+        ? t("requestSent")
+        : connectionStatus === "pending-incoming"
+          ? t("acceptRequest")
+          : t("addFriend");
   const liveSessionRemainingSeconds = useLiveRemainingSeconds(usage.remainingSeconds);
   const textChat = useTextChat({ socket, sessionId: isTextMatch ? matchmaking.sessionId : null });
   useFrameSampling({
@@ -448,6 +482,20 @@ export function ChatExperience() {
                   onClick={() => setIsSendCoinsOpen(true)}
                 />
               )}
+              {matchmaking.partnerIsRegistered && followStatusQuery.data?.userId && (
+                <IconButton
+                  icon={
+                    connectionStatus === "accepted" ? (
+                      <UserCheck size={18} />
+                    ) : (
+                      <UserPlus size={18} />
+                    )
+                  }
+                  label={connectionButtonLabel}
+                  disabled={followMutation.isPending || connectionStatus === "accepted"}
+                  onClick={() => followMutation.mutate()}
+                />
+              )}
               <IconButton
                 icon={<SkipForward size={18} />}
                 label="Next"
@@ -467,6 +515,16 @@ export function ChatExperience() {
               />
             </div>
           </header>
+          {followMutation.isError && (
+            <p
+              role="alert"
+              className="border-b border-border bg-destructive-surface px-3 py-2 text-center text-xs text-destructive"
+            >
+              {followMutation.error instanceof ApiRequestError
+                ? followMutation.error.message
+                : t("followError")}
+            </p>
+          )}
           <div className="relative min-h-0 flex-1">
             <MessageThread
               messages={textChat.messages}
@@ -527,6 +585,13 @@ export function ChatExperience() {
                 <p className="text-sm font-medium">{t("connectingToStranger")}</p>
               </div>
             )}
+            {followMutation.isError && (
+              <div className="absolute top-[106px] left-1/2 -translate-x-1/2 rounded-full border border-destructive/75 bg-video-chrome-bg-strong px-4 py-2.5 text-sm font-medium text-destructive">
+                {followMutation.error instanceof ApiRequestError
+                  ? followMutation.error.message
+                  : t("followError")}
+              </div>
+            )}
             {showConnectedToast && (
               <div className="absolute top-[106px] left-1/2 -translate-x-1/2 rounded-full border border-video-chrome-border bg-video-chrome-bg-strong px-4 py-2.5 text-sm font-medium text-video-chrome-text">
                 {t("connectedToast")}
@@ -562,7 +627,14 @@ export function ChatExperience() {
               onReport={() => setIsReportOpen(true)}
               onLeave={handleLeave}
               onGift={matchmaking.partnerIsRegistered ? () => setIsSendCoinsOpen(true) : undefined}
+              onFollow={
+                matchmaking.partnerIsRegistered && followStatusQuery.data?.userId
+                  ? () => followMutation.mutate()
+                  : undefined
+              }
+              isConnected={connectionStatus === "accepted"}
               giftLabel={t("sendCoins")}
+              followLabel={connectionButtonLabel}
               micLabel={t("mic")}
               cameraLabel={t("camera")}
               nextLabel={t("skip")}

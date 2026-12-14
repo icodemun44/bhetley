@@ -32,7 +32,7 @@ export function SessionHistoryPage() {
     history.error instanceof ApiRequestError && history.error.code === ApiErrorCode.Forbidden;
 
   const followMutation = useMutation({
-    mutationFn: (userId: string) => apiClient.social.follow(userId),
+    mutationFn: (userId: string) => apiClient.social.sendFollowRequest(userId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: HISTORY_QUERY_KEY });
     },

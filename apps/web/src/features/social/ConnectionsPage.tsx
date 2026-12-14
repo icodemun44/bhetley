@@ -19,34 +19,48 @@ import {
 import { apiClient } from "@/lib/api-client";
 
 const ConnectionsTab = {
-  Following: "following",
-  Followers: "followers",
+  Friends: "friends",
+  Requests: "requests",
 } as const;
 type ConnectionsTab = (typeof ConnectionsTab)[keyof typeof ConnectionsTab];
 
 export function ConnectionsPage() {
   const t = useTranslations("social");
-  const [tab, setTab] = useState<ConnectionsTab>(ConnectionsTab.Following);
+  const [tab, setTab] = useState<ConnectionsTab>(ConnectionsTab.Friends);
   const queryClient = useQueryClient();
 
   const meQuery = useMe();
   const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
 
-  const following = useInfiniteCursorPage({
-    queryKey: ["social", "following"],
-    fetchPage: (cursor) => apiClient.social.listFollowing(cursor),
+  const friends = useInfiniteCursorPage({
+    queryKey: ["social", "connections"],
+    fetchPage: (cursor) => apiClient.social.listConnections(cursor),
     enabled: isSignedIn,
   });
-  const followers = useInfiniteCursorPage({
-    queryKey: ["social", "followers"],
-    fetchPage: (cursor) => apiClient.social.listFollowers(cursor),
+  const requests = useInfiniteCursorPage({
+    queryKey: ["social", "connections", "requests"],
+    fetchPage: (cursor) => apiClient.social.listIncomingRequests(cursor),
     enabled: isSignedIn,
   });
 
-  const unfollowMutation = useMutation({
-    mutationFn: (userId: string) => apiClient.social.unfollow(userId),
+  const removeMutation = useMutation({
+    mutationFn: (userId: string) => apiClient.social.removeConnection(userId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["social", "following"] });
+      void queryClient.invalidateQueries({ queryKey: ["social", "connections"] });
+    },
+  });
+
+  const acceptMutation = useMutation({
+    mutationFn: (userId: string) => apiClient.social.acceptFollowRequest(userId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["social", "connections"] });
+    },
+  });
+
+  const declineMutation = useMutation({
+    mutationFn: (userId: string) => apiClient.social.removeConnection(userId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["social", "connections", "requests"] });
     },
   });
 
@@ -69,8 +83,6 @@ export function ConnectionsPage() {
     );
   }
 
-  const active = tab === ConnectionsTab.Following ? following : followers;
-
   return (
     <main id="main-content" className="mx-auto max-w-2xl px-4 py-10">
       <LiveRegion message={t("connectionsTitle")} />
@@ -78,78 +90,135 @@ export function ConnectionsPage() {
 
       <div role="tablist" className="mb-6 flex gap-2 border-b border-border">
         <TabButton
-          isActive={tab === ConnectionsTab.Following}
-          onClick={() => setTab(ConnectionsTab.Following)}
+          isActive={tab === ConnectionsTab.Friends}
+          onClick={() => setTab(ConnectionsTab.Friends)}
         >
-          {t("followingTab")}
+          {t("friendsTab")}
         </TabButton>
         <TabButton
-          isActive={tab === ConnectionsTab.Followers}
-          onClick={() => setTab(ConnectionsTab.Followers)}
+          isActive={tab === ConnectionsTab.Requests}
+          onClick={() => setTab(ConnectionsTab.Requests)}
         >
-          {t("followersTab")}
+          {t("requestsTab")}
         </TabButton>
       </div>
 
-      {active.isLoading && <Spinner size={24} />}
-      {active.isError && <p className="text-destructive">{t("dmLoadError")}</p>}
-      {!active.isLoading && active.items.length === 0 && (
-        <p className="text-muted-foreground">
-          {tab === ConnectionsTab.Following ? t("emptyFollowing") : t("emptyFollowers")}
-        </p>
+      {tab === ConnectionsTab.Friends && (
+        <>
+          {friends.isLoading && <Spinner size={24} />}
+          {friends.isError && <p className="text-destructive">{t("dmLoadError")}</p>}
+          {!friends.isLoading && friends.items.length === 0 && (
+            <p className="text-muted-foreground">{t("emptyFriends")}</p>
+          )}
+
+          <ul className="flex flex-col gap-2">
+            {friends.items.map((connection) => (
+              <li
+                key={connection.userId}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3"
+              >
+                <ConnectionIdentity nickname={connection.nickname} />
+                <span className="flex shrink-0 gap-2">
+                  <Link
+                    href={`/connections/${connection.userId}`}
+                    className={buttonVariants({ size: "sm", variant: "secondary" })}
+                  >
+                    {t("messageButton")}
+                  </Link>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    isLoading={
+                      removeMutation.isPending && removeMutation.variables === connection.userId
+                    }
+                    onClick={() => removeMutation.mutate(connection.userId)}
+                  >
+                    {t("removeButton")}
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          {friends.hasNextPage && (
+            <Button
+              variant="secondary"
+              className="mt-4"
+              onClick={friends.fetchNextPage}
+              disabled={friends.isFetchingNextPage}
+            >
+              {t("loadMore")}
+            </Button>
+          )}
+        </>
       )}
 
-      <ul className="flex flex-col gap-2">
-        {active.items.map((connection) => (
-          <li
-            key={connection.userId}
-            className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3"
-          >
-            <span className="flex min-w-0 items-center gap-3">
-              <Avatar className="size-9 rounded-full bg-muted">
-                <AvatarFallback className="text-sm font-semibold">
-                  {(connection.nickname ?? "Member").charAt(0).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <span className="min-w-0 truncate font-medium text-foreground">
-                {connection.nickname ?? "Member"}
-              </span>
-            </span>
-            <span className="flex shrink-0 gap-2">
-              <Link
-                href={`/connections/${connection.userId}`}
-                className={buttonVariants({ size: "sm", variant: "secondary" })}
-              >
-                {t("messageButton")}
-              </Link>
-              {tab === ConnectionsTab.Following && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  isLoading={
-                    unfollowMutation.isPending && unfollowMutation.variables === connection.userId
-                  }
-                  onClick={() => unfollowMutation.mutate(connection.userId)}
-                >
-                  {t("unfollowButton")}
-                </Button>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {tab === ConnectionsTab.Requests && (
+        <>
+          {requests.isLoading && <Spinner size={24} />}
+          {requests.isError && <p className="text-destructive">{t("dmLoadError")}</p>}
+          {!requests.isLoading && requests.items.length === 0 && (
+            <p className="text-muted-foreground">{t("emptyRequests")}</p>
+          )}
 
-      {active.hasNextPage && (
-        <Button
-          variant="secondary"
-          className="mt-4"
-          onClick={active.fetchNextPage}
-          disabled={active.isFetchingNextPage}
-        >
-          {t("loadMore")}
-        </Button>
+          <ul className="flex flex-col gap-2">
+            {requests.items.map((request) => (
+              <li
+                key={request.userId}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3"
+              >
+                <ConnectionIdentity nickname={request.nickname} />
+                <span className="flex shrink-0 gap-2">
+                  <Button
+                    size="sm"
+                    isLoading={
+                      acceptMutation.isPending && acceptMutation.variables === request.userId
+                    }
+                    onClick={() => acceptMutation.mutate(request.userId)}
+                  >
+                    {t("acceptButton")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    isLoading={
+                      declineMutation.isPending && declineMutation.variables === request.userId
+                    }
+                    onClick={() => declineMutation.mutate(request.userId)}
+                  >
+                    {t("declineButton")}
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          {requests.hasNextPage && (
+            <Button
+              variant="secondary"
+              className="mt-4"
+              onClick={requests.fetchNextPage}
+              disabled={requests.isFetchingNextPage}
+            >
+              {t("loadMore")}
+            </Button>
+          )}
+        </>
       )}
     </main>
+  );
+}
+
+function ConnectionIdentity({ nickname }: { nickname: string | null }) {
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <Avatar className="size-9 rounded-full bg-muted">
+        <AvatarFallback className="text-sm font-semibold">
+          {(nickname ?? "Member").charAt(0).toUpperCase()}
+        </AvatarFallback>
+      </Avatar>
+      <span className="min-w-0 truncate font-medium text-foreground">{nickname ?? "Member"}</span>
+    </span>
   );
 }
 

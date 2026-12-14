@@ -11,7 +11,6 @@ async function loginAsUser(page: Page, email: string): Promise<string> {
 
   const params = new URLSearchParams({
     tosAccepted: "true",
-    ageAttested: "true",
     mockEmail: email,
   });
   await page.goto(`${API_BASE_URL}/auth/google/start?${params.toString()}`);
@@ -28,7 +27,7 @@ test.describe("connections and direct messages", () => {
     await expect(page.getByText("Sign in to see your connections.")).toBeVisible();
   });
 
-  test("lists a connection and exchanges a DM once a follow relationship exists", async ({
+  test("lists a connection and exchanges a DM once a friend request is accepted", async ({
     browser,
   }) => {
     const contextA = await browser.newContext();
@@ -39,8 +38,13 @@ test.describe("connections and direct messages", () => {
     const userAId = await loginAsUser(pageA, randomMockEmail());
     const userBId = await loginAsUser(pageB, randomMockEmail());
 
-    const followResponse = await pageA.request.post(`${API_BASE_URL}/social/follow/${userBId}`);
-    expect(followResponse.ok()).toBe(true);
+    const requestResponse = await pageA.request.post(`${API_BASE_URL}/social/follow/${userBId}`);
+    expect(requestResponse.ok()).toBe(true);
+
+    const acceptResponse = await pageB.request.post(
+      `${API_BASE_URL}/social/follow/${userAId}/accept`,
+    );
+    expect(acceptResponse.ok()).toBe(true);
 
     await pageA.goto("/connections");
     await expect(pageA.getByRole("link", { name: "Message" })).toBeVisible();
