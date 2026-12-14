@@ -3,6 +3,7 @@ import { UserRole } from "@nepchat/types";
 import { AdminLayout, Sidebar, type SidebarItem } from "@nepchat/components";
 import { Logo } from "@nepchat/design-system";
 import { ThemeToggle } from "./features/theme/ThemeToggle";
+import { AnalyticsPage } from "./features/analytics/AnalyticsPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { PlatformConfigPage } from "./features/platform-config/PlatformConfigPage";
 import { SponsorPage } from "./features/sponsor/SponsorPage";
@@ -17,6 +18,7 @@ import { useAdminIdentity } from "./features/auth/AdminIdentity";
 
 const BASE_NAV_ITEMS: SidebarItem[] = [
   { href: "/", label: "Dashboard" },
+  { href: "/analytics", label: "Analytics" },
   { href: "/usage-limit", label: "Usage limit" },
   { href: "/sponsor", label: "Sponsor" },
   { href: "/reports", label: "Reports" },
@@ -65,6 +67,7 @@ export function App() {
     >
       <Routes>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/usage-limit" element={<PlatformConfigPage />} />
         <Route path="/sponsor" element={<SponsorPage />} />
         <Route path="/reports" element={<ReportsPage />} />

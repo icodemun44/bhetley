@@ -38,5 +38,6 @@ export {
   TableCaption,
 } from "./Table.js";
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "./Tooltip.js";
+export { TrendChart, type TrendChartPoint, type TrendChartProps } from "./TrendChart.js";
 export { VideoStage, VideoTile, type VideoTileProps } from "./VideoTile.js";
 export { cn } from "./lib/cn.js";
