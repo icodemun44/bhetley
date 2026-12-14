@@ -144,7 +144,9 @@
     "signInUnlockText": "Signing in unlocks follow, DMs, coins and history.",
     "startGuestButton": "Start chatting as guest",
     "addInterestButton": "Interest",
-    "interestsDialogTitle": "Match preferences",
+    "interestsDialogTitle": "Interests",
+    "addCityButton": "City",
+    "cityDialogTitle": "City",
     "doneButton": "Done"
   },
   "social": {

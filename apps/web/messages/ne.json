@@ -144,7 +144,9 @@
     "signInUnlockText": "साइन इन गर्दा फलो, DM, कोइन र इतिहास खुल्छ।",
     "startGuestButton": "गेस्टको रूपमा कुराकानी सुरु गर्नुहोस्",
     "addInterestButton": "रुचि",
-    "interestsDialogTitle": "म्याच प्राथमिकता",
+    "interestsDialogTitle": "रुचिहरू",
+    "addCityButton": "शहर",
+    "cityDialogTitle": "शहर",
     "doneButton": "सम्पन्न"
   },
   "ads": {

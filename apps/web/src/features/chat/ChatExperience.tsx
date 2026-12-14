@@ -71,7 +71,12 @@ import { ME_QUERY_KEY, meQueryOptions, useMe } from "@/features/auth/useMe";
 import { RewardedAdDialog } from "@/features/ads/RewardedAdDialog";
 import { SponsorBanner } from "@/features/ads/SponsorBanner";
 import { SendCoinsDialog } from "@/features/coins/SendCoinsDialog";
-import { CITY_LABELS, INTEREST_LABELS, MatchPreferencesPicker } from "./MatchPreferencesPicker";
+import {
+  CITY_LABELS,
+  CityPicker,
+  INTEREST_LABELS,
+  InterestsPicker,
+} from "./MatchPreferencesPicker";
 import { ReportDialog } from "./ReportDialog";
 
 type PendingIntent = "skip" | "leave" | null;
@@ -112,6 +117,7 @@ export function ChatExperience() {
   const [isSendCoinsOpen, setIsSendCoinsOpen] = useState(false);
   const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
   const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
+  const [isCityDialogOpen, setIsCityDialogOpen] = useState(false);
   const [showConnectedToast, setShowConnectedToast] = useState(false);
   const [startRequestId, setStartRequestId] = useState(0);
   const [interests, setInterests] = useState<Interest[]>([]);
@@ -830,11 +836,6 @@ export function ChatExperience() {
                 {INTEREST_LABELS[interest]}
               </span>
             ))}
-            {city !== null && (
-              <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-foreground">
-                {CITY_LABELS[city]}
-              </span>
-            )}
             <button
               type="button"
               onClick={() => setIsPreferencesOpen(true)}
@@ -842,6 +843,19 @@ export function ChatExperience() {
             >
               <Plus size={13} strokeWidth={2} aria-hidden="true" />
               {t("addInterestButton")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsCityDialogOpen(true)}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                city !== null
+                  ? "bg-muted text-foreground hover:bg-muted/70"
+                  : "border border-input text-primary hover:bg-muted",
+              )}
+            >
+              {city === null && <Plus size={13} strokeWidth={2} aria-hidden="true" />}
+              {city !== null ? CITY_LABELS[city] : t("addCityButton")}
             </button>
           </div>
         ) : (
@@ -871,9 +885,8 @@ export function ChatExperience() {
             <DialogHeader>
               <DialogTitle>{t("interestsDialogTitle")}</DialogTitle>
             </DialogHeader>
-            <MatchPreferencesPicker
+            <InterestsPicker
               interests={interests}
-              city={city}
               onToggleInterest={(interest) =>
                 setInterests((current) =>
                   current.includes(interest)
@@ -881,10 +894,21 @@ export function ChatExperience() {
                     : [...current, interest],
                 )
               }
-              onChangeCity={setCity}
             />
             <DialogFooter>
               <Button onClick={() => setIsPreferencesOpen(false)}>{t("doneButton")}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={isCityDialogOpen} onOpenChange={setIsCityDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("cityDialogTitle")}</DialogTitle>
+            </DialogHeader>
+            <CityPicker city={city} onChangeCity={setCity} />
+            <DialogFooter>
+              <Button onClick={() => setIsCityDialogOpen(false)}>{t("doneButton")}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
