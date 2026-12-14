@@ -56,7 +56,7 @@ export default async function LandingPage() {
           </span>
           <h1 className="font-display text-[clamp(6rem,26vw,16rem)] leading-[0.85] font-normal tracking-tight text-foreground">
             {t("common.brand")}
-            <span className="sr-only"> — {t("landing.h1Description")}</span>
+            <span className="sr-only">: {t("landing.h1Description")}</span>
           </h1>
           <div className="relative -mt-6 flex size-[240px] items-center justify-center sm:-mt-10 sm:size-[320px]">
             <Sunburst className="absolute inset-0 size-full text-primary" />

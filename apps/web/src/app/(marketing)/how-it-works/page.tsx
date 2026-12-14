@@ -4,10 +4,15 @@ import { getTranslations } from "next-intl/server";
 import { Flag, MessageCircle, ShieldCheck, Video } from "lucide-react";
 import { buttonVariants } from "@bhetly/design-system";
 
+const TITLE = "How Bhetly works";
+const DESCRIPTION =
+  "How matching, moderation, following, and Premium work on Bhetly, Nepal's anonymous video and text chat.";
+
 export const metadata: Metadata = {
-  title: "How Bhetly works",
-  description:
-    "How matching, moderation, following, and Premium work on Bhetly — Nepal's anonymous video and text chat.",
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: { title: TITLE, description: DESCRIPTION },
+  twitter: { title: TITLE, description: DESCRIPTION },
 };
 
 export default async function HowItWorksPage() {

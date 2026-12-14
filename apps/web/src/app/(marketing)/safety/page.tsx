@@ -3,10 +3,17 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { AlertTriangle, Eye, Flag, MapPin, Shield, ShieldCheck, UserX } from "lucide-react";
 
+const LAST_REVIEWED_DATE = "2026-09-03";
+
+const TITLE = "Safety Center";
+const DESCRIPTION =
+  "How Bhetly protects you on random video and text chat: reporting, blocking, automatic moderation, and forced relay so no one sees your IP address.";
+
 export const metadata: Metadata = {
-  title: "Safety Center",
-  description:
-    "How Bhetly protects you on random video and text chat: reporting, blocking, automatic moderation, and forced relay so no one sees your IP address.",
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: { title: `${TITLE} · Bhetly`, description: DESCRIPTION },
+  twitter: { title: `${TITLE} · Bhetly`, description: DESCRIPTION },
 };
 
 export default async function SafetyPage() {
@@ -124,6 +131,17 @@ export default async function SafetyPage() {
               Community Guidelines
             </Link>
             .
+          </p>
+          <p className="mt-2">
+            Last reviewed:{" "}
+            <time dateTime={LAST_REVIEWED_DATE}>
+              {new Date(LAST_REVIEWED_DATE).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+                timeZone: "UTC",
+              })}
+            </time>
           </p>
         </section>
       </div>

@@ -3,10 +3,15 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@bhetly/design-system";
 
+const TITLE = "About Bhetly";
+const DESCRIPTION =
+  "Bhetly is a Nepal-first place to talk to someone new by video or text, no profile required. Here's why we built it this way.";
+
 export const metadata: Metadata = {
-  title: "About Bhetly",
-  description:
-    "Bhetly is a Nepal-first place to talk to someone new by video or text — no profile required. Here's why we built it this way.",
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: { title: TITLE, description: DESCRIPTION },
+  twitter: { title: TITLE, description: DESCRIPTION },
 };
 
 export default async function AboutPage() {

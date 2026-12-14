@@ -106,7 +106,7 @@ export function CoinsPage() {
         <span>
           <p className="text-sm text-muted-foreground">{t("balanceLabel")}</p>
           <p className="text-3xl font-bold text-foreground">
-            {walletQuery.isSuccess ? walletQuery.data.balance : "—"}
+            {walletQuery.isSuccess ? walletQuery.data.balance : "-"}
           </p>
         </span>
       </section>
@@ -203,7 +203,7 @@ export function CoinsPage() {
                 {gift.counterpartyNickname ?? "Member"}
               </span>
               <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                {gift.amount} —{" "}
+                {gift.amount} ·{" "}
                 {gift.status === CoinGiftStatus.Claimed ? (
                   <>
                     <CheckCircle2 size={14} className="text-success" />

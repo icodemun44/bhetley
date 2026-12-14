@@ -4,10 +4,15 @@ import { getTranslations } from "next-intl/server";
 import { Flame, Gift, Sparkles, Trophy } from "lucide-react";
 import { buttonVariants } from "@bhetly/design-system";
 
+const TITLE = "Bhetly Pass";
+const DESCRIPTION =
+  "Complete daily quests for XP, streaks, and badges on Bhetly. Premium subscribers earn bonus coins on every quest, automatically.";
+
 export const metadata: Metadata = {
-  title: "Bhetly Pass",
-  description:
-    "Complete daily quests for XP, streaks, and badges on Bhetly. Premium subscribers earn bonus coins on every quest, automatically.",
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: { title: TITLE, description: DESCRIPTION },
+  twitter: { title: TITLE, description: DESCRIPTION },
 };
 
 export default async function BhetlyPassPage() {

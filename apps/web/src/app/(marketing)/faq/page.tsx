@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
+const TITLE = "FAQ";
+const DESCRIPTION =
+  "Common questions about Bhetly: whether it's free, whether you need to sign up, how reporting works, and what happens when your free time runs out.";
+
 export const metadata: Metadata = {
-  title: "FAQ",
-  description:
-    "Common questions about Bhetly: whether it's free, whether you need to sign up, how reporting works, and what happens when your free time runs out.",
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: { title: `${TITLE} · Bhetly`, description: DESCRIPTION },
+  twitter: { title: `${TITLE} · Bhetly`, description: DESCRIPTION },
 };
 
 export default async function FaqPage() {

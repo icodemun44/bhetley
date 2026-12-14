@@ -11,7 +11,7 @@ export interface LegalContent {
 }
 
 const PLACEHOLDER_DISCLAIMER =
-  "This page is a structural placeholder. The content below is illustrative and has not been reviewed by legal counsel — do not treat it as binding until it has been finalized.";
+  "This page is a structural placeholder. The content below is illustrative and has not been reviewed by legal counsel. Do not treat it as binding until it has been finalized.";
 
 export const termsContent: LegalContent = {
   lastUpdated: "August 30, 2026",

@@ -48,20 +48,20 @@ const ibmPlexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: `${SITE_NAME} — Anonymous chat for Nepal`,
+    default: `${SITE_NAME} · Anonymous chat for Nepal`,
     template: `%s · ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
-    title: `${SITE_NAME} — Anonymous chat for Nepal`,
+    title: `${SITE_NAME} · Anonymous chat for Nepal`,
     description: SITE_DESCRIPTION,
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} — Anonymous chat for Nepal`,
+    title: `${SITE_NAME} · Anonymous chat for Nepal`,
     description: SITE_DESCRIPTION,
   },
 };
