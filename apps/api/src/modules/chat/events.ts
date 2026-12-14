@@ -1,5 +1,4 @@
 import {
-  ChatMode,
   ClientSocketEvent,
   ModerationEventType,
   ServerSocketEvent,
@@ -25,7 +24,7 @@ export function registerChatHandlers(io: AppSocketServer, socket: AppSocket): vo
       if (!parsed.success) return;
 
       const pair = await getActivePair(socket.id);
-      if (!pair || pair.sessionId !== parsed.data.sessionId || pair.mode !== ChatMode.Text) {
+      if (!pair || pair.sessionId !== parsed.data.sessionId) {
         socket.emit(ServerSocketEvent.ErrorEvent, {
           code: SocketErrorCode.NoActiveSession,
           message: "No active text chat for this session",

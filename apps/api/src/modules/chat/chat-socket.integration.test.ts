@@ -106,21 +106,40 @@ describe("real-time text chat", () => {
     b.socket.close();
   });
 
-  it("rejects a message sent outside of a text-mode session", async () => {
+  it("relays a message alongside a video-mode session", async () => {
     const a = await connectAsGuest();
     const b = await connectAsGuest();
     const sessionId = await matchTwo(a, b, ChatMode.Video);
 
+    const received = waitForEvent<MessageReceivedPayload>(
+      b.socket,
+      ServerSocketEvent.MessageReceived,
+    );
+    a.socket.emit(ClientSocketEvent.SendMessage, { sessionId, body: "hello during the call" });
+    const payload = await received;
+
+    expect(payload.sessionId).toBe(sessionId);
+    expect(payload.body).toBe("hello during the call");
+
+    const stored = await prisma.message.findFirst({ where: { chatSessionId: sessionId } });
+    expect(stored?.body).toBe("hello during the call");
+
+    a.socket.close();
+    b.socket.close();
+  });
+
+  it("rejects a message sent outside of any active session", async () => {
+    const a = await connectAsGuest();
+
     const error = waitForEvent<SocketErrorPayload>(a.socket, ServerSocketEvent.ErrorEvent);
-    a.socket.emit(ClientSocketEvent.SendMessage, { sessionId, body: "should not be allowed" });
+    a.socket.emit(ClientSocketEvent.SendMessage, {
+      sessionId: "nonexistent-session",
+      body: "should not be allowed",
+    });
     const payload = await error;
 
     expect(payload.code).toBe("NO_ACTIVE_SESSION");
 
-    const stored = await prisma.message.findFirst({ where: { chatSessionId: sessionId } });
-    expect(stored).toBeNull();
-
     a.socket.close();
-    b.socket.close();
   });
 });

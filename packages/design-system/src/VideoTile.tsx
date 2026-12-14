@@ -22,6 +22,7 @@ export interface VideoTileProps extends VariantProps<typeof videoTileVariants> {
   stream: MediaStream | null;
   muted?: boolean;
   mirrored?: boolean;
+  fit?: "cover" | "contain";
   label?: string;
   cameraOff?: boolean;
   className?: string;
@@ -31,6 +32,7 @@ export function VideoTile({
   stream,
   muted = false,
   mirrored = false,
+  fit = "cover",
   label,
   cameraOff = false,
   variant,
@@ -58,7 +60,7 @@ export function VideoTile({
           autoPlay
           playsInline
           muted={muted}
-          className="size-full object-cover"
+          className={cn("size-full", fit === "contain" ? "object-contain" : "object-cover")}
           style={mirrored ? { transform: "scaleX(-1)" } : undefined}
         />
       )}
@@ -71,9 +73,14 @@ export function VideoTile({
   );
 }
 
-export function VideoStage({ children }: { children: ReactNode }) {
+export function VideoStage({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className="relative flex size-full items-center justify-center bg-neutral-950 p-3 sm:p-6">
+    <div
+      className={cn(
+        "relative flex size-full items-center justify-center bg-neutral-950 p-3 sm:p-6",
+        className,
+      )}
+    >
       {children}
     </div>
   );

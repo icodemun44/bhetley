@@ -173,7 +173,7 @@ export function ChatExperience() {
           ? t("acceptRequest")
           : t("addFriend");
   const liveSessionRemainingSeconds = useLiveRemainingSeconds(usage.remainingSeconds);
-  const textChat = useTextChat({ socket, sessionId: isTextMatch ? matchmaking.sessionId : null });
+  const textChat = useTextChat({ socket, sessionId: isMatched ? matchmaking.sessionId : null });
   useFrameSampling({
     socket,
     sessionId: isVideoMatch ? matchmaking.sessionId : null,
@@ -572,13 +572,14 @@ export function ChatExperience() {
     return (
       <>
         <LiveRegion message={t("connectedAnnouncement")} />
-        <div className="fixed inset-0 z-50 overflow-hidden">
-          <VideoStage>
+        <div className="fixed inset-0 z-50 flex overflow-hidden lg:flex-row">
+          <VideoStage className="flex-1">
             <VideoTile
               stream={webrtc.remoteStream}
               label={t("stranger")}
               cameraOff={webrtc.remoteStream === null}
               mirrored={localMedia.isSelfViewMirrored}
+              fit="contain"
             />
             {webrtc.connectionState !== WebRtcConnectionState.Connected && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-video-chrome-bg-strong text-video-chrome-text">
@@ -644,6 +645,28 @@ export function ChatExperience() {
               className="absolute right-4 bottom-6 left-4 mx-auto sm:right-8 sm:bottom-8 sm:left-8"
             />
           </VideoStage>
+          <div className="hidden w-96 shrink-0 flex-col border-l border-border bg-background lg:flex">
+            <div className="border-b border-border p-3">
+              <span className="text-sm font-semibold text-foreground">{t("stranger")}</span>
+            </div>
+            <div className="relative min-h-0 flex-1">
+              <MessageThread
+                messages={textChat.messages}
+                emptyLabel={t("textChatEmpty")}
+                className="absolute inset-0"
+              />
+              {textChat.messages.length === 0 && (
+                <div className="absolute inset-x-4 bottom-4">
+                  <SponsorBanner slot={SponsorBannerSlot.Chat} />
+                </div>
+              )}
+            </div>
+            <MessageComposer
+              onSend={textChat.sendMessage}
+              placeholder={t("messagePlaceholder")}
+              sendLabel={t("send")}
+            />
+          </div>
         </div>
         <ReportDialog
           open={isReportOpen}
