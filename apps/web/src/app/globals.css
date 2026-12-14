@@ -29,18 +29,31 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-success-surface: var(--success-surface);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-warning-surface: var(--warning-surface);
+  --color-destructive-surface: var(--destructive-surface);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --font-display: var(--font-baloo), var(--font-sans);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --font-sans: var(--font-noto-sans), var(--font-noto-sans-devanagari), system-ui, sans-serif;
+  --font-display: var(--font-newsreader), var(--font-noto-sans-devanagari), Georgia, serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
 
   --color-video-chrome-bg: var(--video-chrome-bg);
   --color-video-chrome-bg-strong: var(--video-chrome-bg-strong);
   --color-video-chrome-text: var(--video-chrome-text);
   --color-video-chrome-border: var(--video-chrome-border);
+  --color-video-chrome-accent: var(--video-chrome-accent);
+  --color-video-chrome-accent-foreground: var(--video-chrome-accent-foreground);
 }
 
 @layer base {
@@ -51,7 +64,7 @@
   body {
     background: var(--color-background);
     color: var(--color-foreground);
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
 }

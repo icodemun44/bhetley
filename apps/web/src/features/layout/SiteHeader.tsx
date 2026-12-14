@@ -1,25 +1,37 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Coins, History, MessageCircleHeart, Sparkles, Users, Video } from "lucide-react";
+import { Coins, History, Sparkles, Users, Video } from "lucide-react";
 import { HeaderBar } from "@nepchat/components";
+import { Logo } from "@nepchat/design-system";
 import { HeaderAuthAction } from "@/features/auth/HeaderAuthAction";
 import { LanguageToggle } from "@/features/i18n/LanguageToggle";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";
 import { CoinBalanceBadge } from "@/features/coins/CoinBalanceBadge";
 import { NavLink } from "./NavLink";
 
+const SCROLL_CONTRACT_THRESHOLD_PX = 24;
+
 export function SiteHeader() {
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = (): void => {
+      setIsScrolled(window.scrollY > SCROLL_CONTRACT_THRESHOLD_PX);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   return (
     <HeaderBar
-      variant="floating"
+      variant={isScrolled ? "floating" : "flush"}
+      sticky
       brand={
-        <Link
-          href="/"
-          className="flex items-center gap-2 font-bold text-foreground hover:text-primary"
-        >
-          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <MessageCircleHeart size={18} />
-          </span>
-          Bhetley
+        <Link href="/" aria-label="Bhetly home">
+          <Logo size={26} />
         </Link>
       }
       nav={

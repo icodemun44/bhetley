@@ -5,7 +5,7 @@ import { cn } from "@nepchat/design-system";
 
 const MAX_INTERESTS = 5;
 
-const INTEREST_LABELS: Record<Interest, string> = {
+export const INTEREST_LABELS: Record<Interest, string> = {
   [Interest.Music]: "Music",
   [Interest.Movies]: "Movies",
   [Interest.Gaming]: "Gaming",
@@ -20,7 +20,7 @@ const INTEREST_LABELS: Record<Interest, string> = {
   [Interest.Fitness]: "Fitness",
 };
 
-const CITY_LABELS: Record<NepalCity, string> = {
+export const CITY_LABELS: Record<NepalCity, string> = {
   [NepalCity.Kathmandu]: "Kathmandu",
   [NepalCity.Pokhara]: "Pokhara",
   [NepalCity.Lalitpur]: "Lalitpur",

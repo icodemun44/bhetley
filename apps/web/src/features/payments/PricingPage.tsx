@@ -4,11 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import { ParticipantKind, type SubscriptionPlan } from "@nepchat/types";
 import {
   Button,
   buttonVariants,
+  cn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -40,9 +41,16 @@ export function PricingPage() {
 
   const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
 
+  const faqs = [
+    { question: t("faq1Question"), answer: t("faq1Answer") },
+    { question: t("faq2Question"), answer: t("faq2Answer") },
+    { question: t("faq3Question"), answer: t("faq3Answer") },
+    { question: t("faq4Question"), answer: t("faq4Answer") },
+  ];
+
   if (plansQuery.isLoading) {
     return (
-      <main id="main-content" className="mx-auto max-w-2xl px-4 py-16 text-center">
+      <main id="main-content" className="mx-auto max-w-3xl px-4 py-16 text-center">
         <Spinner size={28} />
       </main>
     );
@@ -50,48 +58,108 @@ export function PricingPage() {
 
   if (plansQuery.isError || !plansQuery.data) {
     return (
-      <main id="main-content" className="mx-auto max-w-2xl px-4 py-16 text-center">
+      <main id="main-content" className="mx-auto max-w-3xl px-4 py-16 text-center">
         <p className="text-destructive">{t("loadError")}</p>
       </main>
     );
   }
 
+  const premiumPlan = plansQuery.data.plans[0];
+
   return (
-    <main id="main-content" className="mx-auto max-w-2xl px-4 py-16">
-      <h1 className="mb-2 text-balance text-3xl font-bold text-foreground">{t("title")}</h1>
-      <p className="mb-8 text-muted-foreground">{t("subtitle")}</p>
+    <main id="main-content" className="mx-auto max-w-3xl px-4 py-16 sm:py-20">
+      <div className="flex max-w-xl flex-col gap-4">
+        <span className="font-mono text-xs font-medium tracking-[0.16em] text-muted-foreground uppercase">
+          {t("title")}
+        </span>
+        <h1 className="font-display text-balance text-4xl leading-tight font-normal tracking-tight text-foreground sm:text-5xl">
+          {t("subtitle")}
+        </h1>
+      </div>
 
-      <ul className="flex flex-col gap-4">
-        {plansQuery.data.plans.map((option) => (
-          <li
-            key={option.plan}
-            className="flex flex-col items-start justify-between gap-6 rounded-xl border border-primary/30 bg-card p-6 shadow-sm sm:flex-row sm:items-center"
-          >
-            <div className="flex items-start gap-4">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-                <Sparkles size={20} aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-lg font-semibold text-card-foreground">
-                  {t("premiumMonthlyTitle")}
-                </p>
-                <p className="text-sm text-muted-foreground">{t("premiumMonthlyDescription")}</p>
-                <p className="mt-2 text-2xl font-bold text-foreground">
-                  {t("priceLabel", { price: option.priceNpr })}
-                </p>
+      <div className="mt-11 grid gap-5 sm:grid-cols-2">
+        <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-8">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-lg font-semibold text-foreground">{t("freeTierTitle")}</span>
+            <span className="font-display text-4xl font-normal">{t("freeTierPrice")}</span>
+            <span className="text-sm text-muted-foreground">{t("freeTierDescription")}</span>
+          </div>
+          <div className="h-px bg-border" />
+          <ul className="flex flex-col gap-2.5 text-sm text-foreground/85">
+            {[
+              t("freeTierFeature1"),
+              t("freeTierFeature2"),
+              t("freeTierFeature3"),
+              t("freeTierFeature4"),
+              t("freeTierFeature5"),
+            ].map((line) => (
+              <li key={line} className="flex items-start gap-2">
+                <Check size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-primary" />
+                {line}
+              </li>
+            ))}
+          </ul>
+          <Link href="/chat" className={cn(buttonVariants({ variant: "secondary" }), "w-full")}>
+            {t("freeTierCta")}
+          </Link>
+        </div>
+
+        {premiumPlan && (
+          <div className="flex flex-col gap-5 rounded-2xl bg-foreground p-8 text-background shadow-lg">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2.5">
+                <span className="text-lg font-semibold">{t("premiumMonthlyTitle")}</span>
+                <span className="rounded-full bg-primary px-2.5 py-1 font-mono text-[10.5px] font-medium tracking-[0.1em] text-primary-foreground uppercase">
+                  eSewa
+                </span>
               </div>
+              <span className="font-display text-4xl font-normal">
+                {t("priceLabel", { price: premiumPlan.priceNpr })}
+              </span>
+              <span className="text-sm text-background/70">{t("premiumMonthlyDescription")}</span>
             </div>
-
+            <div className="h-px bg-background/20" />
+            <ul className="flex flex-col gap-2.5 text-sm text-background/90">
+              {[t("premiumFeature1"), t("premiumFeature2"), t("premiumFeature3")].map((line) => (
+                <li key={line} className="flex items-start gap-2">
+                  <Check size={16} strokeWidth={2} className="mt-0.5 shrink-0" />
+                  {line}
+                </li>
+              ))}
+            </ul>
             {isSignedIn ? (
-              <Button onClick={() => setOpenPlan(option.plan)}>{t("upgradeButton")}</Button>
+              <Button
+                onClick={() => setOpenPlan(premiumPlan.plan)}
+                className="mt-auto w-full bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                {t("upgradeButton")}
+              </Button>
             ) : (
-              <Link href="/login" className={buttonVariants()}>
+              <Link
+                href="/login"
+                className={cn(
+                  buttonVariants(),
+                  "mt-auto w-full bg-primary text-primary-foreground hover:bg-primary/90",
+                )}
+              >
                 {t("signInToUpgrade")}
               </Link>
             )}
-          </li>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-14 flex flex-col">
+        <span className="pb-3.5 font-mono text-xs font-medium tracking-[0.16em] text-muted-foreground uppercase">
+          {t("faqHeading")}
+        </span>
+        {faqs.map(({ question, answer }) => (
+          <div key={question} className="flex flex-col gap-1.5 border-t border-border py-4.5">
+            <span className="font-semibold text-foreground">{question}</span>
+            <p className="text-sm text-muted-foreground">{answer}</p>
+          </div>
         ))}
-      </ul>
+      </div>
 
       <Dialog
         open={openPlan !== null}

@@ -1,6 +1,6 @@
 {
   "common": {
-    "brand": "Bhetley",
+    "brand": "Bhetly",
     "signIn": "Sign in",
     "startChat": "Start chatting",
     "switchToDarkMode": "Switch to dark mode",
@@ -11,7 +11,6 @@
     "subtitle": "Video and text chat with people across Nepal — matched by interest or city, not just at random.",
     "trustModeration": "Real moderation, not just rules",
     "trustReport": "Report and block in one tap",
-    "ageNotice": "You must be 18 or older to use Bhetley.",
     "features": {
       "heading": "Everything you need for a good conversation",
       "videoTitle": "Video or text — your call",
@@ -35,22 +34,37 @@
     "why": {
       "eyebrow": "Our why",
       "heading": "Made for the quiet moments",
-      "body": "Not every conversation needs a reason. Bhetley is here for the slow afternoons, the nights you can't sleep, and the days you just want to talk to someone new. It's a small way to feel a little less alone — and maybe make a real friend along the way."
+      "body": "Not every conversation needs a reason. Bhetly is here for the slow afternoons, the nights you can't sleep, and the days you just want to talk to someone new. It's a small way to feel a little less alone — and maybe make a real friend along the way."
     },
     "finalCta": {
       "heading": "Ready to meet someone new?",
       "body": "Start a conversation in seconds. It's free to try."
     },
     "footer": {
-      "tagline": "Anonymous chat for Nepal."
-    }
+      "tagline": "Anonymous chat for Nepal.",
+      "productHeading": "Product",
+      "howItWorks": "How it works",
+      "pricing": "Pricing",
+      "coins": "Coins",
+      "safetyHeading": "Safety",
+      "guidelines": "Community guidelines",
+      "reportProblem": "Report a problem",
+      "legalHeading": "Legal",
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "ageBadge": "You must be 18 or older"
+    },
+    "eyebrow": "Anonymous chat for Nepal",
+    "sayHello": "Say hello",
+    "tapToStart": "Tap to start",
+    "liveStatus": "Someone is free to talk right now"
   },
   "errors": {
     "generic": "Something went wrong. Try again shortly.",
     "offline": "Could not reach the server. Check your connection and try again."
   },
   "auth": {
-    "title": "Welcome to Bhetley",
+    "title": "Welcome to Bhetly",
     "subtitle": "Sign in with Google to start chatting.",
     "tosLabel": "I accept the Terms of Service",
     "ageLabel": "I am 18 or older",
@@ -58,10 +72,9 @@
     "oauthError": "Sign-in with Google didn't go through. Try again."
   },
   "chat": {
-    "regionBlockedTitle": "Bhetley is only available in Nepal",
+    "regionBlockedTitle": "Bhetly is only available in Nepal",
     "regionBlockedBody": "We couldn't confirm you're connecting from Nepal right now. Try again if this looks wrong.",
     "introTitle": "Ready to meet someone?",
-    "introSubtitle": "You'll be paired with a random person in Nepal for a video chat.",
     "startButton": "Start chatting",
     "startTextButton": "Text chat instead",
     "textChatEmpty": "Say hello to get the conversation started.",
@@ -69,7 +82,7 @@
     "send": "Send",
     "requestingMedia": "Requesting camera access…",
     "mediaDeniedTitle": "Camera access denied",
-    "mediaDeniedBody": "Bhetley needs camera and microphone access to start a video chat. Allow access in your browser settings and try again.",
+    "mediaDeniedBody": "Bhetly needs camera and microphone access to start a video chat. Allow access in your browser settings and try again.",
     "mediaUnavailableTitle": "Camera unavailable",
     "mediaUnavailableBody": "We couldn't access a camera or microphone on this device.",
     "retryButton": "Try again",
@@ -112,7 +125,21 @@
       "SUSPECTED_MINOR": "Suspected minor",
       "SPAM": "Spam",
       "OTHER": "Other"
-    }
+    },
+    "mic": "Mic",
+    "camera": "Camera",
+    "skip": "Skip",
+    "report": "Report",
+    "end": "End",
+    "connectedToast": "Connected — say hello",
+    "reportPickReason": "Pick the closest reason. A moderator reviews every report.",
+    "guestTimeRemainingLabel": "Guest time left today",
+    "introSubtitleGuest": "You can try a chat as a guest. Sign in to choose interests, follow people and keep coins.",
+    "signInUnlockText": "Signing in unlocks follow, DMs, coins and history.",
+    "startGuestButton": "Start chatting as guest",
+    "addInterestButton": "Interest",
+    "interestsDialogTitle": "Match preferences",
+    "doneButton": "Done"
   },
   "social": {
     "connectionsTitle": "Connections",
@@ -176,7 +203,28 @@
       "errorTitle": "Something went wrong",
       "errorBody": "We couldn't confirm this payment. If you were charged, it will resolve automatically shortly.",
       "backLabel": "Back to pricing"
-    }
+    },
+    "freeTierTitle": "Free",
+    "freeTierPrice": "Rs. 0",
+    "freeTierDescription": "No sign-in needed to start",
+    "freeTierFeature1": "A daily chat allowance, reset at midnight Nepal time",
+    "freeTierFeature2": "Video and text, both included",
+    "freeTierFeature3": "Extend your time by watching an ad",
+    "freeTierFeature4": "Follow, DM and coins once signed in",
+    "freeTierFeature5": "Random chats deleted after 30 days",
+    "freeTierCta": "Start chatting",
+    "premiumFeature1": "No ads, anywhere",
+    "premiumFeature2": "Chat history kept beyond 30 days",
+    "premiumFeature3": "Everything in Free",
+    "faqHeading": "Questions",
+    "faq1Question": "How is the free time counted?",
+    "faq1Answer": "Only time spent in a live chat counts. Searching for a match is free. The count resets at midnight Nepal time and is kept on our servers, so it is the same on every device.",
+    "faq2Question": "What are coins for?",
+    "faq2Answer": "Coins are bought and sent as gifts to people you have connected with. They are separate from Premium and never buy chat time.",
+    "faq3Question": "Do I need Premium to follow or message someone?",
+    "faq3Answer": "No. Follow, direct messages and coins work on the free tier once you sign in with Google.",
+    "faq4Question": "Can I get a refund?",
+    "faq4Answer": "A month that has started is not refundable. If a payment succeeded at eSewa but Premium did not activate, contact us with the eSewa reference and we will fix it."
   },
   "coins": {
     "title": "Coins",

@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { AlertCircle } from "lucide-react";
 import { ReportReason } from "@nepchat/types";
 import {
   Button,
+  cn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -44,27 +46,44 @@ export function ReportDialog({ open, onOpenChange, onSubmit }: ReportDialogProps
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("reportTitle")}</DialogTitle>
-          <DialogDescription>{t("reportDescription")}</DialogDescription>
+          <DialogDescription>{t("reportPickReason")}</DialogDescription>
         </DialogHeader>
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex flex-col overflow-hidden rounded-2xl border border-border">
           <legend className="sr-only">{t("reportTitle")}</legend>
-          {REPORT_REASONS.map((reason) => (
-            <label
-              key={reason}
-              className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-foreground has-[:checked]:border-primary"
-            >
-              <input
-                type="radio"
-                name="report-reason"
-                value={reason}
-                checked={selectedReason === reason}
-                onChange={() => setSelectedReason(reason)}
-                className="size-4 accent-primary"
-              />
-              {t(`reportReasons.${reason}`)}
-            </label>
-          ))}
+          {REPORT_REASONS.map((reason, index) => {
+            const isSelected = selectedReason === reason;
+            return (
+              <label
+                key={reason}
+                className={cn(
+                  "flex min-h-12 cursor-pointer items-center gap-3 px-4 py-3 text-sm text-foreground transition-colors",
+                  index > 0 && "border-t border-border",
+                  isSelected ? "bg-muted font-semibold" : "hover:bg-muted/50",
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px]",
+                    isSelected ? "border-[6px] border-primary bg-card" : "border-input",
+                  )}
+                />
+                <input
+                  type="radio"
+                  name="report-reason"
+                  value={reason}
+                  checked={isSelected}
+                  onChange={() => setSelectedReason(reason)}
+                  className="sr-only"
+                />
+                {t(`reportReasons.${reason}`)}
+              </label>
+            );
+          })}
         </fieldset>
+        <div className="flex gap-2.5 rounded-2xl bg-warning-surface p-3.5">
+          <AlertCircle size={18} strokeWidth={1.9} className="mt-0.5 shrink-0 text-warning" />
+          <p className="text-sm text-warning">{t("reportDescription")}</p>
+        </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t("reportCancel")}

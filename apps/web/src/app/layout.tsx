@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Baloo_2, Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
+import { IBM_Plex_Mono, Newsreader, Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import { cookies } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
@@ -12,7 +12,7 @@ import { SiteHeader } from "@/features/layout/SiteHeader";
 import { THEME_COOKIE_NAME, isValidTheme } from "@/features/theme/config";
 import { Providers } from "./providers";
 
-const SITE_NAME = "Bhetley";
+const SITE_NAME = "Bhetly";
 const SITE_DESCRIPTION = "Anonymous one-to-one video and text chat for people in Nepal. 18+ only.";
 
 const notoSans = Noto_Sans({
@@ -29,10 +29,18 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
   display: "swap",
 });
 
-const baloo2 = Baloo_2({
+const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-baloo",
+  weight: ["300", "400", "500"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
+  display: "swap",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-ibm-plex-mono",
   display: "swap",
 });
 
@@ -69,7 +77,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html
       lang={locale}
       data-theme={theme}
-      className={`${notoSans.variable} ${notoSansDevanagari.variable} ${baloo2.variable}`}
+      className={`${notoSans.variable} ${notoSansDevanagari.variable} ${newsreader.variable} ${ibmPlexMono.variable}`}
+      suppressHydrationWarning
     >
       <body>
         <NextIntlClientProvider messages={messages}>

@@ -4,7 +4,7 @@ import { LoginForm } from "@/features/auth/LoginForm";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in to Bhetley with your Google account.",
+  description: "Sign in to Bhetly with your Google account.",
   robots: { index: false, follow: true },
 };
 
