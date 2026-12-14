@@ -35,6 +35,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  --font-display: var(--font-baloo), var(--font-sans);
+
   --color-video-chrome-bg: var(--video-chrome-bg);
   --color-video-chrome-bg-strong: var(--video-chrome-bg-strong);
   --color-video-chrome-text: var(--video-chrome-text);

@@ -1,19 +1,66 @@
 {
   "common": {
-    "brand": "NepChat",
+    "brand": "Bhetley",
     "signIn": "Sign in",
-    "startChat": "Start chatting"
+    "startChat": "Start chatting",
+    "switchToDarkMode": "Switch to dark mode",
+    "switchToLightMode": "Switch to light mode"
   },
   "landing": {
+    "heroBadge": "Free to start · Anonymous · 18+",
+    "heroGreeting": "Hey there!",
+    "heroGiftSnippet": "Sent 20 coins",
     "title": "Meet new people across Nepal",
-    "subtitle": "Anonymous one-to-one video and text chat, for Nepal only.",
-    "ageNotice": "You must be 18 or older to use NepChat."
+    "subtitle": "Anonymous video and text chat with people across Nepal — good for quiet evenings, curious minds, and meeting someone new.",
+    "ageNotice": "You must be 18 or older to use Bhetley.",
+    "features": {
+      "heading": "Everything you need for a good conversation",
+      "videoTitle": "Video or text — your call",
+      "videoDescription": "Jump into a video chat or keep it text-only. Switch modes anytime.",
+      "matchTitle": "Match by interest or city",
+      "matchDescription": "Tell us what you're into, or where you're from, and we'll try to pair you with someone who gets it.",
+      "safetyTitle": "Built to feel safe",
+      "safetyDescription": "Report or block anyone, anytime. Real moderation keeps the community respectful.",
+      "followTitle": "Keep the good ones",
+      "followDescription": "Hit it off with someone? Follow them and pick up the conversation whenever you want."
+    },
+    "steps": {
+      "heading": "Three steps to your next conversation",
+      "step1Title": "Pick video or text",
+      "step1Description": "No sign-up needed to try it out.",
+      "step2Title": "Get matched in seconds",
+      "step2Description": "Add your interests or city for a better match, or just jump in — we'll pair you with someone new.",
+      "step3Title": "Chat, connect, or skip",
+      "step3Description": "Not vibing? Skip to the next person, no questions asked. Hit it off? Follow them and keep talking."
+    },
+    "why": {
+      "eyebrow": "Our why",
+      "heading": "Made for the quiet moments",
+      "body": "Not every conversation needs a reason. Bhetley is here for the slow afternoons, the nights you can't sleep, and the days you just want to talk to someone new. It's a small way to feel a little less alone — and maybe make a real friend along the way."
+    },
+    "finalCta": {
+      "heading": "Someone's online right now",
+      "body": "Start a conversation in seconds. It's free to try."
+    },
+    "footer": {
+      "tagline": "Anonymous chat for Nepal."
+    }
   },
   "errors": {
     "generic": "Something went wrong. Try again shortly.",
     "offline": "Could not reach the server. Check your connection and try again."
   },
+  "auth": {
+    "title": "Welcome to Bhetley",
+    "subtitle": "Sign in with Google to start chatting.",
+    "tosLabel": "I accept the Terms of Service",
+    "ageLabel": "I am 18 or older",
+    "signInButton": "Continue with Google",
+    "oauthError": "Sign-in with Google didn't go through. Try again."
+  },
   "chat": {
+    "regionBlockedTitle": "Bhetley is only available in Nepal",
+    "regionBlockedBody": "We couldn't confirm you're connecting from Nepal right now. Try again if this looks wrong.",
     "introTitle": "Ready to meet someone?",
     "introSubtitle": "You'll be paired with a random person in Nepal for a video chat.",
     "startButton": "Start chatting",
@@ -23,12 +70,13 @@
     "send": "Send",
     "requestingMedia": "Requesting camera access…",
     "mediaDeniedTitle": "Camera access denied",
-    "mediaDeniedBody": "NepChat needs camera and microphone access to start a video chat. Allow access in your browser settings and try again.",
+    "mediaDeniedBody": "Bhetley needs camera and microphone access to start a video chat. Allow access in your browser settings and try again.",
     "mediaUnavailableTitle": "Camera unavailable",
     "mediaUnavailableBody": "We couldn't access a camera or microphone on this device.",
     "retryButton": "Try again",
     "searchingTitle": "Looking for someone to chat with…",
     "searchingSubtitle": "This usually takes a few seconds.",
+    "cameraPreviewHint": "This is what the other person will see once you're connected.",
     "cancelSearch": "Cancel",
     "you": "You",
     "stranger": "Stranger",
@@ -47,6 +95,9 @@
       "SERVER_SHUTDOWN": "The server is restarting. Try again shortly.",
       "CONNECTION_FAILED": "The connection failed."
     },
+    "watchAdButton": "Watch an ad for more time",
+    "sendCoins": "Send coins",
+    "sendError": "Could not send coins. Try again.",
     "reportTitle": "Report this person",
     "reportDescription": "This immediately ends the chat and blocks this person from matching with you again.",
     "reportSubmit": "Submit report",
@@ -81,6 +132,24 @@
     "dmSendError": "Could not send that message. Try again.",
     "dmLoadError": "Could not load this conversation."
   },
+  "history": {
+    "title": "Chat History",
+    "subtitle": "A Premium feature: your past random-match conversations, kept past the usual 30-day limit.",
+    "empty": "No past conversations yet.",
+    "loadMore": "Load more",
+    "loadOlder": "Load older messages",
+    "modeVideo": "Video chat",
+    "modeText": "Text chat",
+    "signInPrompt": "Sign in to see your chat history.",
+    "signInAction": "Sign in",
+    "premiumRequired": "Chat history is a Premium feature.",
+    "upgradeAction": "Upgrade to Premium",
+    "loadError": "Could not load your chat history. Try again shortly.",
+    "notFound": "This conversation isn't available.",
+    "backToHistory": "Back to history",
+    "anonymousPartner": "This person's identity is not shown.",
+    "hideFromHistoryToggle": "Hide me from other people's chat history"
+  },
   "payments": {
     "title": "Upgrade to Premium",
     "subtitle": "Unlimited daily chat time, no ads.",
@@ -104,7 +173,83 @@
       "failedBody": "Your payment didn't go through. No charge was made.",
       "errorTitle": "Something went wrong",
       "errorBody": "We couldn't confirm this payment. If you were charged, it will resolve automatically shortly.",
-      "backToPricing": "Back to pricing"
+      "backLabel": "Back to pricing"
     }
+  },
+  "coins": {
+    "title": "Coins",
+    "subtitle": "Buy coins and send gifts to people you've connected with.",
+    "signInPrompt": "Sign in to use coins.",
+    "signInAction": "Sign in",
+    "balanceLabel": "Your balance",
+    "buySectionTitle": "Buy coins",
+    "amountInputLabel": "Coins",
+    "buyButton": "Buy",
+    "confirmPurchaseTitle": "Confirm your purchase",
+    "confirmPurchaseDescription": "You'll be redirected to eSewa to pay Rs. {price} for {coins} coins.",
+    "cancelButton": "Cancel",
+    "confirmButton": "Continue to eSewa",
+    "initiateError": "Could not start the purchase. Try again.",
+    "loadError": "Could not load your coins. Try again shortly.",
+    "receivedTabLabel": "Received gifts",
+    "sentTabLabel": "Sent gifts",
+    "emptyReceived": "No gifts received yet.",
+    "emptySent": "You haven't sent any gifts yet.",
+    "claimButton": "Claim",
+    "claimError": "Could not claim this gift. Try again.",
+    "claimedLabel": "Claimed",
+    "pendingLabel": "Pending",
+    "loadMore": "Load more",
+    "sendDialogTitle": "Send coins",
+    "sendDialogDescription": "Send coins to this person. They'll need to claim the gift before it's added to their balance.",
+    "sendAmountLabel": "Coins",
+    "sendButton": "Send coins",
+    "sendError": "Could not send coins. Try again.",
+    "insufficientBalanceError": "You don't have enough coins for this.",
+    "guestPartnerError": "This person isn't signed in and can't receive coins.",
+    "return": {
+      "checkingTitle": "Confirming your purchase…",
+      "checkingBody": "This only takes a moment.",
+      "confirmedTitle": "Purchase successful",
+      "confirmedBody": "Your coins have been added to your balance.",
+      "failedTitle": "Purchase not completed",
+      "failedBody": "Your payment didn't go through. No charge was made.",
+      "errorTitle": "Something went wrong",
+      "errorBody": "We couldn't confirm this purchase. If you were charged, it will resolve automatically shortly.",
+      "backLabel": "Back to coins"
+    }
+  },
+  "ads": {
+    "dialogTitle": "Watch an ad for more time",
+    "playingDescription": "Playing a short ad...",
+    "adPlaceholderNote": "No ad network is connected yet - this is a placeholder.",
+    "grantingBody": "Crediting your bonus time...",
+    "grantedBody": "You got {minutes} extra minutes today. Enjoy!",
+    "noFillBody": "No ads available right now. Try again later, or upgrade to Premium for unlimited time.",
+    "errorBody": "Something went wrong. Try again shortly.",
+    "closeButton": "Close",
+    "stageAnnouncements": {
+      "playing": "Playing a short ad",
+      "granting": "Crediting your bonus time",
+      "granted": "Bonus time added",
+      "no_fill": "No ads available right now",
+      "error": "Something went wrong"
+    }
+  },
+  "adminInvite": {
+    "title": "Admin invite",
+    "checking": "Checking your invite…",
+    "missingToken": "This invite link is missing its token.",
+    "signInPrompt": "Sign in with the Google account matching your invited email address to accept this invite.",
+    "tosLabel": "I accept the Terms of Service",
+    "ageLabel": "I am 18 or older",
+    "signInButton": "Continue with Google",
+    "wrongAccountPrompt": "Signed in, but this invite is for a different email address.",
+    "signOutButton": "Sign out and use a different account",
+    "acceptButton": "Accept invite",
+    "acceptError": "Could not accept this invite. It may be expired, revoked, or already used.",
+    "successTitle": "You're now an admin",
+    "successBody": "Head to the admin dashboard to get started.",
+    "goToAdmin": "Go to admin dashboard"
   }
 }

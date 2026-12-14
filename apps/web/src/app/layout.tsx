@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
-import { Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
+import { Baloo_2, Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
+import { cookies } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import type { ReactNode } from "react";
 import "@nepchat/design-system/tokens.css";
 import "./globals.css";
+import { SkipLink } from "@nepchat/design-system";
 import { getSiteUrl } from "@/lib/site";
+import { SiteHeader } from "@/features/layout/SiteHeader";
+import { THEME_COOKIE_NAME, isValidTheme } from "@/features/theme/config";
 import { Providers } from "./providers";
 
-const SITE_NAME = "NepChat";
+const SITE_NAME = "Bhetley";
 const SITE_DESCRIPTION = "Anonymous one-to-one video and text chat for people in Nepal. 18+ only.";
 
 const notoSans = Noto_Sans({
@@ -22,6 +26,13 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
   subsets: ["devanagari"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-noto-sans-devanagari",
+  display: "swap",
+});
+
+const baloo2 = Baloo_2({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-baloo",
   display: "swap",
 });
 
@@ -49,12 +60,24 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   const messages = await getMessages();
+  const cookieStore = await cookies();
+  const requestedTheme = cookieStore.get(THEME_COOKIE_NAME)?.value;
+  const theme =
+    requestedTheme !== undefined && isValidTheme(requestedTheme) ? requestedTheme : undefined;
 
   return (
-    <html lang={locale} className={`${notoSans.variable} ${notoSansDevanagari.variable}`}>
+    <html
+      lang={locale}
+      data-theme={theme}
+      className={`${notoSans.variable} ${notoSansDevanagari.variable} ${baloo2.variable}`}
+    >
       <body>
         <NextIntlClientProvider messages={messages}>
-          <Providers>{children}</Providers>
+          <Providers>
+            <SkipLink />
+            <SiteHeader />
+            {children}
+          </Providers>
         </NextIntlClientProvider>
       </body>
     </html>
