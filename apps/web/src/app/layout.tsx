@@ -8,6 +8,7 @@ import "@bhetly/design-system/tokens.css";
 import "./globals.css";
 import { SkipLink } from "@bhetly/design-system";
 import { getSiteUrl } from "@/lib/site";
+import { OrganizationJsonLd } from "@/features/layout/OrganizationJsonLd";
 import { SiteHeader } from "@/features/layout/SiteHeader";
 import { THEME_COOKIE_NAME, isValidTheme } from "@/features/theme/config";
 import { Providers } from "./providers";
@@ -81,6 +82,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       suppressHydrationWarning
     >
       <body>
+        <OrganizationJsonLd />
         <NextIntlClientProvider messages={messages}>
           <Providers>
             <SkipLink />

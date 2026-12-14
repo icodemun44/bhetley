@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowRight, Flag, ShieldCheck, ShieldEllipsis, UserRoundPlus, Video } from "lucide-react";
-import { buttonVariants, Logo, Sunburst } from "@bhetly/design-system";
+import { ArrowRight, ShieldCheck, ShieldEllipsis, UserRoundPlus, Video } from "lucide-react";
+import { buttonVariants, Sunburst } from "@bhetly/design-system";
 
 export default async function LandingPage() {
   const t = await getTranslations();
@@ -56,6 +56,7 @@ export default async function LandingPage() {
           </span>
           <h1 className="font-display text-[clamp(6rem,26vw,16rem)] leading-[0.85] font-normal tracking-tight text-foreground">
             {t("common.brand")}
+            <span className="sr-only"> — {t("landing.h1Description")}</span>
           </h1>
           <div className="relative -mt-6 flex size-[240px] items-center justify-center sm:-mt-10 sm:size-[320px]">
             <Sunburst className="absolute inset-0 size-full text-primary" />
@@ -140,63 +141,6 @@ export default async function LandingPage() {
           {t("common.startChat")}
         </Link>
       </section>
-
-      <footer className="border-t border-border px-4 py-12 sm:px-16">
-        <div className="mx-auto flex max-w-5xl flex-col gap-10 sm:flex-row sm:items-start">
-          <div className="flex flex-col gap-2.5">
-            <Logo size={22} />
-            <p className="text-sm text-muted-foreground">{t("landing.footer.tagline")}</p>
-          </div>
-          <div className="flex flex-1 flex-wrap justify-end gap-12">
-            <div className="flex flex-col gap-2">
-              <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                {t("landing.footer.productHeading")}
-              </span>
-              <a href="#how-it-works" className="text-sm text-foreground/70 hover:text-foreground">
-                {t("landing.footer.howItWorks")}
-              </a>
-              <Link href="/pricing" className="text-sm text-foreground/70 hover:text-foreground">
-                {t("landing.footer.pricing")}
-              </Link>
-              <Link href="/coins" className="text-sm text-foreground/70 hover:text-foreground">
-                {t("landing.footer.coins")}
-              </Link>
-            </div>
-            <div className="flex flex-col gap-2">
-              <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                {t("landing.footer.safetyHeading")}
-              </span>
-              <Link
-                href="/legal/community-guidelines"
-                className="text-sm text-foreground/70 hover:text-foreground"
-              >
-                {t("landing.footer.guidelines")}
-              </Link>
-              <span className="inline-flex items-center gap-1.5 text-sm text-foreground/70">
-                <Flag size={13} strokeWidth={1.85} aria-hidden="true" />
-                {t("landing.footer.reportProblem")}
-              </span>
-            </div>
-            <div className="flex flex-col gap-2">
-              <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                {t("landing.footer.legalHeading")}
-              </span>
-              <Link
-                href="/legal/terms"
-                className="text-sm text-foreground/70 hover:text-foreground"
-              >
-                {t("landing.footer.terms")}
-              </Link>
-              <Link
-                href="/legal/privacy"
-                className="text-sm text-foreground/70 hover:text-foreground"
-              >
-                {t("landing.footer.privacy")}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </footer>
     </main>
   );
 }
