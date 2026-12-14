@@ -289,7 +289,13 @@ export function ChatExperience() {
         action={
           <>
             <Spinner size={28} />
-            <Button variant="ghost" onClick={() => matchmaking.leaveQueue()}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                matchmaking.leaveQueue();
+                localMedia.stop();
+              }}
+            >
               {t("cancelSearch")}
             </Button>
           </>
