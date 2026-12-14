@@ -1,0 +1,61 @@
+services:
+  - type: web
+    name: bhetley-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: development
+      - key: PORT
+        value: 4000
+      - key: LOG_LEVEL
+        value: info
+      - key: FEATURE_TEXT_CHAT
+        value: "true"
+      - key: FEATURE_ADS
+        value: "false"
+      - key: FEATURE_FORCE_TURN_RELAY
+        value: "true"
+      - key: ESEWA_MODE
+        value: sandbox
+      - key: GOOGLE_OAUTH_MODE
+        value: live
+      - key: MODERATION_FRAME_PROVIDER
+        value: mock
+      - key: TURN_PROVIDER
+        value: metered
+      - key: DEV_ASSUMED_COUNTRY_CODE
+        value: NP
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: HASH_SECRET
+        sync: false
+      - key: PII_ENCRYPTION_KEY
+        sync: false
+      - key: GUEST_COOKIE_SECRET
+        sync: false
+      - key: OAUTH_STATE_SIGNING_SECRET
+        sync: false
+      - key: AD_REWARD_SIGNING_SECRET
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: WEB_APP_URL
+        sync: false
+      - key: API_BASE_URL
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: METERED_APP_NAME
+        sync: false
+      - key: METERED_API_KEY
+        sync: false
+      - key: ADMIN_BOOTSTRAP_EMAIL
+        sync: false

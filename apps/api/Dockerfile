@@ -33,4 +33,4 @@ COPY --from=builder --chown=nepchat:nepchat /app/deploy .
 USER nepchat
 ENV NODE_ENV=production
 EXPOSE 4000
-CMD ["node", "dist/server.js"]
+CMD ["sh", "-c", "npx --yes prisma@6.19.3 migrate deploy && node dist/server.js"]
