@@ -2,6 +2,7 @@ import type { Server, Socket } from "socket.io";
 import {
   type ClientSocketEvent,
   type ServerSocketEvent,
+  type FrameSamplePayload,
   type HeartbeatPayload,
   type IceServersPayload,
   type JoinQueuePayload,
@@ -31,6 +32,7 @@ export interface ClientToServerEvents {
   [ClientSocketEvent.WebrtcIceCandidate]: (payload: WebrtcIceCandidatePayload) => void;
   [ClientSocketEvent.Heartbeat]: (payload: HeartbeatPayload) => void;
   [ClientSocketEvent.SendMessage]: (payload: SendMessagePayload) => void;
+  [ClientSocketEvent.FrameSample]: (payload: FrameSamplePayload) => void;
 }
 
 export interface ServerToClientEvents {

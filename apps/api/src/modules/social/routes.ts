@@ -13,6 +13,7 @@ import {
   listFollowing,
   unfollowUser,
 } from "./follow.service.js";
+import { dmSendLimiter, followActionLimiter } from "./rate-limits.js";
 import { cursorQuerySchema, sendDirectMessageSchema, userIdParamSchema } from "./schemas.js";
 
 export const socialRouter: Router = Router();
@@ -40,6 +41,7 @@ async function findUserByIdOrThrow(userId: string) {
 socialRouter.post("/social/follow/:userId", requireAuth, async (req, res, next) => {
   try {
     const actor = requireUserActor(req);
+    if (!followActionLimiter.consume(actor.participantId).allowed) throw AppError.rateLimited();
     const params = userIdParamSchema.parse(req.params);
     const target = await findUserByIdOrThrow(params.userId);
     if (target.id === actor.userId) throw AppError.validation("You can't follow yourself");
@@ -57,6 +59,7 @@ socialRouter.post("/social/follow/:userId", requireAuth, async (req, res, next) 
 socialRouter.delete("/social/follow/:userId", requireAuth, async (req, res, next) => {
   try {
     const actor = requireUserActor(req);
+    if (!followActionLimiter.consume(actor.participantId).allowed) throw AppError.rateLimited();
     const params = userIdParamSchema.parse(req.params);
     await unfollowUser(actor.userId, params.userId);
     sendData(res, { following: false });
@@ -115,6 +118,7 @@ socialRouter.get("/social/messages/:userId", requireAuth, async (req, res, next)
 socialRouter.post("/social/messages/:userId", requireAuth, async (req, res, next) => {
   try {
     const actor = requireUserActor(req);
+    if (!dmSendLimiter.consume(actor.participantId).allowed) throw AppError.rateLimited();
     const params = userIdParamSchema.parse(req.params);
     const target = await findUserByIdOrThrow(params.userId);
     if (target.id === actor.userId) throw AppError.validation("You can't message yourself");

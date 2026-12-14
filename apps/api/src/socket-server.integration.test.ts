@@ -21,6 +21,7 @@ const createdParticipantIds: string[] = [];
 
 async function connectAsGuest(
   baseUrl: string,
+  extraHeaders: Record<string, string> = {},
 ): Promise<{ socket: ClientSocket; participantId: string }> {
   const participant = await createGuestParticipant("127.0.0.1");
   createdParticipantIds.push(participant.id);
@@ -28,7 +29,7 @@ async function connectAsGuest(
   const cookie = `${GUEST_COOKIE_NAME}=${encodeGuestCookie(participant.id)}`;
   const socket = ioClient(baseUrl, {
     transports: ["websocket"],
-    extraHeaders: { Cookie: cookie },
+    extraHeaders: { Cookie: cookie, ...extraHeaders },
   });
 
   await new Promise<void>((resolve, reject) => {
@@ -37,6 +38,27 @@ async function connectAsGuest(
   });
 
   return { socket, participantId: participant.id };
+}
+
+async function connectAsGuestExpectingRejection(
+  baseUrl: string,
+  extraHeaders: Record<string, string>,
+): Promise<Error> {
+  const participant = await createGuestParticipant("127.0.0.1");
+  createdParticipantIds.push(participant.id);
+
+  const cookie = `${GUEST_COOKIE_NAME}=${encodeGuestCookie(participant.id)}`;
+  const socket = ioClient(baseUrl, {
+    transports: ["websocket"],
+    extraHeaders: { Cookie: cookie, ...extraHeaders },
+  });
+
+  const error = await new Promise<Error>((resolve, reject) => {
+    socket.once("connect", () => reject(new Error("expected connect_error, got connect")));
+    socket.once("connect_error", (err: Error) => resolve(err));
+  });
+  socket.close();
+  return error;
 }
 
 function waitForEvent<T>(socket: ClientSocket, event: string): Promise<T> {
@@ -53,6 +75,51 @@ afterAll(async () => {
     where: { participantId: { in: createdParticipantIds } },
   });
   await prisma.participant.deleteMany({ where: { id: { in: createdParticipantIds } } });
+});
+
+describe("geo-lock", () => {
+  it("rejects a socket connection whose IP resolves to a country other than Nepal", async () => {
+    let httpServer: HttpServer | undefined;
+    let io: AppSocketServer | undefined;
+
+    try {
+      httpServer = createServer();
+      io = createSocketServer(httpServer);
+      await new Promise<void>((resolve) => httpServer?.listen(0, resolve));
+      const { port } = httpServer.address() as AddressInfo;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      const error = await connectAsGuestExpectingRejection(baseUrl, { "cf-ipcountry": "US" });
+      expect(error.message).toBe("REGION_BLOCKED");
+    } finally {
+      io?.close();
+      await new Promise<void>((resolve) =>
+        httpServer ? httpServer.close(() => resolve()) : resolve(),
+      );
+    }
+  });
+
+  it("allows a socket connection whose IP resolves to Nepal", async () => {
+    let httpServer: HttpServer | undefined;
+    let io: AppSocketServer | undefined;
+
+    try {
+      httpServer = createServer();
+      io = createSocketServer(httpServer);
+      await new Promise<void>((resolve) => httpServer?.listen(0, resolve));
+      const { port } = httpServer.address() as AddressInfo;
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      const { socket } = await connectAsGuest(baseUrl, { "cf-ipcountry": "NP" });
+      expect(socket.connected).toBe(true);
+      socket.close();
+    } finally {
+      io?.close();
+      await new Promise<void>((resolve) =>
+        httpServer ? httpServer.close(() => resolve()) : resolve(),
+      );
+    }
+  });
 });
 
 describe("graceful shutdown", () => {

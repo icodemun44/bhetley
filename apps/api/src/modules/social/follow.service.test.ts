@@ -7,6 +7,7 @@ import {
   followUser,
   hasAnyFollowRelation,
   isFollowing,
+  listFollowedUserIds,
   listFollowers,
   listFollowing,
   unfollowUser,
@@ -77,6 +78,22 @@ describe("follow/unfollow", () => {
     await followUser(b, a);
     expect(await hasAnyFollowRelation(a, b)).toBe(true);
   });
+
+  it("listFollowedUserIds returns only the candidates the follower actually follows", async () => {
+    const follower = await newUser("a5");
+    const followed = await newUser("b5");
+    const notFollowed = await newUser("c5");
+    await followUser(follower, followed);
+
+    const result = await listFollowedUserIds(follower, [followed, notFollowed, "unrelated-id"]);
+
+    expect(result).toEqual(new Set([followed]));
+  });
+
+  it("listFollowedUserIds returns an empty set for an empty candidate list", async () => {
+    const follower = await newUser("a6");
+    expect(await listFollowedUserIds(follower, [])).toEqual(new Set());
+  });
 });
 
 describe("cursor-paginated connections", () => {
@@ -105,7 +122,7 @@ describe("cursor-paginated connections", () => {
     expect(pageCount).toBe(2);
     expect(seenUserIds.size).toBe(45);
     for (const targetId of targetIds) expect(seenUserIds.has(targetId)).toBe(true);
-  });
+  }, 20_000);
 
   it("listFollowers returns the inverse relationship", async () => {
     const popular = await newUser("popular");

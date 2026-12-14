@@ -23,3 +23,38 @@ export async function endChatSession(sessionId: string, reason: SessionEndReason
     data: { endedAt: new Date(), endReason: reason },
   });
 }
+
+export async function isRegisteredParticipant(participantId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({ where: { participantId }, select: { id: true } });
+  return user !== null;
+}
+
+export type OtherParticipantUserResult =
+  | { status: "ok"; recipientUserId: string; recipientParticipantId: string }
+  | { status: "not-participant" }
+  | { status: "guest" };
+
+export async function resolveOtherParticipantUser(
+  chatSessionId: string,
+  requestingParticipantId: string,
+): Promise<OtherParticipantUserResult> {
+  const session = await prisma.chatSession.findUnique({
+    where: { id: chatSessionId },
+    select: {
+      participantAId: true,
+      participantBId: true,
+      participantA: { select: { id: true, user: { select: { id: true } } } },
+      participantB: { select: { id: true, user: { select: { id: true } } } },
+    },
+  });
+  if (!session) return { status: "not-participant" };
+
+  const isA = session.participantAId === requestingParticipantId;
+  const isB = session.participantBId === requestingParticipantId;
+  if (!isA && !isB) return { status: "not-participant" };
+
+  const other = isA ? session.participantB : session.participantA;
+  if (!other.user) return { status: "guest" };
+
+  return { status: "ok", recipientUserId: other.user.id, recipientParticipantId: other.id };
+}

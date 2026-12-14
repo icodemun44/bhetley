@@ -6,7 +6,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useInfiniteCursorPage } from "@nepchat/hooks";
 import { ParticipantKind } from "@nepchat/types";
-import { Button, buttonVariants, cn, LiveRegion, Spinner } from "@nepchat/design-system";
+import {
+  Avatar,
+  AvatarFallback,
+  Button,
+  buttonVariants,
+  cn,
+  LiveRegion,
+  Spinner,
+} from "@nepchat/design-system";
 import { apiClient } from "@/lib/api-client";
 
 const ConnectionsTab = {
@@ -96,8 +104,15 @@ export function ConnectionsPage() {
             key={connection.userId}
             className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3"
           >
-            <span className="min-w-0 truncate font-medium text-foreground">
-              {connection.nickname ?? "Member"}
+            <span className="flex min-w-0 items-center gap-3">
+              <Avatar className="size-9 rounded-full bg-muted">
+                <AvatarFallback className="text-sm font-semibold">
+                  {(connection.nickname ?? "Member").charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <span className="min-w-0 truncate font-medium text-foreground">
+                {connection.nickname ?? "Member"}
+              </span>
             </span>
             <span className="flex shrink-0 gap-2">
               <Link

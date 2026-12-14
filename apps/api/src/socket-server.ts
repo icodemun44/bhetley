@@ -4,6 +4,7 @@ import { ServerSocketEvent, SessionEndReason } from "@nepchat/types";
 import { env } from "./shared/config/env.js";
 import { logger } from "./shared/logger.js";
 import { resolveSocketActor } from "./shared/socket/auth.js";
+import { resolveRequestCountryCode } from "./shared/geo/resolve-country.js";
 import type { AppSocket, AppSocketServer } from "./shared/socket/types.js";
 import { endChatSession } from "./modules/chat-session/service.js";
 import { registerMatchingHandlers } from "./modules/matching/events.js";
@@ -14,6 +15,13 @@ import { getIceServers } from "./modules/realtime/ice-config.js";
 import { registerRealtimeHandlers } from "./modules/realtime/events.js";
 import { registerUsageHandlers } from "./modules/usage/events.js";
 import { registerChatHandlers } from "./modules/chat/events.js";
+import { registerModerationHandlers } from "./modules/moderation/events.js";
+import {
+  startSamplingSweepLoop,
+  stopSamplingSweepLoop,
+} from "./modules/moderation/sampling-tracker.js";
+
+const NEPAL_COUNTRY_CODE = "NP";
 
 export function createSocketServer(httpServer: HttpServer): AppSocketServer {
   const io: AppSocketServer = new Server(httpServer, {
@@ -27,6 +35,13 @@ export function createSocketServer(httpServer: HttpServer): AppSocketServer {
           next(new Error("UNAUTHENTICATED"));
           return;
         }
+
+        const countryCode = resolveRequestCountryCode(socket.handshake.headers);
+        if (countryCode !== null && countryCode !== NEPAL_COUNTRY_CODE) {
+          next(new Error("REGION_BLOCKED"));
+          return;
+        }
+
         socket.data.actor = actor;
         next();
       })
@@ -44,6 +59,7 @@ export function createSocketServer(httpServer: HttpServer): AppSocketServer {
     registerRealtimeHandlers(io, socket);
     registerUsageHandlers(io, socket);
     registerChatHandlers(io, socket);
+    registerModerationHandlers(io, socket);
 
     socket.on("disconnect", (reason) => {
       logger.info(
@@ -54,12 +70,14 @@ export function createSocketServer(httpServer: HttpServer): AppSocketServer {
   });
 
   startPairingLoop(io);
+  startSamplingSweepLoop();
 
   return io;
 }
 
 export async function shutdownSocketServer(io: AppSocketServer): Promise<void> {
   stopPairingLoop();
+  stopSamplingSweepLoop();
 
   for (const mode of ALL_CHAT_MODES) {
     for (const entry of clearMode(mode)) {

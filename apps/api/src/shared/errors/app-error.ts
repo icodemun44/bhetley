@@ -42,6 +42,10 @@ export class AppError extends Error {
     return new AppError(ApiErrorCode.NotFound, message);
   }
 
+  static conflict(message = "This conflicts with existing data"): AppError {
+    return new AppError(ApiErrorCode.Conflict, message);
+  }
+
   static validation(
     message = "Check the highlighted fields and try again",
     details?: Record<string, string[]>,

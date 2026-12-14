@@ -13,6 +13,7 @@ export interface UseInfiniteCursorPageResult<TItem> {
   items: TItem[];
   isLoading: boolean;
   isError: boolean;
+  error: unknown;
   isFetchingNextPage: boolean;
   hasNextPage: boolean;
   fetchNextPage: () => void;
@@ -37,6 +38,7 @@ export function useInfiniteCursorPage<TItem>({
     items,
     isLoading: query.isLoading,
     isError: query.isError,
+    error: query.error,
     isFetchingNextPage: query.isFetchingNextPage,
     hasNextPage: query.hasNextPage ?? false,
     fetchNextPage: () => void query.fetchNextPage(),

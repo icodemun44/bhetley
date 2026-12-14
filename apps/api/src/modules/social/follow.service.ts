@@ -32,6 +32,19 @@ export async function isFollowing(
   return follow !== null;
 }
 
+export async function listFollowedUserIds(
+  followerUserId: string,
+  candidateUserIds: string[],
+): Promise<Set<string>> {
+  if (candidateUserIds.length === 0) return new Set();
+
+  const rows = await prisma.follow.findMany({
+    where: { followerUserId, followingUserId: { in: candidateUserIds } },
+    select: { followingUserId: true },
+  });
+  return new Set(rows.map((row) => row.followingUserId));
+}
+
 export async function hasAnyFollowRelation(userAId: string, userBId: string): Promise<boolean> {
   const [aFollowsB, bFollowsA] = await Promise.all([
     isFollowing(userAId, userBId),
