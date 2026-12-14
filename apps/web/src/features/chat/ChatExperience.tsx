@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ChatMode,
+  ClientSocketEvent,
   type Interest,
   type NepalCity,
   type ReportReason,
@@ -22,6 +23,7 @@ import {
   useTextChat,
   useUsage,
   useWebRtc,
+  WebRtcConnectionState,
 } from "@nepchat/hooks";
 import { ApiRequestError } from "@nepchat/client";
 import { Coins, Flag, FlipHorizontal2, PhoneOff, SkipForward } from "lucide-react";
@@ -47,6 +49,7 @@ import { ReportDialog } from "./ReportDialog";
 type PendingIntent = "skip" | "leave" | null;
 
 const MATCH_PREFERENCES_STORAGE_KEY = "nepchat:match-preferences";
+const WEBRTC_CONNECT_TIMEOUT_MS = 25_000;
 
 interface StoredMatchPreferences {
   interests: Interest[];
@@ -147,13 +150,20 @@ export function ChatExperience() {
     if (matchmaking.status !== MatchmakingStatus.Ended) return;
     const intent = pendingIntentRef.current;
     pendingIntentRef.current = null;
-    if (intent === "skip") {
+    const connectionFailed = matchmaking.endReason === SessionEndReason.ConnectionFailed;
+    if (intent === "skip" || connectionFailed) {
       matchmaking.join(desiredModeRef.current, desiredPreferencesRef.current);
     } else if (intent === "leave") {
       matchmaking.leaveQueue();
       localMedia.stop();
     }
-  }, [matchmaking.status, matchmaking.join, matchmaking.leaveQueue, localMedia.stop]);
+  }, [
+    matchmaking.status,
+    matchmaking.endReason,
+    matchmaking.join,
+    matchmaking.leaveQueue,
+    localMedia.stop,
+  ]);
 
   const handleStart = useCallback(
     async (mode: ChatMode) => {
@@ -176,6 +186,13 @@ export function ChatExperience() {
     matchmaking.skip();
   }, [matchmaking.skip]);
 
+  const handleConnectionFailed = useCallback(() => {
+    const sessionId = matchmaking.sessionId;
+    if (!socket || !sessionId) return;
+    pendingIntentRef.current = "skip";
+    socket.emit(ClientSocketEvent.WebrtcFailed, { sessionId });
+  }, [socket, matchmaking.sessionId]);
+
   const handleLeave = useCallback(() => {
     pendingIntentRef.current = "leave";
     matchmaking.skip();
@@ -184,6 +201,20 @@ export function ChatExperience() {
   const handleFindAgain = useCallback(() => {
     matchmaking.join(desiredModeRef.current, desiredPreferencesRef.current);
   }, [matchmaking.join]);
+
+  useEffect(() => {
+    if (!isVideoMatch) return;
+    if (webrtc.connectionState === WebRtcConnectionState.Failed) {
+      handleConnectionFailed();
+    }
+  }, [isVideoMatch, webrtc.connectionState, handleConnectionFailed]);
+
+  useEffect(() => {
+    if (!isVideoMatch) return;
+    if (webrtc.connectionState === WebRtcConnectionState.Connected) return;
+    const timer = setTimeout(handleConnectionFailed, WEBRTC_CONNECT_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [isVideoMatch, webrtc.connectionState, handleConnectionFailed]);
 
   const handleReportSubmit = useCallback(
     (reason: ReportReason) => {
@@ -412,6 +443,12 @@ export function ChatExperience() {
               label={t("stranger")}
               cameraOff={webrtc.remoteStream === null}
             />
+            {webrtc.connectionState !== WebRtcConnectionState.Connected && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/50 text-video-chrome-text">
+                <Spinner size={28} />
+                <p className="text-sm font-medium">{t("connectingToStranger")}</p>
+              </div>
+            )}
             {!usage.isSubscribed && usage.remainingSeconds !== null && (
               <div className="absolute top-4 left-1/2 -translate-x-1/2 rounded-full bg-video-chrome-bg px-3 py-1 text-sm font-medium text-video-chrome-text">
                 {t("timeRemainingLabel")}: {formatRemainingTime(usage.remainingSeconds)}

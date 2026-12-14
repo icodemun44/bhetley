@@ -43,21 +43,19 @@ async function fetchMeteredIceServers(): Promise<IceServerConfig[]> {
 }
 
 export async function getIceServers(participantId: string): Promise<IceServersPayload> {
+  const relayOnly = env.FEATURE_FORCE_TURN_RELAY;
+
   if (env.TURN_PROVIDER === TurnProvider.Metered) {
     try {
-      const iceServers = await fetchMeteredIceServers();
-      return { iceServers, relayOnly: env.FEATURE_FORCE_TURN_RELAY };
+      return { iceServers: await fetchMeteredIceServers(), relayOnly };
     } catch (error) {
       logger.error(
         { err: error },
-        "failed to fetch Metered TURN credentials - relay-forced calls will fail closed rather than fall back to a non-relay connection",
+        "failed to fetch Metered TURN credentials - a relay-forced call fails closed, a P2P-first call falls back to STUN-only with no relay path",
       );
-      return { iceServers: [], relayOnly: env.FEATURE_FORCE_TURN_RELAY };
+      return { iceServers: relayOnly ? [] : [{ urls: env.STUN_URLS }], relayOnly };
     }
   }
 
-  return {
-    iceServers: getSelfHostedIceServers(participantId),
-    relayOnly: env.FEATURE_FORCE_TURN_RELAY,
-  };
+  return { iceServers: getSelfHostedIceServers(participantId), relayOnly };
 }

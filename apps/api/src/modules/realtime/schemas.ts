@@ -17,6 +17,11 @@ export const webrtcIceCandidateSchema = z.object({
   sdpMLineIndex: z.number().int().nullable(),
 });
 
+export const webrtcFailedSchema = z.object({
+  sessionId: z.string().min(1),
+});
+
 export type WebrtcOfferInput = z.infer<typeof webrtcOfferSchema>;
 export type WebrtcAnswerInput = z.infer<typeof webrtcAnswerSchema>;
 export type WebrtcIceCandidateInput = z.infer<typeof webrtcIceCandidateSchema>;
+export type WebrtcFailedInput = z.infer<typeof webrtcFailedSchema>;

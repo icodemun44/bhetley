@@ -103,12 +103,12 @@ session time is still accrued from server wall-clock on `usage:heartbeat`
 
 ## Development modes
 
-| Mode            | Command                                                                                                   | What runs                                                                 |
-| --------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| 1 — Basic       | `REDIS_URL` blank in `apps/api/.env`, then `pnpm dev`                                                     | Next.js + API + Postgres, memory realtime driver                          |
-| 2 — Realtime    | `docker compose up -d` (starts Postgres + Redis + coturn), `REDIS_URL=redis://localhost:6380`, `pnpm dev` | + Redis-backed matchmaking / presence / rate limiting / Socket.IO adapter |
-| 3 — WebRTC      | Mode 2 + open `/chat` in two browser tabs                                                                 | + `getUserMedia` → `RTCPeerConnection` → P2P media, STUN only             |
-| 4 — Full WebRTC | Mode 3 with coturn reachable and `FEATURE_FORCE_TURN_RELAY=true` (default)                                | + all media relayed through Coturn                                        |
+| Mode           | Command                                                                                                   | What runs                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| 1 — Basic      | `REDIS_URL` blank in `apps/api/.env`, then `pnpm dev`                                                     | Next.js + API + Postgres, memory realtime driver                          |
+| 2 — Realtime   | `docker compose up -d` (starts Postgres + Redis + coturn), `REDIS_URL=redis://localhost:6380`, `pnpm dev` | + Redis-backed matchmaking / presence / rate limiting / Socket.IO adapter |
+| 3 — WebRTC     | Mode 2 + open `/chat` in two browser tabs                                                                 | + `getUserMedia` → `RTCPeerConnection` → direct P2P media (STUN)          |
+| 4 — TURN relay | Mode 3 with coturn reachable; NAT blocks the direct path, or set `FEATURE_FORCE_TURN_RELAY=true`          | + media falls back through Coturn                                         |
 
 `docker compose up -d` now starts **Postgres + Redis + Coturn** (Redis is no
 longer behind a `stage2` profile). NepChat's Redis is published on host port
@@ -118,10 +118,33 @@ longer behind a `stage2` profile). NepChat's Redis is published on host port
 
 The browser never receives a permanent TURN secret. `modules/realtime/ice-config.ts`
 mints short-lived HMAC credentials (`TURN_CREDENTIAL_TTL_SECONDS`) per participant
-from `TURN_STATIC_AUTH_SECRET` and delivers them over the `webrtc:ice-servers`
-socket event. STUN URLs come from `STUN_URLS`. `FEATURE_FORCE_TURN_RELAY` forces
-`iceTransportPolicy: "relay"` so a TURN outage surfaces as a TURN failure rather
-than a silent matching bug.
+from `TURN_STATIC_AUTH_SECRET` (self-hosted) or fetches them from Metered, and
+delivers them over the `webrtc:ice-servers` socket event. STUN URLs come from
+`STUN_URLS`.
+
+**P2P first (default).** `FEATURE_FORCE_TURN_RELAY=false` → the client sets
+`iceTransportPolicy: "all"`: ICE gathers host + STUN-discovered (srflx) + relay
+candidates and picks the best working pair, so a call only rides the TURN relay
+when the direct path is blocked. This conserves the Metered free-tier quota
+(forced relay burns ~0.5 GB/month in well under an hour of calling).
+
+`FEATURE_FORCE_TURN_RELAY=true` reverts to `iceTransportPolicy: "relay"` — every
+call goes through the relay, hiding both peers' public IPs at the cost of
+bandwidth. Flip it once relay capacity is paid for.
+
+## WebRTC connection lifecycle
+
+`useWebRtc` exposes `connectionState` (`new → connecting → connected`, or
+`failed` / `closed`). `ChatExperience`:
+
+- shows a "connecting…" overlay until `connected`
+- on `failed`, or if `connected` is not reached within 25s, emits
+  `webrtc:failed` → the server ends the `ChatSession` with
+  `SessionEndReason.ConnectionFailed` and notifies **both** peers, who then
+  auto-requeue
+
+`webrtc:failed` is the one signaling event with server-side behaviour; a fuller
+`webrtc:ready / connected / ended` telemetry set is a possible follow-up.
 
 ---
 

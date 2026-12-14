@@ -44,10 +44,10 @@ export function checkTurnConnectivity(): Promise<boolean> {
 export async function assertTurnReachableOrWarn(): Promise<void> {
   const reachable = await checkTurnConnectivity();
   if (!reachable) {
-    logger.error(
-      { turnHost: env.TURN_HOST, turnPort: env.TURN_PORT },
-      "TURN server unreachable - video calls will fail because iceTransportPolicy is forced to relay. Run `docker compose up -d` to start coturn.",
-    );
+    const message = env.FEATURE_FORCE_TURN_RELAY
+      ? "TURN server unreachable - relay is forced, so every video call will fail. Run `docker compose up -d` to start coturn."
+      : "TURN server unreachable - P2P calls still work, but calls behind a hard NAT have no relay fallback. Run `docker compose up -d` to start coturn.";
+    logger.error({ turnHost: env.TURN_HOST, turnPort: env.TURN_PORT }, message);
     return;
   }
   logger.info({ turnHost: env.TURN_HOST, turnPort: env.TURN_PORT }, "TURN server reachable");

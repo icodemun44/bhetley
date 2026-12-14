@@ -1,8 +1,19 @@
-import { ClientSocketEvent, ServerSocketEvent, SocketErrorCode } from "@nepchat/types";
+import {
+  ClientSocketEvent,
+  ServerSocketEvent,
+  SessionEndReason,
+  SocketErrorCode,
+} from "@nepchat/types";
 import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
+import { endActiveSessionForSocket } from "../matching/events.js";
 import { getActivePair } from "../matching/registry.js";
 import { signalingLimiter } from "./rate-limits.js";
-import { webrtcAnswerSchema, webrtcIceCandidateSchema, webrtcOfferSchema } from "./schemas.js";
+import {
+  webrtcAnswerSchema,
+  webrtcFailedSchema,
+  webrtcIceCandidateSchema,
+  webrtcOfferSchema,
+} from "./schemas.js";
 
 async function partnerSocketIdFor(socket: AppSocket, sessionId: string): Promise<string | null> {
   const pair = await getActivePair(socket.id);
@@ -56,6 +67,19 @@ export function registerRealtimeHandlers(io: AppSocketServer, socket: AppSocket)
       const partnerSocketId = await partnerSocketIdFor(socket, parsed.data.sessionId);
       if (!partnerSocketId) return;
       io.to(partnerSocketId).emit(ServerSocketEvent.WebrtcIceCandidate, parsed.data);
+    })();
+  });
+
+  socket.on(ClientSocketEvent.WebrtcFailed, (payload) => {
+    void (async () => {
+      if (!(await signalingLimiter.consume(socket.data.actor.participantId)).allowed) return;
+      const parsed = webrtcFailedSchema.safeParse(payload);
+      if (!parsed.success) return;
+
+      const pair = await getActivePair(socket.id);
+      if (!pair || pair.sessionId !== parsed.data.sessionId) return;
+
+      await endActiveSessionForSocket(io, socket, SessionEndReason.ConnectionFailed);
     })();
   });
 }

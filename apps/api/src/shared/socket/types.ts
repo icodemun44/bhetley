@@ -17,6 +17,7 @@ import {
   type TimeExpiredPayload,
   type UsageUpdatePayload,
   type WebrtcAnswerPayload,
+  type WebrtcFailedPayload,
   type WebrtcIceCandidatePayload,
   type WebrtcOfferPayload,
 } from "@nepchat/types";
@@ -30,6 +31,7 @@ export interface ClientToServerEvents {
   [ClientSocketEvent.WebrtcOffer]: (payload: WebrtcOfferPayload) => void;
   [ClientSocketEvent.WebrtcAnswer]: (payload: WebrtcAnswerPayload) => void;
   [ClientSocketEvent.WebrtcIceCandidate]: (payload: WebrtcIceCandidatePayload) => void;
+  [ClientSocketEvent.WebrtcFailed]: (payload: WebrtcFailedPayload) => void;
   [ClientSocketEvent.Heartbeat]: (payload: HeartbeatPayload) => void;
   [ClientSocketEvent.PresenceHeartbeat]: () => void;
   [ClientSocketEvent.SendMessage]: (payload: SendMessagePayload) => void;

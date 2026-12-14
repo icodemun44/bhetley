@@ -86,7 +86,7 @@ const envSchema = z.object({
 
   FEATURE_TEXT_CHAT: z.stringbool().default(false),
   FEATURE_ADS: z.stringbool().default(false),
-  FEATURE_FORCE_TURN_RELAY: z.stringbool().default(true),
+  FEATURE_FORCE_TURN_RELAY: z.stringbool().default(false),
 
   RECENTLY_MATCHED_EXCLUSION_COUNT: z.coerce.number().int().positive().default(10),
   RECENTLY_MATCHED_EXCLUSION_WINDOW_MS: z.coerce

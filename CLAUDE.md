@@ -175,8 +175,10 @@ These map to the Critical/High risks in the architecture doc.
   breaks that, fix the change or update the README in the same commit.
 - Compose credentials come from root `.env`, never hardcoded in `docker-compose.yml`.
 - `docker compose down -v` then `db:migrate` + `db:seed` is the documented reset. Keep it working.
-- Video requires coturn running locally, because relay is forced (`IMPLEMENTATION_PLAN.md` §13.1).
-  A TURN failure must report itself as a TURN failure, not as a silent matching bug.
+- Video is P2P first with coturn (local) / Metered (deployed) as the TURN fallback when a direct
+  connection cannot be established. `FEATURE_FORCE_TURN_RELAY=true` reverts to forcing every call
+  through the relay (IP privacy, higher bandwidth cost). Either way, a TURN failure must report
+  itself as a TURN failure, not as a silent matching bug.
 
 ## 13. Definition of done
 

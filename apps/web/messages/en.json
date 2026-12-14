@@ -83,6 +83,7 @@
     "stranger": "Stranger",
     "flipSelfView": "Flip my view",
     "connectedAnnouncement": "Connected. You're now chatting with a stranger.",
+    "connectingToStranger": "Connecting…",
     "timeRemainingLabel": "Free time left today",
     "endedTitle": "Chat ended",
     "findAnother": "Find another match",

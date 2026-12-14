@@ -17,6 +17,10 @@ services:
         value: live
       - key: TURN_PROVIDER
         value: metered
+      # P2P first, Metered TURN only as a fallback - conserves the free-tier
+      # relay quota. Set to "true" once relay capacity is paid for.
+      - key: FEATURE_FORCE_TURN_RELAY
+        value: "false"
       - key: RECENTLY_MATCHED_EXCLUSION_WINDOW_MS
         value: "60000"
       - key: DATABASE_URL
