@@ -432,6 +432,288 @@
     "noFriendsYet": "Connect with people you've matched to see them here.",
     "cityLeaderboardTitle": "City leaderboard",
     "activeQuestersLabel": "{count} active questers",
-    "averageLevelLabel": "Average level {level}"
+    "averageLevelLabel": "Average level {level}",
+    "template": {
+      "addaStarter": { "title": "Adda Starter", "description": "Have 2 conversations today." },
+      "addaRegular": { "title": "Adda Regular", "description": "Have 3 conversations today." },
+      "addaEnthusiast": {
+        "title": "Adda Enthusiast",
+        "description": "Have 5 conversations today."
+      },
+      "addaAllDay": { "title": "Adda All Day", "description": "Have 8 conversations today." },
+      "addaMarathon": { "title": "Adda Marathon", "description": "Have 12 conversations today." },
+      "addaLegend": { "title": "Adda Legend", "description": "Have 20 conversations today." },
+      "chautariChampion": {
+        "title": "Chautari Champion",
+        "description": "Have 30 conversations today."
+      },
+      "quickHello": {
+        "title": "Quick Hello",
+        "description": "Stay in a chat for at least 3 minutes."
+      },
+      "warmingUp": {
+        "title": "Warming Up",
+        "description": "Stay in a chat for at least 5 minutes."
+      },
+      "gettingComfortable": {
+        "title": "Getting Comfortable",
+        "description": "Stay in a chat for at least 10 minutes."
+      },
+      "realConversation": {
+        "title": "Real Conversation",
+        "description": "Stay in a chat for at least 15 minutes."
+      },
+      "lostTrackOfTime": {
+        "title": "Lost Track of Time",
+        "description": "Stay in a chat for at least 30 minutes."
+      },
+      "oneHourAdda": {
+        "title": "One-Hour Adda",
+        "description": "Stay in a chat for at least 1 hour."
+      },
+      "cantStopTalking": {
+        "title": "Can't Stop Talking",
+        "description": "Stay in a chat for at least 2 hours."
+      },
+      "nayaManche": { "title": "Naya Manche", "description": "Talk to 2 different people today." },
+      "threeNewFaces": {
+        "title": "Three New Faces",
+        "description": "Talk to 3 different people today."
+      },
+      "fiveNewFaces": {
+        "title": "Five New Faces",
+        "description": "Talk to 5 different people today."
+      },
+      "socialButterfly": {
+        "title": "Social Butterfly",
+        "description": "Talk to 8 different people today."
+      },
+      "aroundTheCountry": {
+        "title": "Around the Country",
+        "description": "Talk to 12 different people today."
+      },
+      "youKnowEveryone": {
+        "title": "You Know Everyone",
+        "description": "Talk to 20 different people today."
+      },
+      "bhetlyLegend": {
+        "title": "Bhetly Legend",
+        "description": "Talk to 30 different people today."
+      }
+    },
+    "badge": {
+      "nayaSathi": { "title": "Naya Sathi", "description": "Reached level 5.", "icon": "sparkle" },
+      "regular": { "title": "Regular", "description": "Reached level 10.", "icon": "badge-check" },
+      "bhetlyPro": { "title": "Bhetly Pro", "description": "Reached level 20.", "icon": "star" },
+      "veteran": { "title": "Veteran", "description": "Reached level 35.", "icon": "shield" },
+      "livingLegend": {
+        "title": "Living Legend",
+        "description": "Reached level 50.",
+        "icon": "crown"
+      },
+      "onARoll": { "title": "On a Roll", "description": "3-day streak.", "icon": "flame" },
+      "oneWeekStrong": {
+        "title": "One Week Strong",
+        "description": "7-day streak.",
+        "icon": "flame"
+      },
+      "twoWeekHabit": {
+        "title": "Two-Week Habit",
+        "description": "14-day streak.",
+        "icon": "flame"
+      },
+      "fullMonth": { "title": "Full Month", "description": "30-day streak.", "icon": "flame" },
+      "hundredDaysOfAdda": {
+        "title": "100 Days of Adda",
+        "description": "100-day streak.",
+        "icon": "flame"
+      },
+      "foundingMember": {
+        "title": "Founding Member",
+        "description": "One of Bhetly's first users.",
+        "icon": "rocket"
+      },
+      "dashainTika": {
+        "title": "Dashain Tika",
+        "description": "Awarded during the Dashain chapter — Nepal's biggest festival.",
+        "icon": "sparkles"
+      },
+      "deusiStar": {
+        "title": "Deusi Star",
+        "description": "Awarded during the Tihar chapter, the season of lights.",
+        "icon": "sparkles"
+      },
+      "sankrantiWarmth": {
+        "title": "Sankranti Warmth",
+        "description": "Awarded during the Maghe Sankranti chapter.",
+        "icon": "sun"
+      },
+      "holiRangeen": {
+        "title": "Holi Rangeen",
+        "description": "Awarded during the Holi chapter, the festival of colors.",
+        "icon": "palette"
+      }
+    },
+    "prompt": {
+      "local": {
+        "kathmandu1": "Thamel or Basantapur — where do you actually hang out?",
+        "kathmandu2": "Be honest: how bad was your commute through Kathmandu traffic today?",
+        "pokhara1": "Sarangkot sunrise or Phewa Lake sunset — which one actually lives up to the hype?",
+        "pokhara2": "Have you ever gone paragliding, or does the idea alone terrify you?",
+        "lalitpur1": "Patan Durbar Square or Kathmandu Durbar Square — which one wins for you?",
+        "lalitpur2": "What's one thing about Patan that people from Kathmandu don't get?",
+        "bhaktapur1": "Have you had real juju dhau (king curd) in Bhaktapur, or just the export version?",
+        "bhaktapur2": "Is Bhaktapur too touristy now, or is that just part of its charm?",
+        "biratnagar1": "What do people outside Biratnagar get wrong about the city?",
+        "biratnagar2": "How do you deal with Biratnagar's heat in the summer?",
+        "birgunj1": "What's it like living so close to the India border?",
+        "birgunj2": "What's one Birgunj food or snack everyone should try at least once?",
+        "dharan1": "Is Dharan's momo really as good as people say?",
+        "dharan2": "Dharan feels different from other Terai towns — what makes it that way?",
+        "butwal1": "Butwal always feels like a crossroads town — where's everyone actually headed?",
+        "butwal2": "What's a good Butwal spot that isn't in any guidebook?",
+        "nepalgunj1": "How different does Nepalgunj feel from the hill towns you've visited?",
+        "nepalgunj2": "What's something about Nepalgunj life outsiders never ask about?",
+        "hetauda1": "Is Hetauda really as clean and green as people claim?",
+        "hetauda2": "Chitwan's basically next door to Hetauda — how often do you end up there?",
+        "dhangadhi1": "What do you wish more people knew about the far west?",
+        "dhangadhi2": "How far is the nearest big city from where you are in Dhangadhi?",
+        "itahari1": "Itahari feels like it's grown up fast — what was it like a few years ago?",
+        "itahari2": "Dharan or Biratnagar — which one do you end up in more from Itahari?",
+        "janakpur1": "Have you been to Janaki Mandir, or is it just the backdrop of your daily life at this point?",
+        "janakpur2": "What's one Maithili word you think everyone in Nepal should know?",
+        "bharatpur1": "Ever done a jungle safari, or does living near Chitwan make that feel like a tourist thing?",
+        "bharatpur2": "Rhino or tiger — which one have you actually seen in the wild?",
+        "ghorahi1": "What's daily life like in the Dang valley that people from the hills wouldn't expect?",
+        "ghorahi2": "What's a Dang tradition you don't see written about much?",
+        "tulsipur1": "Tulsipur or Ghorahi — which one actually has the better market?",
+        "tulsipur2": "What's changed in Tulsipur in the last few years?",
+        "bhairahawa1": "Have you ever gone to Lumbini just because it's close, or does that only happen with visitors?",
+        "bhairahawa2": "What's it like living somewhere so tied to the Buddha's birthplace?",
+        "surkhet1": "What's the one thing about mid-western Nepal you wish showed up more in the news?",
+        "surkhet2": "How long is the trip from Surkhet to Kathmandu, realistically?",
+        "ilam1": "Do you actually drink tea from Ilam, or does the good stuff all get exported?",
+        "ilam2": "What does an Ilam morning look like, tea gardens and all?",
+        "damak1": "What's Damak like compared to the bigger eastern towns?",
+        "damak2": "Tea, farms, or something else — what actually drives life around Damak?",
+        "general1": "What's something about your hometown that surprises people from other parts of Nepal?",
+        "general2": "Hill town or Terai town — which one actually suits you better?",
+        "general3": "What's the best street food in your city that outsiders never try?",
+        "general4": "If someone visited your city for one day, where would you actually take them?",
+        "general5": "What's one local word or phrase from your area that doesn't translate well?",
+        "general6": "Does your neighborhood even feel like a 'city,' or more like a big village?",
+        "general7": "What's changed the most about your city in the last five years?"
+      },
+      "culture": {
+        "kathmandu1": "Have you been to a Newar feast (bhoj)? What was on the plate?",
+        "kathmandu2": "Living Goddess Kumari — have you ever actually seen her in person?",
+        "lalitpur1": "Patan's known for its metalworkers — do you know anyone who does that kind of craft?",
+        "bhaktapur1": "Bisket Jatra in Bhaktapur looks intense on video — have you ever been in the crowd for it?",
+        "bhaktapur2": "Have you tried making juju dhau at home, or is store-bought the only way?",
+        "janakpur1": "Mithila art is famous for a reason — have you ever tried painting in that style?",
+        "janakpur2": "Vivah Panchami draws huge crowds to Janakpur — have you ever gone?",
+        "pokhara1": "Ever been to a Gurung or Magar cultural program near Pokhara?",
+        "pokhara2": "Tamu Losar, the Gurung New Year — is that something you celebrate or just hear about?",
+        "dharan1": "Have you tried Kirat-style food like sekuwa the way it's actually done in the east?",
+        "dharan2": "Udhauli or Ubhauli — have you been to either of these Kirat festivals?",
+        "birgunj1": "How does Chhath Puja feel different in Birgunj compared to how it's shown on TV?",
+        "birgunj2": "Holi in Birgunj versus Holi in the hills — is it really that different?",
+        "nepalgunj1": "Growing up near the border, did you end up speaking more Hindi than you expected?",
+        "dhangadhi1": "Have you ever taken part in a Tharu Maghi celebration?",
+        "bharatpur1": "What's a Tharu tradition from around Chitwan you think more people should know about?",
+        "ghorahi1": "Is Deuda dance something you grew up seeing, or is it mostly for special occasions now?",
+        "ilam1": "Does tea-picking season change the whole rhythm of life around Ilam?",
+        "surkhet1": "What's a mid-western tradition that never seems to make it into Kathmandu-centric media?",
+        "itahari1": "Is Itahari more influenced by Dharan's culture or Biratnagar's?",
+        "butwal1": "Butwal sits right between the hills and Lumbini — does that mix show up in daily life?",
+        "bhairahawa1": "Buddha Jayanti near Lumbini must be huge locally — do you ever go?",
+        "hetauda1": "Does Hetauda feel more hill-culture or Terai-culture to you?",
+        "damak1": "What's a Damak-area tradition that doesn't get much attention?",
+        "biratnagar1": "Chhath Puja on the riverbank in Biratnagar — is that something your family does?",
+        "tulsipur1": "What's a Tharu or Dangaura tradition from around Tulsipur you grew up with?",
+        "general1": "What's your family's Dashain tradition that you actually look forward to every year?",
+        "general2": "Tihar lights or Dashain tika — which festival do you love more?",
+        "general3": "Do you still get bhai tika from your siblings, or has that tradition faded a bit?",
+        "general4": "What's one Nepali festival you think outsiders completely misunderstand?",
+        "general5": "Momo, dal bhat, or sekuwa — what's the one Nepali food you'd defend to the death?",
+        "general6": "Is 'dal bhat power, 24 hour' real for you, or is that just a meme at this point?",
+        "general7": "What's a Nepali proverb your grandparents used to say that still sticks with you?",
+        "general8": "Modern Nepali music or old Nepali classics — what's actually in your playlist?",
+        "general9": "Have you seen a Nepali movie recently that's genuinely worth recommending?",
+        "general10": "What language do you actually think in — Nepali, English, or a mix?",
+        "general11": "What's a wedding tradition from your family that surprises people outside Nepal?",
+        "general12": "Newari khaja set — have you tried it, and what did you think?",
+        "general13": "Do you follow any Nepali astrologer, or is that more of a family-elder thing?",
+        "general14": "What's a Nepali superstition you don't believe in but still follow anyway?",
+        "general15": "Teej — do the women in your family still fast, or has that changed?",
+        "general16": "What's the loudest, most chaotic wedding season memory you have?",
+        "general17": "If you had to explain 'Nepali time' to someone who's never experienced it, how would you do it?",
+        "general18": "What's a tradition from your family that you don't think you'll pass on to your kids?"
+      },
+      "icebreaker": {
+        "kathmandu1": "If you could escape Kathmandu traffic for one perfect day, where would you go?",
+        "pokhara1": "Lake day or mountain hike — how would you actually spend a free day in Pokhara?",
+        "biratnagar1": "What's the first thing you'd show a visitor to Biratnagar?",
+        "bhaktapur1": "If you lived inside Bhaktapur's old town, would you love the quiet or miss the city noise?",
+        "music1": "What song have you had on repeat this week?",
+        "movies1": "What's a movie you can rewatch endlessly and never get bored of?",
+        "gaming1": "PC, mobile, or console — what's your go-to way to game?",
+        "sports1": "Cricket or football — which one actually gets you excited?",
+        "travel1": "What's one place in Nepal you haven't been but really want to visit?",
+        "food1": "What's the last meal that genuinely surprised you?",
+        "books1": "What's the last book you actually finished, not just started?",
+        "technology1": "What app do you use way more than you'd like to admit?",
+        "art1": "Do you draw, paint, or make anything, even just for yourself?",
+        "fashion1": "Would you rather be overdressed or underdressed for an event?",
+        "trekking1": "What's the toughest trek or hike you've ever done?",
+        "fitness1": "Gym, running, or something else — how do you actually stay active?",
+        "general1": "What's something you're weirdly good at that has zero practical use?",
+        "general2": "If you had a completely free Saturday, what would you actually do with it?",
+        "general3": "What's the last thing that made you laugh out loud, alone?",
+        "general4": "Tea or coffee — and don't say both, pick one.",
+        "general5": "What's a rumor about you that people still believe?",
+        "general6": "If you had to move to a new city tomorrow, where would you go?",
+        "general7": "What's the most Nepali thing about your daily routine?",
+        "general8": "What's one skill you wish you'd picked up years ago?",
+        "general9": "Would you rather have more time or more money right now?",
+        "general10": "What's a habit you're low-key proud of?",
+        "general11": "What's the last new thing you tried that you didn't expect to like?",
+        "general12": "If you could instantly master one language, which would it be?",
+        "general13": "What's something small that instantly puts you in a good mood?",
+        "general14": "Morning person or night owl — no in-between allowed.",
+        "general15": "What's a childhood show or game you still think about?",
+        "general16": "If you had to describe your week in one word, what would it be?",
+        "general17": "What's something you believed as a kid that turned out to be completely wrong?",
+        "general18": "What's your go-to order when you don't know what to eat?",
+        "general19": "If you could talk to yourself five years ago, what would you say?",
+        "general20": "What's a place in Nepal everyone hypes up that you weren't that impressed by?",
+        "general21": "What's the best piece of advice you've ever actually followed?",
+        "general22": "If today had an extra hour, how would you spend it?",
+        "general23": "What's something you're currently saving up for?",
+        "general24": "What's a small win from this week that nobody else noticed?"
+      },
+      "debate": {
+        "kathmandu1": "Hot take: is Kathmandu actually a fun city to live in, or just a convenient one?",
+        "pokhara1": "Debate: is Pokhara overrated, or does it actually deserve the hype?",
+        "general1": "Dal bhat every day or variety every day — which is the better life?",
+        "general2": "Momo: steamed or fried — and don't dodge the question.",
+        "general3": "Is pineapple on pizza actually a crime, or is that just internet noise?",
+        "general4": "Mountains or beaches — which vacation would you actually pick?",
+        "general5": "Is it okay to watch a movie's ending first, or is that unforgivable?",
+        "general6": "Texting or calling — which one do you actually prefer?",
+        "general7": "Should movies always be watched in their original language, subtitles and all?",
+        "general8": "Is it worse to be always late or always way too early?",
+        "general9": "Cats or dogs — pick a side.",
+        "general10": "Is reading the book before the movie actually necessary, or overrated advice?",
+        "general11": "Should weekends be three days instead of two? Defend your answer.",
+        "general12": "Is it fine to rewatch a show instead of starting something new?",
+        "general13": "Sweet or spicy — which one wins on a bad day?",
+        "general14": "Is working from home actually better, or just a different kind of tiring?",
+        "general15": "Should Nepal have more public holidays, or are there already enough?",
+        "general16": "Is it okay to leave a group chat you're not interested in anymore?",
+        "general17": "Window seat or aisle seat on a long bus ride — no wrong answer, but pick one.",
+        "general18": "Is it better to travel with a plan or wing it completely?"
+      }
+    }
   }
 }
