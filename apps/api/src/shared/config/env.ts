@@ -81,6 +81,15 @@ const envSchema = z.object({
   HEARTBEAT_INTERVAL_SECONDS: z.coerce.number().int().positive().default(20),
   PLATFORM_CONFIG_CACHE_TTL_MS: z.coerce.number().int().positive().default(30_000),
   QUEST_CONTENT_CACHE_TTL_MS: z.coerce.number().int().positive().default(30_000),
+
+  STORAGE_DRIVER: z.enum(["local", "r2"]).optional(),
+  LOCAL_STORAGE_DIR: z.string().default("uploads"),
+  LOCAL_STORAGE_PUBLIC_URL_BASE: z.string().url().optional(),
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET_NAME: z.string().optional(),
+  R2_PUBLIC_URL_BASE: z.string().url().optional(),
   AD_REWARD_SIGNING_SECRET: z
     .string()
     .min(32, "AD_REWARD_SIGNING_SECRET must be at least 32 characters"),
@@ -246,6 +255,19 @@ function loadEnv(): Env {
     throw new Error("METERED_APP_NAME and METERED_API_KEY are required when TURN_PROVIDER=metered");
   }
 
+  if (
+    parsed.data.STORAGE_DRIVER === "r2" &&
+    (!parsed.data.R2_ACCOUNT_ID ||
+      !parsed.data.R2_ACCESS_KEY_ID ||
+      !parsed.data.R2_SECRET_ACCESS_KEY ||
+      !parsed.data.R2_BUCKET_NAME ||
+      !parsed.data.R2_PUBLIC_URL_BASE)
+  ) {
+    throw new Error(
+      "R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, and R2_PUBLIC_URL_BASE are all required when STORAGE_DRIVER=r2",
+    );
+  }
+
   return parsed.data;
 }
 
@@ -260,3 +282,6 @@ export const isRedisRealtime = realtimeDriver === "redis";
 
 export const isCrossSiteDeployment =
   new URL(env.WEB_APP_URL).hostname !== new URL(env.API_BASE_URL).hostname;
+
+export const storageDriver: "local" | "r2" = env.STORAGE_DRIVER ?? "local";
+export const isR2Storage = storageDriver === "r2";

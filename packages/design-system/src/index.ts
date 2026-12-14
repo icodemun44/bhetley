@@ -1,3 +1,4 @@
+export { AchievementBadge, type AchievementBadgeProps } from "./AchievementBadge.js";
 export { Avatar, AvatarImage, AvatarFallback } from "./Avatar.js";
 export { Badge, badgeVariants, BadgeVariant, type BadgeProps } from "./Badge.js";
 export { Button, buttonVariants, ButtonSize, ButtonVariant, type ButtonProps } from "./Button.js";

@@ -1,5 +1,6 @@
-import type { NepalCity } from "@bhetly/types";
+import type { NepalCity, ApiResponse } from "@bhetly/types";
 import type { ApiClientCore } from "./create-api-client.js";
+import { ApiRequestError } from "./api-error.js";
 
 export interface TodayQuest {
   id: string;
@@ -16,6 +17,11 @@ export interface TodayBadge {
   badgeDefinitionId: string;
   titleKey: string;
   iconKey: string;
+  shape: BadgeShape | null;
+  backgroundColor: string | null;
+  borderColor: string | null;
+  iconName: string | null;
+  imageUrl: string | null;
   awardedAt: string;
   equippedAt: string | null;
 }
@@ -95,6 +101,8 @@ export interface ConversationPromptInput {
   isActive?: boolean;
 }
 
+export type BadgeShape = "CIRCLE" | "HEXAGON" | "SHIELD" | "STAR" | "ROUNDED_SQUARE";
+
 export interface BadgeDefinition {
   id: string;
   kind: string;
@@ -104,6 +112,12 @@ export interface BadgeDefinition {
   requirement: { type: "LEVEL" | "STREAK_DAYS"; value: number } | null;
   seasonId: string | null;
   isActive: boolean;
+  shape: BadgeShape | null;
+  backgroundColor: string | null;
+  borderColor: string | null;
+  iconName: string | null;
+  imageUrl: string | null;
+  designConfig: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -116,6 +130,12 @@ export interface BadgeDefinitionInput {
   requirement?: { type: "LEVEL" | "STREAK_DAYS"; value: number } | null;
   seasonId?: string | null;
   isActive?: boolean;
+  shape?: BadgeShape | null;
+  backgroundColor?: string | null;
+  borderColor?: string | null;
+  iconName?: string | null;
+  imageUrl?: string | null;
+  designConfig?: Record<string, unknown> | null;
 }
 
 export interface QuestSeason {
@@ -185,6 +205,18 @@ export function createQuestsAdminApi(client: ApiClientCore) {
     },
     updateBadge(id: string, input: Partial<BadgeDefinitionInput>) {
       return client.patch<BadgeDefinition>(`/admin/quests/badges/${id}`, input);
+    },
+    async uploadBadgeImage(file: File): Promise<{ url: string }> {
+      const formData = new FormData();
+      formData.append("image", file);
+      const response = await client.raw.post<ApiResponse<{ url: string }>>(
+        "/admin/quests/badges/upload-image",
+        formData,
+      );
+      if (response.data.error !== null) {
+        throw new ApiRequestError(response.data.error, response.status);
+      }
+      return response.data.data;
     },
     listSeasons() {
       return client.get<QuestSeason[]>("/admin/quests/seasons");

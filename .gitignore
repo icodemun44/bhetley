@@ -34,3 +34,5 @@ npm-debug.log*
 pnpm-debug.log*
 
 .dist/
+
+apps/api/uploads/

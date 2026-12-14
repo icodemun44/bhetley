@@ -240,3 +240,56 @@ export const BadgeKind = {
   Custom: "CUSTOM",
 } as const;
 export type BadgeKind = (typeof BadgeKind)[keyof typeof BadgeKind];
+
+export const BadgeShape = {
+  Circle: "CIRCLE",
+  Hexagon: "HEXAGON",
+  Shield: "SHIELD",
+  Star: "STAR",
+  RoundedSquare: "ROUNDED_SQUARE",
+} as const;
+export type BadgeShape = (typeof BadgeShape)[keyof typeof BadgeShape];
+
+export const BADGE_ICON_NAMES = [
+  "trophy",
+  "flame",
+  "star",
+  "crown",
+  "shield",
+  "shield-check",
+  "sparkle",
+  "sparkles",
+  "award",
+  "zap",
+  "target",
+  "rocket",
+  "gem",
+  "heart",
+  "thumbs-up",
+  "badge-check",
+  "sun",
+  "moon",
+  "mountain",
+  "compass",
+  "map-pin",
+  "gift",
+  "check-circle-2",
+  "users",
+  "user-check",
+  "message-circle",
+  "video",
+  "phone",
+  "globe",
+  "calendar",
+  "clock",
+  "book-open",
+  "palette",
+  "music",
+  "camera",
+  "coffee",
+  "umbrella",
+  "snowflake",
+  "leaf",
+  "feather",
+] as const;
+export type BadgeIconName = (typeof BADGE_ICON_NAMES)[number];

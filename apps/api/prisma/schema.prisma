@@ -667,6 +667,16 @@ enum BadgeKind {
   @@map("badge_kind")
 }
 
+enum BadgeShape {
+  CIRCLE
+  HEXAGON
+  SHIELD
+  STAR
+  ROUNDED_SQUARE
+
+  @@map("badge_shape")
+}
+
 model QuestTemplate {
   id                String        @id @default(cuid())
   category          QuestCategory
@@ -751,8 +761,16 @@ model BadgeDefinition {
   seasonId       String?
   season         QuestSeason? @relation(fields: [seasonId], references: [id])
   isActive       Boolean      @default(true)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+
+  shape           BadgeShape?
+  backgroundColor String?
+  borderColor     String?
+  iconName        String?
+  imageUrl        String?
+  designConfig    Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   awards BadgeAward[]
 

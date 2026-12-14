@@ -1,4 +1,5 @@
 import { Router } from "express";
+import multer from "multer";
 import { AuditAction, AuditTargetType } from "@bhetly/types";
 import { AppError } from "../../shared/errors/app-error.js";
 import { sendData } from "../../shared/http/respond.js";
@@ -7,6 +8,7 @@ import {
   requireAuth,
   type RequestActor,
 } from "../../shared/middleware/require-auth.js";
+import { storageDriver } from "../../shared/storage/storage-driver.js";
 import { adminMutationLimiter } from "../admin/rate-limits.js";
 import { writeAuditLog } from "../admin/audit-log.service.js";
 import {
@@ -39,6 +41,18 @@ import {
 } from "./schemas.js";
 
 export const questsAdminRouter: Router = Router();
+
+const MAX_BADGE_IMAGE_BYTES = 2 * 1024 * 1024;
+const ALLOWED_BADGE_IMAGE_MIME_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+};
+
+const badgeImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_BADGE_IMAGE_BYTES },
+});
 
 type AuthenticatedActor = RequestActor & { userId: string };
 
@@ -245,6 +259,32 @@ questsAdminRouter.patch(
       });
 
       sendData(res, badge);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+questsAdminRouter.post(
+  "/admin/quests/badges/upload-image",
+  requireAuth,
+  requireAdmin,
+  badgeImageUpload.single("image"),
+  async (req, res, next) => {
+    try {
+      const actor = actorOf(req);
+      if (!adminMutationLimiter.consume(actor.userId).allowed) throw AppError.rateLimited();
+
+      const file = req.file;
+      if (!file) throw AppError.validation("No image file provided");
+
+      const extension = ALLOWED_BADGE_IMAGE_MIME_TYPES[file.mimetype];
+      if (!extension) {
+        throw AppError.validation("Image must be PNG, JPEG, or WebP");
+      }
+
+      const url = await storageDriver.upload(file.buffer, file.mimetype, extension);
+      sendData(res, { url }, 201);
     } catch (error) {
       next(error);
     }

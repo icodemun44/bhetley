@@ -80,13 +80,23 @@ function toRequirementJson(
   return requirement === null ? Prisma.JsonNull : requirement;
 }
 
+function toDesignConfigJson(
+  designConfig: CreateBadgeDefinitionInput["designConfig"],
+): Prisma.InputJsonValue | typeof Prisma.JsonNull {
+  return designConfig === null ? Prisma.JsonNull : (designConfig as Prisma.InputJsonValue);
+}
+
 export function listAllBadgeDefinitions(): Promise<BadgeDefinition[]> {
   return prisma.badgeDefinition.findMany({ orderBy: { createdAt: "desc" } });
 }
 
 export function createBadgeDefinition(input: CreateBadgeDefinitionInput): Promise<BadgeDefinition> {
   return prisma.badgeDefinition.create({
-    data: { ...input, requirement: toRequirementJson(input.requirement) },
+    data: {
+      ...input,
+      requirement: toRequirementJson(input.requirement),
+      designConfig: toDesignConfigJson(input.designConfig),
+    },
   });
 }
 
@@ -94,12 +104,13 @@ export function updateBadgeDefinition(
   id: string,
   input: UpdateBadgeDefinitionInput,
 ): Promise<BadgeDefinition> {
-  const { requirement, ...rest } = input;
+  const { requirement, designConfig, ...rest } = input;
   return prisma.badgeDefinition.update({
     where: { id },
     data: {
       ...stripUndefined(rest),
       ...(requirement !== undefined ? { requirement: toRequirementJson(requirement) } : {}),
+      ...(designConfig !== undefined ? { designConfig: toDesignConfigJson(designConfig) } : {}),
     },
   });
 }

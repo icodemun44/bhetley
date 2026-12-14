@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { BadgeKind, PromptCategory, QuestCategory } from "@bhetly/types";
+import {
+  BADGE_ICON_NAMES,
+  BadgeKind,
+  BadgeShape,
+  PromptCategory,
+  QuestCategory,
+} from "@bhetly/types";
 import { citySchema } from "../matching/schemas.js";
 
 export const cityLeaderboardParamSchema = z.object({
@@ -38,6 +44,19 @@ const badgeKindSchema = z.enum([
   BadgeKind.Seasonal,
   BadgeKind.Custom,
 ]);
+
+const badgeShapeSchema = z.enum([
+  BadgeShape.Circle,
+  BadgeShape.Hexagon,
+  BadgeShape.Shield,
+  BadgeShape.Star,
+  BadgeShape.RoundedSquare,
+]);
+
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const hexColorSchema = z.string().regex(HEX_COLOR_PATTERN, "must be a 6-digit hex color");
+
+const badgeIconNameSchema = z.enum(BADGE_ICON_NAMES);
 
 const idParamSchema = z.object({ id: z.string().min(1) });
 
@@ -86,6 +105,12 @@ export const createBadgeDefinitionSchema = z.object({
   requirement: badgeRequirementSchema,
   seasonId: z.string().min(1).nullable().default(null),
   isActive: z.boolean().default(true),
+  shape: badgeShapeSchema.nullable().default(null),
+  backgroundColor: hexColorSchema.nullable().default(null),
+  borderColor: hexColorSchema.nullable().default(null),
+  iconName: badgeIconNameSchema.nullable().default(null),
+  imageUrl: z.string().url().nullable().default(null),
+  designConfig: z.record(z.string(), z.unknown()).nullable().default(null),
 });
 export const updateBadgeDefinitionSchema = createBadgeDefinitionSchema.partial();
 export const badgeDefinitionIdParamSchema = idParamSchema;

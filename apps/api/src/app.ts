@@ -1,11 +1,12 @@
-import express, { type Express } from "express";
+import express, { type Express, type Response } from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { env } from "./shared/config/env.js";
+import { env, isR2Storage } from "./shared/config/env.js";
 import { logger } from "./shared/logger.js";
 import { errorHandler, notFoundHandler } from "./shared/middleware/error-handler.js";
 import { attachActor } from "./shared/middleware/attach-actor.js";
@@ -47,6 +48,17 @@ export function createApp(): Express {
   app.use(cookieParser());
 
   app.use(healthRouter);
+
+  if (!isR2Storage) {
+    app.use(
+      "/uploads",
+      express.static(path.resolve(process.cwd(), env.LOCAL_STORAGE_DIR), {
+        setHeaders: (res: Response) => {
+          res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+        },
+      }),
+    );
+  }
 
   app.use(attachActor);
   app.use(authRouter);

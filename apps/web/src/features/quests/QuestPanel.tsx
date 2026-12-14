@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, cn } from "@bhetly/design-system";
+import { AchievementBadge, Button, cn } from "@bhetly/design-system";
 import { CheckCircle2, Flame, Snowflake } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 
@@ -119,6 +119,8 @@ export function QuestPanel({ showHeading = true }: QuestPanelProps = {}) {
           <div className="flex flex-wrap gap-2">
             {today.badges.map((badge) => {
               const isEquipped = badge.equippedAt !== null;
+              const label = tRoot(badge.titleKey);
+              const isDesigned = Boolean(badge.shape) || Boolean(badge.imageUrl);
               return (
                 <Button
                   key={badge.id}
@@ -128,7 +130,18 @@ export function QuestPanel({ showHeading = true }: QuestPanelProps = {}) {
                   isLoading={equipMutation.isPending && equipMutation.variables === badge.id}
                   onClick={() => equipMutation.mutate(isEquipped ? null : badge.id)}
                 >
-                  {tRoot(badge.titleKey)}
+                  <span className="flex items-center gap-1.5">
+                    <AchievementBadge
+                      shape={badge.shape}
+                      backgroundColor={badge.backgroundColor}
+                      borderColor={badge.borderColor}
+                      iconName={badge.iconName}
+                      imageUrl={badge.imageUrl}
+                      label={label}
+                      size="sm"
+                    />
+                    {isDesigned && label}
+                  </span>
                 </Button>
               );
             })}

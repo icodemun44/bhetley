@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   BadgeDefinition,
@@ -10,7 +10,8 @@ import type {
   QuestTemplate,
   QuestTemplateInput,
 } from "@bhetly/client";
-import { Button, Form, Input } from "@bhetly/design-system";
+import { BADGE_ICON_NAMES } from "@bhetly/types";
+import { AchievementBadge, Button, cn, Form, Input } from "@bhetly/design-system";
 import { useApiClient } from "@bhetly/hooks";
 import { describeError } from "../../lib/describe-error";
 
@@ -436,6 +437,8 @@ function ConversationPromptsSection() {
   );
 }
 
+const BADGE_SHAPES = ["CIRCLE", "HEXAGON", "SHIELD", "STAR", "ROUNDED_SQUARE"] as const;
+
 function BadgeDefinitionsSection() {
   const apiClient = useApiClient();
   const queryClient = useQueryClient();
@@ -444,6 +447,13 @@ function BadgeDefinitionsSection() {
   const [descriptionKey, setDescriptionKey] = useState("");
   const [iconKey, setIconKey] = useState("");
   const [requirementValue, setRequirementValue] = useState("");
+  const [shape, setShape] = useState<(typeof BADGE_SHAPES)[number] | null>(null);
+  const [backgroundColor, setBackgroundColor] = useState("#B4362A");
+  const [borderColor, setBorderColor] = useState("");
+  const [iconName, setIconName] = useState("");
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const badgesQuery = useQuery({
     queryKey: BADGE_DEFINITIONS_QUERY_KEY,
@@ -452,7 +462,12 @@ function BadgeDefinitionsSection() {
 
   const createMutation = useMutation({
     mutationFn: (input: BadgeDefinitionInput) => apiClient.questsAdmin.createBadge(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: BADGE_DEFINITIONS_QUERY_KEY }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: BADGE_DEFINITIONS_QUERY_KEY });
+      setShape(null);
+      setImageUrl(null);
+      setIconName("");
+    },
   });
 
   const toggleMutation = useMutation({
@@ -460,6 +475,22 @@ function BadgeDefinitionsSection() {
       apiClient.questsAdmin.updateBadge(id, { isActive }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: BADGE_DEFINITIONS_QUERY_KEY }),
   });
+
+  async function handleImageSelected(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setIsUploadingImage(true);
+    setUploadError(null);
+    try {
+      const result = await apiClient.questsAdmin.uploadBadgeImage(file);
+      setImageUrl(result.url);
+    } catch (error) {
+      setUploadError(describeError(error));
+    } finally {
+      setIsUploadingImage(false);
+      event.target.value = "";
+    }
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -476,8 +507,15 @@ function BadgeDefinitionsSection() {
               value: Number(requirementValue),
             }
           : null,
+      shape,
+      backgroundColor: shape ? backgroundColor : null,
+      borderColor: shape && borderColor ? borderColor : null,
+      iconName: shape && !imageUrl && iconName ? iconName : null,
+      imageUrl,
     });
   }
+
+  const previewLabel = titleKey.trim() || "Preview";
 
   return (
     <div className="flex flex-col gap-4 border-t border-border pt-6">
@@ -534,6 +572,118 @@ function BadgeDefinitionsSection() {
             onChange={(event) => setRequirementValue(event.target.value)}
           />
         )}
+
+        <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium text-foreground">Appearance (optional)</span>
+            <AchievementBadge
+              shape={shape}
+              backgroundColor={shape ? backgroundColor : null}
+              borderColor={shape && borderColor ? borderColor : null}
+              iconName={shape && !imageUrl ? iconName || null : null}
+              imageUrl={imageUrl}
+              label={previewLabel}
+              size="lg"
+            />
+          </div>
+
+          <span className="text-sm text-foreground">Shape</span>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setShape(null)}
+              className={cn(
+                "rounded-md border px-2.5 py-1.5 text-xs font-medium",
+                shape === null
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border text-muted-foreground",
+              )}
+            >
+              None (text only)
+            </button>
+            {BADGE_SHAPES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setShape(value)}
+                className={cn(
+                  "rounded-md border px-2.5 py-1.5 text-xs font-medium",
+                  shape === value
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-muted-foreground",
+                )}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+
+          {shape && (
+            <>
+              <div className="flex gap-4">
+                <label className="flex flex-col gap-1 text-sm text-foreground">
+                  Background color
+                  <input
+                    type="color"
+                    value={backgroundColor}
+                    onChange={(event) => setBackgroundColor(event.target.value)}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm text-foreground">
+                  Border color
+                  <input
+                    type="color"
+                    value={borderColor || "#000000"}
+                    onChange={(event) => setBorderColor(event.target.value)}
+                  />
+                </label>
+              </div>
+
+              {!imageUrl && (
+                <label className="flex flex-col gap-1 text-sm text-foreground">
+                  Icon
+                  <select
+                    className={selectClassName}
+                    value={iconName}
+                    onChange={(event) => setIconName(event.target.value)}
+                  >
+                    <option value="">None</option>
+                    {BADGE_ICON_NAMES.map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              <label className="flex flex-col gap-1 text-sm text-foreground">
+                Custom image (overrides icon)
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(event) => void handleImageSelected(event)}
+                />
+              </label>
+              {isUploadingImage && <p className="text-sm text-muted-foreground">Uploading...</p>}
+              {uploadError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {uploadError}
+                </p>
+              )}
+              {imageUrl && (
+                <button
+                  type="button"
+                  onClick={() => setImageUrl(null)}
+                  className="self-start text-sm text-destructive underline"
+                >
+                  Remove image
+                </button>
+              )}
+            </>
+          )}
+        </div>
+
         <Button type="submit" isLoading={createMutation.isPending}>
           Create badge
         </Button>
@@ -557,16 +707,27 @@ function BadgeDefinitionsSection() {
               key={badge.id}
               className="flex items-center justify-between gap-4 rounded-md border border-border p-3 text-sm"
             >
-              <div>
-                <p className="font-bold text-foreground">
-                  {badge.kind} — {badge.titleKey}
-                </p>
-                <p className="text-muted-foreground">
-                  {badge.requirement
-                    ? `${badge.requirement.type} >= ${badge.requirement.value}`
-                    : "manual grant only"}{" "}
-                  · {badge.isActive ? "active" : "retired"} · id: {badge.id}
-                </p>
+              <div className="flex items-center gap-3">
+                <AchievementBadge
+                  shape={badge.shape}
+                  backgroundColor={badge.backgroundColor}
+                  borderColor={badge.borderColor}
+                  iconName={badge.iconName}
+                  imageUrl={badge.imageUrl}
+                  label={badge.titleKey}
+                  size="sm"
+                />
+                <div>
+                  <p className="font-bold text-foreground">
+                    {badge.kind} · {badge.titleKey}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {badge.requirement
+                      ? `${badge.requirement.type} >= ${badge.requirement.value}`
+                      : "manual grant only"}{" "}
+                    · {badge.isActive ? "active" : "retired"} · id: {badge.id}
+                  </p>
+                </div>
               </div>
               <Button
                 type="button"
