@@ -95,6 +95,8 @@
     "you": "You",
     "stranger": "Stranger",
     "flipSelfView": "Flip my view",
+    "openChat": "Open chat",
+    "closeChat": "Close chat",
     "connectedAnnouncement": "Connected. You're now chatting with a stranger.",
     "connectingToStranger": "Connecting…",
     "timeRemainingLabel": "Free time left today",

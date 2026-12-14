@@ -37,6 +37,7 @@ import {
   Flag,
   FlipHorizontal2,
   Globe2,
+  MessageCircle,
   PhoneOff,
   Plus,
   SkipForward,
@@ -44,6 +45,7 @@ import {
   UserPlus,
   UserRoundPlus,
   VideoOff,
+  X,
 } from "lucide-react";
 import {
   Button,
@@ -106,6 +108,7 @@ export function ChatExperience() {
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isAdOpen, setIsAdOpen] = useState(false);
   const [isSendCoinsOpen, setIsSendCoinsOpen] = useState(false);
+  const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
   const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
   const [showConnectedToast, setShowConnectedToast] = useState(false);
   const [startRequestId, setStartRequestId] = useState(0);
@@ -406,7 +409,7 @@ export function ChatExperience() {
                 mirrored={localMedia.isSelfViewMirrored}
                 cameraOff={!localMedia.isCameraOn}
                 label={t("you")}
-                className="aspect-video w-full"
+                className="aspect-video h-auto w-full"
               />
               <p className="mt-2 text-xs text-muted-foreground">{t("cameraPreviewHint")}</p>
             </div>
@@ -602,6 +605,14 @@ export function ChatExperience() {
             <div className="absolute top-4 left-4">
               <UsagePill usage={usage} label={t("timeRemainingLabel")} />
             </div>
+            <div className="absolute top-4 right-4 lg:hidden">
+              <IconButton
+                icon={<MessageCircle size={18} />}
+                label={t("openChat")}
+                variant="secondary"
+                onClick={() => setIsMobileChatOpen(true)}
+              />
+            </div>
             <div className="absolute bottom-40 right-4 sm:bottom-44 sm:right-8">
               <VideoTile
                 variant="thumbnail"
@@ -668,6 +679,36 @@ export function ChatExperience() {
               sendLabel={t("send")}
             />
           </div>
+          {isMobileChatOpen && (
+            <div className="fixed inset-0 z-[60] flex flex-col bg-background lg:hidden">
+              <div className="flex items-center justify-between gap-3 border-b border-border p-3">
+                <span className="text-sm font-semibold text-foreground">{t("stranger")}</span>
+                <IconButton
+                  icon={<X size={18} />}
+                  label={t("closeChat")}
+                  variant="ghost"
+                  onClick={() => setIsMobileChatOpen(false)}
+                />
+              </div>
+              <div className="relative min-h-0 flex-1">
+                <MessageThread
+                  messages={textChat.messages}
+                  emptyLabel={t("textChatEmpty")}
+                  className="absolute inset-0"
+                />
+                {textChat.messages.length === 0 && (
+                  <div className="absolute inset-x-4 bottom-4">
+                    <SponsorBanner slot={SponsorBannerSlot.Chat} />
+                  </div>
+                )}
+              </div>
+              <MessageComposer
+                onSend={textChat.sendMessage}
+                placeholder={t("messagePlaceholder")}
+                sendLabel={t("send")}
+              />
+            </div>
+          )}
         </div>
         <ReportDialog
           open={isReportOpen}
