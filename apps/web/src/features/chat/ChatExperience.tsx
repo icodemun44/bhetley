@@ -51,6 +51,7 @@ import {
   Button,
   buttonVariants,
   CallControls,
+  Checkbox,
   cn,
   Dialog,
   DialogContent,
@@ -66,7 +67,7 @@ import {
   VideoTile,
 } from "@nepchat/design-system";
 import { apiClient, API_BASE_URL } from "@/lib/api-client";
-import { meQueryOptions, useMe } from "@/features/auth/useMe";
+import { ME_QUERY_KEY, meQueryOptions, useMe } from "@/features/auth/useMe";
 import { RewardedAdDialog } from "@/features/ads/RewardedAdDialog";
 import { SponsorBanner } from "@/features/ads/SponsorBanner";
 import { SendCoinsDialog } from "@/features/coins/SendCoinsDialog";
@@ -103,6 +104,7 @@ function loadStoredPreferences(): StoredMatchPreferences {
 
 export function ChatExperience() {
   const t = useTranslations("chat");
+  const tAccount = useTranslations("account");
   const queryClient = useQueryClient();
   const [identityReady, setIdentityReady] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
@@ -122,6 +124,12 @@ export function ChatExperience() {
 
   const meQuery = useMe();
   const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
+  const allowFollowMutation = useMutation({
+    mutationFn: apiClient.auth.updateProfile,
+    onSuccess: (result) => {
+      queryClient.setQueryData(ME_QUERY_KEY, result);
+    },
+  });
   const todayUsageQuery = useQuery({
     queryKey: ["usage-today"],
     queryFn: () => apiClient.usage.getToday(),
@@ -838,6 +846,21 @@ export function ChatExperience() {
           <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-card p-3">
             <UserRoundPlus size={20} strokeWidth={1.75} className="shrink-0 text-primary" />
             <p className="text-sm text-foreground">{t("signInUnlockText")}</p>
+          </div>
+        )}
+
+        {isSignedIn && meQuery.data?.user && (
+          <div className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-3">
+            <Checkbox
+              label={tAccount("allowFollowLabel")}
+              checked={meQuery.data.user.allowFollow}
+              onChange={(event) =>
+                allowFollowMutation.mutate({ allowFollow: event.target.checked })
+              }
+            />
+            <p className="pl-9 text-xs text-muted-foreground">
+              {tAccount("allowFollowDescription")}
+            </p>
           </div>
         )}
 

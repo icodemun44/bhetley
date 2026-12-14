@@ -1,11 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
+import { LogOut, User, UserRound } from "lucide-react";
 import { ParticipantKind } from "@nepchat/types";
-import { buttonVariants, cn, IconButton } from "@nepchat/design-system";
+import {
+  buttonVariants,
+  cn,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  IconButton,
+} from "@nepchat/design-system";
 import { apiClient } from "@/lib/api-client";
 import { ME_QUERY_KEY, useMe } from "./useMe";
 
@@ -13,8 +22,10 @@ export function HeaderAuthAction() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const meQuery = useMe();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   async function handleLogout(): Promise<void> {
+    setIsMenuOpen(false);
     await apiClient.auth.logout().catch(() => undefined);
     await queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
     router.refresh();
@@ -31,19 +42,41 @@ export function HeaderAuthAction() {
   }
 
   return (
-    <span className="flex items-center gap-2 rounded-full bg-muted py-1 pr-1 pl-1 sm:pl-3">
-      <Link
-        href="/account"
-        className="hidden max-w-28 truncate text-sm font-medium text-foreground hover:underline sm:inline"
-      >
-        {meQuery.data.user?.nickname ?? "Account"}
-      </Link>
+    <>
       <IconButton
-        icon={<LogOut size={16} />}
-        label="Sign out"
-        size="sm"
-        onClick={() => void handleLogout()}
+        icon={<User size={18} />}
+        label="Account"
+        onClick={() => setIsMenuOpen(true)}
+        className="rounded-full"
       />
-    </span>
+      <Dialog open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+        <DialogContent className="max-w-xs">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserRound size={18} className="text-primary" />
+              {meQuery.data.user?.nickname ?? "Account"}
+            </DialogTitle>
+          </DialogHeader>
+          <nav className="flex flex-col gap-1">
+            <Link
+              href="/account"
+              onClick={() => setIsMenuOpen(false)}
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <UserRound size={16} aria-hidden="true" />
+              Profile
+            </Link>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive-surface"
+            >
+              <LogOut size={16} aria-hidden="true" />
+              Sign out
+            </button>
+          </nav>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
