@@ -88,10 +88,15 @@ export class RedisMatchmakingStore implements MatchmakingStore {
 
     const entries: QueueEntry[] = [];
     const stale: string[] = [];
+    const live: string[] = [];
     socketIds.forEach((socketId, index) => {
       const entry = parseEntry(raws[index] ?? null);
-      if (entry) entries.push(entry);
-      else stale.push(socketId);
+      if (entry) {
+        entries.push(entry);
+        live.push(socketId);
+      } else {
+        stale.push(socketId);
+      }
     });
 
     if (stale.length > 0) {
@@ -99,6 +104,14 @@ export class RedisMatchmakingStore implements MatchmakingStore {
       for (const socketId of stale) {
         pipeline.lrem(redisKeys.matchQueue(mode), 0, socketId);
         pipeline.srem(redisKeys.matchQueueSet(mode), socketId);
+      }
+      await pipeline.exec();
+    }
+
+    if (live.length > 0) {
+      const pipeline = getRedis().multi();
+      for (const socketId of live) {
+        pipeline.expire(redisKeys.matchQueueEntry(socketId), this.ttl);
       }
       await pipeline.exec();
     }

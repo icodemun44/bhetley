@@ -49,6 +49,17 @@ describe.skipIf(!redisTestsEnabled)("RedisMatchmakingStore", () => {
     expect(await getRedis().llen(redisKeys.matchQueue(ChatMode.Video))).toBe(1);
   });
 
+  it("refreshes a live entry's ttl on every snapshot so a long wait doesn't drop it", async () => {
+    await store.enqueue(entry("s1", "p1"));
+    await getRedis().expire(redisKeys.matchQueueEntry("s1"), 1);
+
+    await store.queueSnapshot(ChatMode.Video);
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+
+    const snapshot = await store.queueSnapshot(ChatMode.Video);
+    expect(snapshot.map((e) => e.socketId)).toEqual(["s1"]);
+  });
+
   it("claimPair removes both sockets atomically and only succeeds once", async () => {
     await store.enqueue(entry("s1", "p1"));
     await store.enqueue(entry("s2", "p2"));
