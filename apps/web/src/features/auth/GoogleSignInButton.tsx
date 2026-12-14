@@ -8,23 +8,14 @@ import { GoogleIcon } from "./GoogleIcon";
 export interface GoogleSignInButtonProps {
   returnTo?: string;
   tosLabel: string;
-  ageLabel: string;
   signInLabel: string;
 }
 
-export function GoogleSignInButton({
-  returnTo,
-  tosLabel,
-  ageLabel,
-  signInLabel,
-}: GoogleSignInButtonProps) {
+export function GoogleSignInButton({ returnTo, tosLabel, signInLabel }: GoogleSignInButtonProps) {
   const [tosAccepted, setTosAccepted] = useState(false);
-  const [ageAttested, setAgeAttested] = useState(false);
-  const canContinue = tosAccepted && ageAttested;
 
   const params = new URLSearchParams({
     tosAccepted: String(tosAccepted),
-    ageAttested: String(ageAttested),
   });
   if (returnTo !== undefined) params.set("returnTo", returnTo);
   const googleSignInUrl = `${API_BASE_URL}/auth/google/start?${params.toString()}`;
@@ -37,21 +28,16 @@ export function GoogleSignInButton({
           checked={tosAccepted}
           onChange={(event) => setTosAccepted(event.target.checked)}
         />
-        <Checkbox
-          label={ageLabel}
-          checked={ageAttested}
-          onChange={(event) => setAgeAttested(event.target.checked)}
-        />
       </div>
       <a
         href={googleSignInUrl}
-        aria-disabled={!canContinue}
+        aria-disabled={!tosAccepted}
         className={cn(
           buttonVariants({ variant: "secondary", size: "lg" }),
-          "w-full gap-3 aria-disabled:pointer-events-none aria-disabled:opacity-50",
+          "w-full gap-3 border-[1.5px] border-border bg-card text-foreground shadow-none hover:bg-muted aria-disabled:pointer-events-none aria-disabled:opacity-55",
         )}
         onClick={(event) => {
-          if (!canContinue) event.preventDefault();
+          if (!tosAccepted) event.preventDefault();
         }}
       >
         <GoogleIcon className="size-5" />

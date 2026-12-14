@@ -48,7 +48,7 @@ describe("Google OAuth sign-in (mock provider)", () => {
 
     const startResponse = await agent
       .get("/auth/google/start")
-      .query({ tosAccepted: "true", ageAttested: "true", mockEmail: email });
+      .query({ tosAccepted: "true", mockEmail: email });
     expect(startResponse.status).toBe(302);
 
     const callbackResponse = await agent.get(
@@ -73,7 +73,7 @@ describe("Google OAuth sign-in (mock provider)", () => {
 
     const startResponse = await agent
       .get("/auth/google/start")
-      .query({ tosAccepted: "true", ageAttested: "true", mockEmail: email });
+      .query({ tosAccepted: "true", mockEmail: email });
     const callbackResponse = await agent.get(
       callbackPathFromRedirect(startResponse.headers.location),
     );
@@ -91,7 +91,7 @@ describe("Google OAuth sign-in (mock provider)", () => {
 
     const startResponse = await agent
       .get("/auth/google/start")
-      .query({ tosAccepted: "true", ageAttested: "true", mockEmail: email });
+      .query({ tosAccepted: "true", mockEmail: email });
     await agent.get(callbackPathFromRedirect(startResponse.headers.location));
 
     const logoutResponse = await agent.post("/auth/session/logout");
@@ -108,7 +108,7 @@ describe("Google OAuth sign-in (mock provider)", () => {
     const firstAgent = request.agent(app);
     const firstStart = await firstAgent
       .get("/auth/google/start")
-      .query({ tosAccepted: "true", ageAttested: "true", mockEmail: email });
+      .query({ tosAccepted: "true", mockEmail: email });
     await firstAgent.get(callbackPathFromRedirect(firstStart.headers.location));
     const firstMe = await firstAgent.get("/auth/me");
     const firstUserId = firstMe.body.data.user.id;
@@ -116,7 +116,7 @@ describe("Google OAuth sign-in (mock provider)", () => {
     const secondAgent = request.agent(app);
     const secondStart = await secondAgent
       .get("/auth/google/start")
-      .query({ tosAccepted: "true", ageAttested: "true", mockEmail: email });
+      .query({ tosAccepted: "true", mockEmail: email });
     await secondAgent.get(callbackPathFromRedirect(secondStart.headers.location));
     const secondMe = await secondAgent.get("/auth/me");
 
@@ -129,7 +129,6 @@ describe("Google OAuth sign-in (mock provider)", () => {
 
     const startResponse = await agent.get("/auth/google/start").query({
       tosAccepted: "true",
-      ageAttested: "true",
       mockEmail: email,
       returnTo: "/admin-invite?token=abc123",
     });
@@ -144,7 +143,6 @@ describe("Google OAuth sign-in (mock provider)", () => {
     const agent = request.agent(app);
     const response = await agent.get("/auth/google/start").query({
       tosAccepted: "true",
-      ageAttested: "true",
       returnTo: "https://evil.example.com",
     });
 
@@ -152,11 +150,9 @@ describe("Google OAuth sign-in (mock provider)", () => {
     expect(response.headers.location).toBe(`${env.WEB_APP_URL}/login?oauthError=1`);
   });
 
-  it("redirects to a login error page when starting the flow without accepting the ToS and age attestation", async () => {
+  it("redirects to a login error page when starting the flow without accepting the ToS", async () => {
     const agent = request.agent(app);
-    const response = await agent
-      .get("/auth/google/start")
-      .query({ tosAccepted: "false", ageAttested: "true" });
+    const response = await agent.get("/auth/google/start").query({ tosAccepted: "false" });
 
     expect(response.status).toBe(302);
     expect(response.headers.location).toBe(`${env.WEB_APP_URL}/login?oauthError=1`);
@@ -168,12 +164,10 @@ describe("Google OAuth sign-in (mock provider)", () => {
 
     const startResponse = await agent
       .get("/auth/google/start")
-      .query({ tosAccepted: "true", ageAttested: "true", mockEmail: email });
+      .query({ tosAccepted: "true", mockEmail: email });
     await agent.get(callbackPathFromRedirect(startResponse.headers.location));
 
-    const secondStart = await agent
-      .get("/auth/google/start")
-      .query({ tosAccepted: "true", ageAttested: "true" });
+    const secondStart = await agent.get("/auth/google/start").query({ tosAccepted: "true" });
 
     expect(secondStart.status).toBe(302);
     expect(secondStart.headers.location).toBe(env.WEB_APP_URL);
@@ -185,7 +179,7 @@ describe("Google OAuth sign-in (mock provider)", () => {
     const signupAgent = request.agent(app);
     const signupStart = await signupAgent
       .get("/auth/google/start")
-      .query({ tosAccepted: "true", ageAttested: "true", mockEmail: email });
+      .query({ tosAccepted: "true", mockEmail: email });
     await signupAgent.get(callbackPathFromRedirect(signupStart.headers.location));
     const signupMe = await signupAgent.get("/auth/me");
 
@@ -197,7 +191,7 @@ describe("Google OAuth sign-in (mock provider)", () => {
     const attacker = request.agent(app);
     const attackerStart = await attacker
       .get("/auth/google/start")
-      .query({ tosAccepted: "true", ageAttested: "true", mockEmail: email });
+      .query({ tosAccepted: "true", mockEmail: email });
     const attackerCallback = await attacker.get(
       callbackPathFromRedirect(attackerStart.headers.location),
     );
@@ -223,7 +217,6 @@ describe("Google OAuth sign-in (mock provider)", () => {
     const agent = request.agent(app);
     const startResponse = await agent.get("/auth/google/start").query({
       tosAccepted: "true",
-      ageAttested: "true",
       mockEmail: trackEmail("agent-e2e-csrf@example.com"),
     });
 

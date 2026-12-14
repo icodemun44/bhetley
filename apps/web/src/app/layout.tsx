@@ -13,7 +13,7 @@ import { THEME_COOKIE_NAME, isValidTheme } from "@/features/theme/config";
 import { Providers } from "./providers";
 
 const SITE_NAME = "Bhetly";
-const SITE_DESCRIPTION = "Anonymous one-to-one video and text chat for people in Nepal. 18+ only.";
+const SITE_DESCRIPTION = "Anonymous one-to-one video and text chat for people in Nepal.";
 
 const notoSans = Noto_Sans({
   subsets: ["latin"],

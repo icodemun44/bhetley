@@ -66,7 +66,6 @@ export async function findOrCreateUserFromGoogle(
         role,
         nickname: profile.name,
         tosAcceptedAt: new Date(),
-        ageAttestedAt: new Date(),
       },
     });
   });

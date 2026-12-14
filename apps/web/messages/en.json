@@ -67,7 +67,6 @@
     "title": "Welcome to Bhetly",
     "subtitle": "Sign in with Google to start chatting.",
     "tosLabel": "I accept the Terms of Service",
-    "ageLabel": "I am 18 or older",
     "signInButton": "Continue with Google",
     "oauthError": "Sign-in with Google didn't go through. Try again."
   },
@@ -292,7 +291,6 @@
     "missingToken": "This invite link is missing its token.",
     "signInPrompt": "Sign in with the Google account matching your invited email address to accept this invite.",
     "tosLabel": "I accept the Terms of Service",
-    "ageLabel": "I am 18 or older",
     "signInButton": "Continue with Google",
     "wrongAccountPrompt": "Signed in, but this invite is for a different email address.",
     "signOutButton": "Sign out and use a different account",

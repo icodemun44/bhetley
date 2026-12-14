@@ -12,7 +12,6 @@ const safeReturnPathSchema = z
 
 export const googleStartQuerySchema = z.object({
   tosAccepted: queryBooleanSchema,
-  ageAttested: queryBooleanSchema,
   mockEmail: z.string().email().optional(),
   returnTo: safeReturnPathSchema.optional(),
 });

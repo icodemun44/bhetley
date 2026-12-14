@@ -7,7 +7,6 @@ describe("OAuth state encode/decode", () => {
       nonce: createOAuthNonce(),
       guestParticipantId: "participant-1",
       tosAccepted: true,
-      ageAttested: true,
     };
     const encoded = encodeOAuthState(payload);
     expect(decodeOAuthState(encoded)).toEqual(payload);
@@ -18,13 +17,12 @@ describe("OAuth state encode/decode", () => {
       nonce: createOAuthNonce(),
       guestParticipantId: "participant-1",
       tosAccepted: false,
-      ageAttested: false,
     };
     const encoded = encodeOAuthState(payload);
     const [body, signature] = encoded.split(".");
-    const tamperedBody = Buffer.from(
-      JSON.stringify({ ...payload, tosAccepted: true, ageAttested: true }),
-    ).toString("base64url");
+    const tamperedBody = Buffer.from(JSON.stringify({ ...payload, tosAccepted: true })).toString(
+      "base64url",
+    );
 
     expect(decodeOAuthState(`${tamperedBody}.${signature}`)).toBeNull();
     expect(body).toBeDefined();
@@ -40,7 +38,6 @@ describe("OAuth state encode/decode", () => {
       nonce: "n",
       guestParticipantId: "p",
       tosAccepted: true,
-      ageAttested: true,
     });
     const [, signature] = encoded.split(".");
     const incompleteBody = Buffer.from(JSON.stringify({ nonce: "n" })).toString("base64url");

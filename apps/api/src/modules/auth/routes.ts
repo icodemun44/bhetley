@@ -73,7 +73,7 @@ authRouter.get("/auth/google/start", async (req, res) => {
     }
 
     const query = googleStartQuerySchema.parse(req.query);
-    if (!query.tosAccepted || !query.ageAttested) {
+    if (!query.tosAccepted) {
       redirectToLoginWithError(res);
       return;
     }
@@ -83,7 +83,6 @@ authRouter.get("/auth/google/start", async (req, res) => {
       nonce,
       guestParticipantId: req.actor.participantId,
       tosAccepted: query.tosAccepted,
-      ageAttested: query.ageAttested,
       ...(query.returnTo ? { returnTo: query.returnTo } : {}),
     });
 
@@ -132,7 +131,7 @@ authRouter.get("/auth/google/callback", async (req, res) => {
       return;
     }
 
-    if (!statePayload.tosAccepted || !statePayload.ageAttested) {
+    if (!statePayload.tosAccepted) {
       redirectToLoginWithError(res);
       return;
     }

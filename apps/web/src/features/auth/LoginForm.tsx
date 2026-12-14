@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ParticipantKind } from "@nepchat/types";
+import { Logo } from "@nepchat/design-system";
 import { useMe } from "./useMe";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 
@@ -22,10 +23,13 @@ export function LoginForm() {
   if (isSignedIn) return null;
 
   return (
-    <div className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
-      <div className="flex flex-col gap-1.5 text-center">
-        <h1 className="text-2xl font-bold text-balance text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-4">
+        <Logo showWordmark={false} size={44} />
+        <h1 className="font-display text-balance text-4xl font-normal tracking-tight text-foreground">
+          {t("title")}
+        </h1>
+        <p className="text-base text-muted-foreground">{t("subtitle")}</p>
       </div>
 
       {oauthFailed && (
@@ -38,11 +42,7 @@ export function LoginForm() {
         </p>
       )}
 
-      <GoogleSignInButton
-        tosLabel={t("tosLabel")}
-        ageLabel={t("ageLabel")}
-        signInLabel={t("signInButton")}
-      />
+      <GoogleSignInButton tosLabel={t("tosLabel")} signInLabel={t("signInButton")} />
     </div>
   );
 }

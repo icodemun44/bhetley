@@ -20,7 +20,7 @@ Existing random-chat platforms (Omegle, Chatroulette, etc.) match users globally
 
 ### 1.3 Target Audience
 
-- Nepali youth and young adults (18+) seeking to meet new people within Nepal
+- Nepali youth and young adults seeking to meet new people within Nepal
 - Users looking for language/culture-matched conversations (Nepali, Newari, Maithili, etc.)
 - Users interested in casual social discovery, not global random chat
 
@@ -82,7 +82,6 @@ This is the hardest technical requirement, so it needs multiple layers — no si
 
 Anonymous random-chat products are historically prone to abuse (harassment, explicit content, exploitation, and — critically — risk to minors). Since you're building this from scratch, it's much cheaper to design safety in now than retrofit it later.
 
-- **Age gate:** Enforce 18+ minimum age at signup (with ID verification tier reinforcing this)
 - **AI content moderation:** Real-time nudity/explicit content detection on video streams (auto-disconnect + flag on detection)
 - **Text moderation:** Profanity/harassment filtering, keyword flagging for grooming/exploitation language
 - **Report system:** One-tap report with reason categories; reported users auto-reviewed, repeat offenders auto-suspended

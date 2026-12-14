@@ -7,7 +7,6 @@ const oauthStatePayloadSchema = z.object({
   nonce: z.string().min(1),
   guestParticipantId: z.string().min(1),
   tosAccepted: z.boolean(),
-  ageAttested: z.boolean(),
   returnTo: z.string().optional(),
 });
 
