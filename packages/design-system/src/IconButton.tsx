@@ -1,6 +1,14 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { cloneElement, isValidElement, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "./lib/cn.js";
+
+const DEFAULT_ICON_STROKE_WIDTH = 1.75;
+
+function withDefaultStrokeWidth(icon: ReactNode): ReactNode {
+  if (!isValidElement<{ strokeWidth?: number | string }>(icon)) return icon;
+  if (icon.props.strokeWidth !== undefined) return icon;
+  return cloneElement(icon, { strokeWidth: DEFAULT_ICON_STROKE_WIDTH });
+}
 
 const iconButtonVariants = cva(
   "inline-flex items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
@@ -59,7 +67,7 @@ export function IconButton({
       aria-label={label}
       {...rest}
     >
-      <span aria-hidden="true">{icon}</span>
+      <span aria-hidden="true">{withDefaultStrokeWidth(icon)}</span>
     </button>
   );
 

@@ -17,10 +17,12 @@ export { Form, type FormProps } from "./Form.js";
 export { IconButton, type IconButtonProps } from "./IconButton.js";
 export { Input, type InputProps } from "./Input.js";
 export { LiveRegion, type LiveRegionProps } from "./LiveRegion.js";
+export { Logo, type LogoProps } from "./Logo.js";
 export { MessageThread, type MessageThreadItem, type MessageThreadProps } from "./MessageThread.js";
 export { MessageComposer, type MessageComposerProps } from "./MessageComposer.js";
 export { SkipLink, type SkipLinkProps } from "./SkipLink.js";
 export { Spinner, type SpinnerProps } from "./Spinner.js";
+export { Sunburst } from "./Sunburst.js";
 export {
   Table,
   TableHeader,
