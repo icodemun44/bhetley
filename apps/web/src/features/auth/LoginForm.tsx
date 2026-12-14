@@ -42,7 +42,11 @@ export function LoginForm() {
         </p>
       )}
 
-      <GoogleSignInButton tosLabel={t("tosLabel")} signInLabel={t("signInButton")} />
+      <GoogleSignInButton
+        tosLabel={t("tosLabel")}
+        tosLinkLabel={t("tosLinkLabel")}
+        signInLabel={t("signInButton")}
+      />
     </div>
   );
 }

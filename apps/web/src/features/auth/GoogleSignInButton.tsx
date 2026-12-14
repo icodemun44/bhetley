@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Checkbox, buttonVariants, cn } from "@nepchat/design-system";
 import { API_BASE_URL } from "@/lib/api-client";
 import { GoogleIcon } from "./GoogleIcon";
@@ -8,10 +9,16 @@ import { GoogleIcon } from "./GoogleIcon";
 export interface GoogleSignInButtonProps {
   returnTo?: string;
   tosLabel: string;
+  tosLinkLabel: string;
   signInLabel: string;
 }
 
-export function GoogleSignInButton({ returnTo, tosLabel, signInLabel }: GoogleSignInButtonProps) {
+export function GoogleSignInButton({
+  returnTo,
+  tosLabel,
+  tosLinkLabel,
+  signInLabel,
+}: GoogleSignInButtonProps) {
   const [tosAccepted, setTosAccepted] = useState(false);
 
   const params = new URLSearchParams({
@@ -23,11 +30,21 @@ export function GoogleSignInButton({ returnTo, tosLabel, signInLabel }: GoogleSi
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
-        <Checkbox
-          label={tosLabel}
-          checked={tosAccepted}
-          onChange={(event) => setTosAccepted(event.target.checked)}
-        />
+        <div className="flex flex-wrap items-center gap-x-1.5">
+          <Checkbox
+            label={tosLabel}
+            checked={tosAccepted}
+            onChange={(event) => setTosAccepted(event.target.checked)}
+          />
+          <Link
+            href="/legal/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-foreground underline underline-offset-4 hover:text-primary"
+          >
+            {tosLinkLabel}
+          </Link>
+        </div>
       </div>
       <a
         href={googleSignInUrl}

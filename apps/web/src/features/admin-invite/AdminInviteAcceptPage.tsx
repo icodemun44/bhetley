@@ -74,6 +74,7 @@ export function AdminInviteAcceptPage({ token }: AdminInviteAcceptPageProps) {
         <GoogleSignInButton
           returnTo={returnTo}
           tosLabel={t("tosLabel")}
+          tosLinkLabel={t("tosLinkLabel")}
           signInLabel={t("signInButton")}
         />
       </main>

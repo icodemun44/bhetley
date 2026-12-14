@@ -16,6 +16,11 @@ export {
 export { Form, type FormProps } from "./Form.js";
 export { IconButton, type IconButtonProps } from "./IconButton.js";
 export { Input, type InputProps } from "./Input.js";
+export {
+  LegalPageLayout,
+  type LegalPageLayoutProps,
+  type LegalPageSection,
+} from "./LegalPageLayout.js";
 export { LiveRegion, type LiveRegionProps } from "./LiveRegion.js";
 export { Logo, type LogoProps } from "./Logo.js";
 export { MessageThread, type MessageThreadItem, type MessageThreadProps } from "./MessageThread.js";
