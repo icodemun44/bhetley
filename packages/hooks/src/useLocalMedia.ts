@@ -29,12 +29,16 @@ export interface UseLocalMediaResult {
   isMicOn: boolean;
   isCameraOn: boolean;
   isSelfViewMirrored: boolean;
+  canSwitchCamera: boolean;
   request: () => Promise<boolean>;
   stop: () => void;
   toggleMic: () => void;
   toggleCamera: () => void;
   toggleSelfViewMirrored: () => void;
+  switchCamera: () => Promise<MediaStreamTrack | null>;
 }
+
+type FacingMode = "user" | "environment";
 
 export function useLocalMedia(): UseLocalMediaResult {
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -42,6 +46,8 @@ export function useLocalMedia(): UseLocalMediaResult {
   const [isMicOn, setIsMicOn] = useState(true);
   const [isCameraOn, setIsCameraOn] = useState(true);
   const [isSelfViewMirrored, setIsSelfViewMirrored] = useState(true);
+  const [canSwitchCamera, setCanSwitchCamera] = useState(false);
+  const [facingMode, setFacingMode] = useState<FacingMode>("user");
   const streamRef = useRef<MediaStream | null>(null);
   const isMountedRef = useRef(true);
 
@@ -50,6 +56,8 @@ export function useLocalMedia(): UseLocalMediaResult {
     streamRef.current = null;
     setStream(null);
     setStatus(LocalMediaStatus.Idle);
+    setFacingMode("user");
+    setCanSwitchCamera(false);
   }, []);
 
   const request = useCallback(async (): Promise<boolean> => {
@@ -99,6 +107,56 @@ export function useLocalMedia(): UseLocalMediaResult {
     setIsSelfViewMirrored((current) => !current);
   }, []);
 
+  const switchCamera = useCallback(async (): Promise<MediaStreamTrack | null> => {
+    const currentStream = streamRef.current;
+    if (!currentStream) return null;
+
+    const nextFacingMode: FacingMode = facingMode === "user" ? "environment" : "user";
+    let replacement: MediaStream;
+    try {
+      replacement = await navigator.mediaDevices.getUserMedia({
+        video: { ...VIDEO_CONSTRAINTS, facingMode: { exact: nextFacingMode } },
+      });
+    } catch {
+      return null;
+    }
+    if (!isMountedRef.current || streamRef.current !== currentStream) {
+      for (const track of replacement.getTracks()) track.stop();
+      return null;
+    }
+
+    const newTrack = replacement.getVideoTracks()[0];
+    if (!newTrack) {
+      for (const track of replacement.getTracks()) track.stop();
+      return null;
+    }
+    newTrack.enabled = isCameraOn;
+
+    const oldTrack = currentStream.getVideoTracks()[0];
+    if (oldTrack) {
+      currentStream.removeTrack(oldTrack);
+      oldTrack.stop();
+    }
+    currentStream.addTrack(newTrack);
+
+    setFacingMode(nextFacingMode);
+    setIsSelfViewMirrored(nextFacingMode === "user");
+    return newTrack;
+  }, [facingMode, isCameraOn]);
+
+  useEffect(() => {
+    if (status !== LocalMediaStatus.Granted) return;
+    let cancelled = false;
+    void navigator.mediaDevices.enumerateDevices().then((devices) => {
+      if (cancelled) return;
+      const videoInputCount = devices.filter((device) => device.kind === "videoinput").length;
+      setCanSwitchCamera(videoInputCount > 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
+
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
@@ -113,10 +171,12 @@ export function useLocalMedia(): UseLocalMediaResult {
     isMicOn,
     isCameraOn,
     isSelfViewMirrored,
+    canSwitchCamera,
     request,
     stop,
     toggleMic,
     toggleCamera,
     toggleSelfViewMirrored,
+    switchCamera,
   };
 }

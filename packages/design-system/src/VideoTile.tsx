@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, type ReactNode } from "react";
 import { VideoOff } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Avatar, AvatarFallback } from "./Avatar.js";
@@ -10,7 +10,7 @@ const videoTileVariants = cva("relative overflow-hidden bg-neutral-900", {
   variants: {
     variant: {
       primary: "size-full rounded-2xl shadow-md",
-      thumbnail: "aspect-[3/4] w-24 rounded-xl border-2 border-card shadow-sm sm:w-28",
+      thumbnail: "aspect-[3/4] w-32 rounded-xl border-2 border-card shadow-sm sm:w-40",
     },
   },
   defaultVariants: {
@@ -73,15 +73,18 @@ export function VideoTile({
   );
 }
 
-export function VideoStage({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div
-      className={cn(
-        "relative flex size-full items-center justify-center bg-neutral-950 p-3 sm:p-6",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
-}
+export const VideoStage = forwardRef<HTMLDivElement, { children: ReactNode; className?: string }>(
+  function VideoStage({ children, className }, ref) {
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          "relative flex size-full items-center justify-center bg-neutral-950 p-3 sm:p-6",
+          className,
+        )}
+      >
+        {children}
+      </div>
+    );
+  },
+);

@@ -41,6 +41,7 @@ import {
   PhoneOff,
   Plus,
   SkipForward,
+  SwitchCamera,
   UserCheck,
   UserPlus,
   UserRoundPlus,
@@ -78,6 +79,7 @@ import {
   InterestsPicker,
 } from "./MatchPreferencesPicker";
 import { ReportDialog } from "./ReportDialog";
+import { useDraggablePosition } from "./useDraggablePosition";
 
 type PendingIntent = "skip" | "leave" | null;
 
@@ -122,6 +124,9 @@ export function ChatExperience() {
   const [startRequestId, setStartRequestId] = useState(0);
   const [interests, setInterests] = useState<Interest[]>([]);
   const [city, setCity] = useState<NepalCity | null>(null);
+  const videoStageRef = useRef<HTMLDivElement>(null);
+  const selfViewRef = useRef<HTMLDivElement>(null);
+  const selfViewDrag = useDraggablePosition(selfViewRef, videoStageRef);
   const wantsToSearchRef = useRef(false);
   const hasRequestedPreviewRef = useRef(false);
   const pendingIntentRef = useRef<PendingIntent>(null);
@@ -286,6 +291,12 @@ export function ChatExperience() {
     pendingIntentRef.current = "skip";
     matchmaking.skip();
   }, [matchmaking.skip]);
+
+  const handleSwitchCamera = useCallback(() => {
+    void localMedia.switchCamera().then((track) => {
+      if (track) void webrtc.replaceVideoTrack(track);
+    });
+  }, [localMedia.switchCamera, webrtc.replaceVideoTrack]);
 
   const handleConnectionFailed = useCallback(() => {
     const sessionId = matchmaking.sessionId;
@@ -592,7 +603,7 @@ export function ChatExperience() {
       <>
         <LiveRegion message={t("connectedAnnouncement")} />
         <div className="fixed inset-0 z-50 flex overflow-hidden lg:flex-row">
-          <VideoStage className="flex-1">
+          <VideoStage ref={videoStageRef} className="flex-1">
             <VideoTile
               stream={webrtc.remoteStream}
               label={t("stranger")}
@@ -629,7 +640,20 @@ export function ChatExperience() {
                 onClick={() => setIsMobileChatOpen(true)}
               />
             </div>
-            <div className="absolute bottom-40 right-4 sm:bottom-44 sm:right-8">
+            <div
+              ref={selfViewRef}
+              className={cn(
+                "absolute bottom-40 right-4 touch-none sm:bottom-44 sm:right-8",
+                selfViewDrag.isDragging ? "cursor-grabbing" : "cursor-grab",
+              )}
+              style={{
+                transform: `translate3d(${selfViewDrag.position.x}px, ${selfViewDrag.position.y}px, 0)`,
+              }}
+              onPointerDown={(event) => {
+                if (event.target instanceof Element && event.target.closest("button")) return;
+                selfViewDrag.onPointerDown(event);
+              }}
+            >
               <VideoTile
                 variant="thumbnail"
                 stream={localMedia.stream}
@@ -647,6 +671,16 @@ export function ChatExperience() {
                 onClick={localMedia.toggleSelfViewMirrored}
                 className="absolute -top-2 -left-2"
               />
+              {localMedia.canSwitchCamera && (
+                <IconButton
+                  icon={<SwitchCamera size={14} />}
+                  label={t("switchCamera")}
+                  size="sm"
+                  variant="secondary"
+                  onClick={handleSwitchCamera}
+                  className="absolute -top-2 -right-2"
+                />
+              )}
             </div>
             <CallControls
               isMicOn={localMedia.isMicOn}

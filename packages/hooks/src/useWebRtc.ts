@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import {
   ClientSocketEvent,
@@ -33,6 +33,7 @@ export interface UseWebRtcParams {
 export interface UseWebRtcResult {
   remoteStream: MediaStream | null;
   connectionState: WebRtcConnectionState;
+  replaceVideoTrack: (track: MediaStreamTrack) => Promise<boolean>;
 }
 
 export function useWebRtc(params: UseWebRtcParams): UseWebRtcResult {
@@ -169,5 +170,14 @@ export function useWebRtc(params: UseWebRtcParams): UseWebRtcResult {
     };
   }, [socket, sessionId, isInitiator, localStream, iceServers]);
 
-  return { remoteStream, connectionState };
+  const replaceVideoTrack = useCallback(async (track: MediaStreamTrack): Promise<boolean> => {
+    const peer = peerRef.current;
+    if (!peer) return false;
+    const sender = peer.getSenders().find((candidate) => candidate.track?.kind === "video");
+    if (!sender) return false;
+    await sender.replaceTrack(track);
+    return true;
+  }, []);
+
+  return { remoteStream, connectionState, replaceVideoTrack };
 }
