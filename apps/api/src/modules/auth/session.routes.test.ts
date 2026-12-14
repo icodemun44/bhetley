@@ -40,12 +40,18 @@ function callbackPathFromRedirect(location: string | undefined): string {
   return `${url.pathname}${url.search}`;
 }
 
-function extractCookieValue(setCookieHeaders: string[] | undefined, name: string): string {
-  const header = (setCookieHeaders ?? []).find((entry) => entry.startsWith(`${name}=`));
+function extractCookieValue(setCookieHeader: string | string[] | undefined, name: string): string {
+  const headers = Array.isArray(setCookieHeader)
+    ? setCookieHeader
+    : setCookieHeader
+      ? [setCookieHeader]
+      : [];
+  const header = headers.find((entry) => entry.startsWith(`${name}=`));
   if (!header) throw new Error(`expected a ${name} cookie in Set-Cookie headers`);
   const match = /^([^=]+)=([^;]+)/.exec(header);
-  if (!match) throw new Error(`could not parse ${name} cookie value`);
-  return match[2];
+  const value = match?.[2];
+  if (value === undefined) throw new Error(`could not parse ${name} cookie value`);
+  return value;
 }
 
 async function signedInAgent(

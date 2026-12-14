@@ -31,7 +31,7 @@ export function SiteHeader() {
       sticky
       brand={
         <Link href="/" aria-label="Bhetly home">
-          <Logo size={26} />
+          <Logo size={42} />
         </Link>
       }
       nav={

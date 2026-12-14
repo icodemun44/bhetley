@@ -118,7 +118,7 @@ describe("createApiClient", () => {
   it("coalesces concurrent 401s into a single refresh call", async () => {
     const client = createApiClient({ baseUrl: BASE_URL });
     let refreshAttempts = 0;
-    const followAttempts: Record<string, number> = { a: 0, b: 0 };
+    const followAttempts: Record<"a" | "b", number> = { a: 0, b: 0 };
 
     client.raw.defaults.adapter = (config: InternalAxiosRequestConfig) => {
       const key =
