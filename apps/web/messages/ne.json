@@ -148,6 +148,8 @@
     "interestsDialogTitle": "रुचिहरू",
     "addCityButton": "शहर",
     "cityDialogTitle": "शहर",
+    "cityDialogTitlePremium": "लक्षित शहर",
+    "cityDialogPremiumHint": "प्रिमियम सदस्यको रूपमा, यो शहर छनोट गर्ने प्रयोगकर्ताहरूसँग तपाईंलाई प्राथमिकताका साथ मिलान गरिन्छ।",
     "doneButton": "सम्पन्न"
   },
   "ads": {
@@ -169,11 +171,13 @@
   },
   "social": {
     "connectionsTitle": "जडानहरू",
-    "followingTab": "फलो गरिएका",
-    "followersTab": "फलोअरहरू",
-    "emptyFollowing": "तपाईंले अझै कसैलाई फलो गर्नुभएको छैन।",
-    "emptyFollowers": "अझै कसैले तपाईंलाई फलो गरेको छैन।",
-    "unfollowButton": "अनफलो गर्नुहोस्",
+    "friendsTab": "मित्रहरू",
+    "requestsTab": "अनुरोधहरू",
+    "emptyFriends": "तपाईंले अझै कसैसँग जडान गर्नुभएको छैन।",
+    "emptyRequests": "कुनै विचाराधीन अनुरोध छैन।",
+    "removeButton": "हटाउनुहोस्",
+    "acceptButton": "स्वीकार गर्नुहोस्",
+    "declineButton": "अस्वीकार गर्नुहोस्",
     "followButton": "फलो गर्नुहोस्",
     "messageButton": "सन्देश",
     "loadMore": "थप लोड गर्नुहोस्",

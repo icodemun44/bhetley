@@ -1,5 +1,5 @@
 import { Router, type Request } from "express";
-import { ParticipantKind } from "@nepchat/types";
+import { ParticipantKind } from "@bhetly/types";
 import { AppError } from "../../shared/errors/app-error.js";
 import { sendData } from "../../shared/http/respond.js";
 import { requireAuth, type RequestActor } from "../../shared/middleware/require-auth.js";
@@ -18,9 +18,14 @@ import { paymentCallbackLimiter, paymentInitiateLimiter } from "./rate-limits.js
 import {
   initiatePaymentSchema,
   paymentCallbackSchema,
+  setTargetCitySchema,
   transactionUuidParamSchema,
 } from "./schemas.js";
-import { getSubscriptionStatus } from "../usage/subscription.service.js";
+import {
+  getSubscriptionStatus,
+  hasActiveSubscription,
+  setTargetCity,
+} from "../usage/subscription.service.js";
 
 export const paymentsRouter: Router = Router();
 
@@ -83,6 +88,19 @@ paymentsRouter.get("/payments/subscription", requireAuth, async (req, res, next)
     const actor = requireUserActor(req);
     const status = await getSubscriptionStatus(actor.userId);
     sendData(res, status);
+  } catch (error) {
+    next(error);
+  }
+});
+
+paymentsRouter.patch("/payments/subscription/target-city", requireAuth, async (req, res, next) => {
+  try {
+    const actor = requireUserActor(req);
+    if (!(await hasActiveSubscription(actor.userId))) throw AppError.forbidden();
+
+    const input = setTargetCitySchema.parse(req.body);
+    await setTargetCity(actor.userId, input.city ?? null);
+    sendData(res, { targetCity: input.city ?? null });
   } catch (error) {
     next(error);
   }

@@ -1,4 +1,4 @@
-import { ChatMode, ServerSocketEvent } from "@nepchat/types";
+import { ChatMode, ServerSocketEvent } from "@bhetly/types";
 import type { AppSocketServer } from "../../shared/socket/types.js";
 import { env, isRedisRealtime } from "../../shared/config/env.js";
 import { logger } from "../../shared/logger.js";
@@ -11,7 +11,7 @@ import { isOnline } from "../presence/presence.service.js";
 import { isRegisteredParticipant, startChatSession } from "../chat-session/service.js";
 import { ALL_CHAT_MODES, type QueueEntry } from "./store/types.js";
 import { matchmakingStore, recentlyMatchedStore } from "./store/index.js";
-import { isAcceptablePair, isPreferenceMatch } from "./compatibility.js";
+import { isAcceptablePair, isPreferenceMatch, isTargetCityBoostMatch } from "./compatibility.js";
 import { registerPair } from "./registry.js";
 
 let pairingTimer: ReturnType<typeof setInterval> | null = null;
@@ -63,6 +63,9 @@ async function findCandidatePair(
   mode: ChatMode,
 ): Promise<[QueueEntry, QueueEntry] | null> {
   const queue = await matchmakingStore.queueSnapshot(mode);
+
+  const boostMatch = await findValidPair(io, queue, isTargetCityBoostMatch);
+  if (boostMatch) return boostMatch;
 
   const preferenceMatch = await findValidPair(io, queue, isPreferenceMatch);
   if (preferenceMatch) return preferenceMatch;

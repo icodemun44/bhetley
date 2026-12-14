@@ -1,11 +1,17 @@
 import type { Prisma, Subscription, SubscriptionEvent } from "@prisma/client";
-import { SubscriptionEventType, SubscriptionStatus, type SubscriptionPlan } from "@nepchat/types";
+import {
+  SubscriptionEventType,
+  SubscriptionStatus,
+  type NepalCity,
+  type SubscriptionPlan,
+} from "@bhetly/types";
 import { prisma } from "../../shared/prisma/client.js";
 
 export interface SubscriptionStatusResult {
   isActive: boolean;
   plan: SubscriptionPlan | null;
   currentPeriodEnd: Date | null;
+  targetCity: NepalCity | null;
 }
 
 export async function getSubscriptionStatus(userId: string): Promise<SubscriptionStatusResult> {
@@ -14,6 +20,7 @@ export async function getSubscriptionStatus(userId: string): Promise<Subscriptio
     isActive: isSubscriptionActive(subscription),
     plan: subscription?.plan ?? null,
     currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
+    targetCity: isSubscriptionActive(subscription) ? (subscription?.targetCity ?? null) : null,
   };
 }
 
@@ -30,6 +37,17 @@ export async function hasActiveSubscription(userId: string | null): Promise<bool
   if (!userId) return false;
   const subscription = await prisma.subscription.findUnique({ where: { userId } });
   return isSubscriptionActive(subscription);
+}
+
+export async function getTargetCity(userId: string | null): Promise<NepalCity | null> {
+  if (!userId) return null;
+  const subscription = await prisma.subscription.findUnique({ where: { userId } });
+  if (!isSubscriptionActive(subscription)) return null;
+  return subscription?.targetCity ?? null;
+}
+
+export async function setTargetCity(userId: string, city: NepalCity | null): Promise<void> {
+  await prisma.subscription.update({ where: { userId }, data: { targetCity: city } });
 }
 
 export function activeSubscriptionUserFilter(now: Date = new Date()): Prisma.UserWhereInput {

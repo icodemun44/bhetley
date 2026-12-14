@@ -364,6 +364,7 @@ model Subscription {
   plan             SubscriptionPlan   @default(PREMIUM_MONTHLY)
   status           SubscriptionStatus @default(ACTIVE)
   currentPeriodEnd DateTime?
+  targetCity       NepalCity?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
@@ -385,6 +386,31 @@ enum SubscriptionStatus {
   CANCELLED
 
   @@map("subscription_status")
+}
+
+enum NepalCity {
+  KATHMANDU
+  POKHARA
+  LALITPUR
+  BHAKTAPUR
+  BIRATNAGAR
+  BIRGUNJ
+  DHARAN
+  BUTWAL
+  NEPALGUNJ
+  HETAUDA
+  DHANGADHI
+  ITAHARI
+  JANAKPUR
+  BHARATPUR
+  GHORAHI
+  TULSIPUR
+  BHAIRAHAWA
+  SURKHET
+  ILAM
+  DAMAK
+
+  @@map("nepal_city")
 }
 
 enum AdNetwork {

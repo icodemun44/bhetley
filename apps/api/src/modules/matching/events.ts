@@ -4,13 +4,14 @@ import {
   ServerSocketEvent,
   SessionEndReason,
   SocketErrorCode,
-} from "@nepchat/types";
+} from "@bhetly/types";
 import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
 import { logger } from "../../shared/logger.js";
 import { endChatSession } from "../chat-session/service.js";
 import { clearExpectationsForSession } from "../moderation/sampling-tracker.js";
 import { fileReport } from "../safety/report.service.js";
 import { reportSchema } from "../safety/schemas.js";
+import { getTargetCity } from "../usage/subscription.service.js";
 import {
   dequeueBySocketId,
   enqueue,
@@ -80,6 +81,7 @@ export function registerMatchingHandlers(io: AppSocketServer, socket: AppSocket)
       }
 
       try {
+        const targetCity = await getTargetCity(socket.data.actor.userId);
         await enqueue({
           socketId: socket.id,
           participantId,
@@ -87,6 +89,7 @@ export function registerMatchingHandlers(io: AppSocketServer, socket: AppSocket)
           joinedAt: Date.now(),
           interests: parsed.data.interests ?? [],
           city: parsed.data.city ?? null,
+          targetCity,
         });
       } catch (error) {
         logger.error({ err: error, participantId }, "matchmaking:join failed");

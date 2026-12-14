@@ -1,4 +1,4 @@
-import { ChatMode, type Interest, type NepalCity } from "@nepchat/types";
+import { ChatMode, type Interest, type NepalCity } from "@bhetly/types";
 
 export const ALL_CHAT_MODES: readonly ChatMode[] = [ChatMode.Video, ChatMode.Text];
 
@@ -9,6 +9,7 @@ export interface QueueEntry {
   joinedAt: number;
   interests: Interest[];
   city: NepalCity | null;
+  targetCity: NepalCity | null;
 }
 
 export interface ActivePair {

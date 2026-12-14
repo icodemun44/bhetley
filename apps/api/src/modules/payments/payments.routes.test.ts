@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
-import { ParticipantKind } from "@nepchat/types";
-import { hashForLookup, signHmacSha256 } from "@nepchat/utils";
+import { ParticipantKind } from "@bhetly/types";
+import { hashForLookup, signHmacSha256 } from "@bhetly/utils";
 import { createApp } from "../../app.js";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
@@ -217,7 +217,12 @@ describe("GET /payments/subscription", () => {
     const response = await request(app).get("/payments/subscription").set("Cookie", user.cookie);
 
     expect(response.status).toBe(200);
-    expect(response.body.data).toEqual({ isActive: false, plan: null, currentPeriodEnd: null });
+    expect(response.body.data).toEqual({
+      isActive: false,
+      plan: null,
+      currentPeriodEnd: null,
+      targetCity: null,
+    });
   });
 
   it("reports an active subscription once granted", async () => {
@@ -254,6 +259,57 @@ describe("GET /payments/subscription", () => {
     const response = await request(app).get("/payments/subscription").set("Cookie", user.cookie);
 
     expect(response.body.data.isActive).toBe(false);
+  });
+});
+
+describe("PATCH /payments/subscription/target-city", () => {
+  it("rejects an unauthenticated request", async () => {
+    const response = await request(app)
+      .patch("/payments/subscription/target-city")
+      .send({ city: "POKHARA" });
+    expect(response.body.error.code).toBe("UNAUTHORIZED");
+  });
+
+  it("rejects a signed-in user with no active subscription", async () => {
+    const user = await newAuthenticatedUser("target-city-non-premium");
+
+    const response = await request(app)
+      .patch("/payments/subscription/target-city")
+      .set("Cookie", user.cookie)
+      .send({ city: "POKHARA" });
+
+    expect(response.body.error.code).toBe("FORBIDDEN");
+  });
+
+  it("persists a premium user's target city and it round-trips through GET /payments/subscription", async () => {
+    const user = await newAuthenticatedUser("target-city-premium");
+    await prisma.subscription.create({
+      data: {
+        userId: user.id,
+        plan: "PREMIUM_MONTHLY",
+        status: "ACTIVE",
+        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      },
+    });
+
+    const patchResponse = await request(app)
+      .patch("/payments/subscription/target-city")
+      .set("Cookie", user.cookie)
+      .send({ city: "POKHARA" });
+
+    expect(patchResponse.status).toBe(200);
+    expect(patchResponse.body.data.targetCity).toBe("POKHARA");
+
+    const getResponse = await request(app).get("/payments/subscription").set("Cookie", user.cookie);
+    expect(getResponse.body.data.targetCity).toBe("POKHARA");
+
+    const clearResponse = await request(app)
+      .patch("/payments/subscription/target-city")
+      .set("Cookie", user.cookie)
+      .send({ city: null });
+
+    expect(clearResponse.status).toBe(200);
+    expect(clearResponse.body.data.targetCity).toBeNull();
   });
 });
 

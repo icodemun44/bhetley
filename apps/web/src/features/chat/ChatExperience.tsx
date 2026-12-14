@@ -13,7 +13,7 @@ import {
   type ReportReason,
   SessionEndReason,
   SponsorBannerSlot,
-} from "@nepchat/types";
+} from "@bhetly/types";
 import {
   LocalMediaStatus,
   MatchmakingStatus,
@@ -27,8 +27,8 @@ import {
   useUsage,
   useWebRtc,
   WebRtcConnectionState,
-} from "@nepchat/hooks";
-import { ApiRequestError, type RelationshipStatus } from "@nepchat/client";
+} from "@bhetly/hooks";
+import { ApiRequestError, type RelationshipStatus } from "@bhetly/client";
 import {
   AlertCircle,
   CheckCircle2,
@@ -56,6 +56,7 @@ import {
   cn,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -66,7 +67,7 @@ import {
   Spinner,
   VideoStage,
   VideoTile,
-} from "@nepchat/design-system";
+} from "@bhetly/design-system";
 import { apiClient, API_BASE_URL } from "@/lib/api-client";
 import { ME_QUERY_KEY, meQueryOptions, useMe } from "@/features/auth/useMe";
 import { RewardedAdDialog } from "@/features/ads/RewardedAdDialog";
@@ -83,7 +84,7 @@ import { useDraggablePosition } from "./useDraggablePosition";
 
 type PendingIntent = "skip" | "leave" | null;
 
-const MATCH_PREFERENCES_STORAGE_KEY = "nepchat:match-preferences";
+const MATCH_PREFERENCES_STORAGE_KEY = "bhetly:match-preferences";
 const WEBRTC_CONNECT_TIMEOUT_MS = 25_000;
 const CONNECTED_TOAST_DURATION_MS = 3000;
 
@@ -135,6 +136,15 @@ export function ChatExperience() {
 
   const meQuery = useMe();
   const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
+  const subscriptionQuery = useQuery({
+    queryKey: ["payments", "subscription"],
+    queryFn: () => apiClient.payments.getSubscriptionStatus(),
+    enabled: isSignedIn,
+  });
+  const isPremium = subscriptionQuery.data?.isActive ?? false;
+  const setTargetCityMutation = useMutation({
+    mutationFn: (nextCity: NepalCity | null) => apiClient.payments.setTargetCity(nextCity),
+  });
   const allowFollowMutation = useMutation({
     mutationFn: apiClient.auth.updateProfile,
     onSuccess: (result) => {
@@ -214,6 +224,12 @@ export function ChatExperience() {
     setInterests(stored.interests);
     setCity(stored.city);
   }, []);
+
+  useEffect(() => {
+    if (!isPremium) return;
+    if (subscriptionQuery.data?.targetCity === undefined) return;
+    setCity(subscriptionQuery.data.targetCity);
+  }, [isPremium, subscriptionQuery.data?.targetCity]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -938,11 +954,21 @@ export function ChatExperience() {
         <Dialog open={isCityDialogOpen} onOpenChange={setIsCityDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>{t("cityDialogTitle")}</DialogTitle>
+              <DialogTitle>
+                {isPremium ? t("cityDialogTitlePremium") : t("cityDialogTitle")}
+              </DialogTitle>
+              {isPremium && <DialogDescription>{t("cityDialogPremiumHint")}</DialogDescription>}
             </DialogHeader>
             <CityPicker city={city} onChangeCity={setCity} />
             <DialogFooter>
-              <Button onClick={() => setIsCityDialogOpen(false)}>{t("doneButton")}</Button>
+              <Button
+                onClick={() => {
+                  setIsCityDialogOpen(false);
+                  if (isPremium) setTargetCityMutation.mutate(city);
+                }}
+              >
+                {t("doneButton")}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

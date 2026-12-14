@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { ChatMode } from "@nepchat/types";
+import { ChatMode } from "@bhetly/types";
 import { closeRedis, getRedis } from "../../../shared/redis/redis.client.js";
 import { redisKeys } from "../../../shared/redis/redis.keys.js";
 import { flushTestRedis, redisTestsEnabled } from "../../../shared/redis/redis.test-helpers.js";
@@ -14,6 +14,7 @@ function entry(socketId: string, participantId: string): QueueEntry {
     joinedAt: Date.now(),
     interests: [],
     city: null,
+    targetCity: null,
   };
 }
 

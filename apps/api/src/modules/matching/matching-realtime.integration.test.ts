@@ -5,23 +5,31 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   ChatMode,
   ClientSocketEvent,
+  Interest,
+  NepalCity,
+  ParticipantKind,
   ReportReason,
   ServerSocketEvent,
   SessionEndReason,
   type MatchedPayload,
   type SessionEndedPayload,
   type WebrtcOfferPayload,
-} from "@nepchat/types";
+} from "@bhetly/types";
+import { hashForLookup } from "@bhetly/utils";
 import { createSocketServer, shutdownSocketServer } from "../../socket-server.js";
 import type { AppSocketServer } from "../../shared/socket/types.js";
+import { env } from "../../shared/config/env.js";
 import { createGuestParticipant } from "../auth/guest.service.js";
 import { encodeGuestCookie, GUEST_COOKIE_NAME } from "../auth/guest-cookie.js";
+import { issueSession } from "../auth/session.service.js";
+import { ACCESS_TOKEN_COOKIE_NAME } from "../auth/session-cookies.js";
 import { prisma } from "../../shared/prisma/client.js";
 
 let httpServer: HttpServer;
 let io: AppSocketServer;
 let baseUrl: string;
 const createdParticipantIds: string[] = [];
+const createdUserIds: string[] = [];
 
 beforeAll(async () => {
   httpServer = createServer();
@@ -51,6 +59,9 @@ afterAll(async () => {
   await prisma.anonymousIdentity.deleteMany({
     where: { participantId: { in: createdParticipantIds } },
   });
+  await prisma.subscription.deleteMany({ where: { userId: { in: createdUserIds } } });
+  await prisma.authSession.deleteMany({ where: { userId: { in: createdUserIds } } });
+  await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
   await prisma.participant.deleteMany({ where: { id: { in: createdParticipantIds } } });
 });
 
@@ -64,6 +75,46 @@ async function connectAsGuest(): Promise<GuestClient> {
   createdParticipantIds.push(participant.id);
 
   const cookie = `${GUEST_COOKIE_NAME}=${encodeGuestCookie(participant.id)}`;
+  const socket = ioClient(baseUrl, {
+    transports: ["websocket"],
+    extraHeaders: { Cookie: cookie },
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    socket.once("connect", () => resolve());
+    socket.once("connect_error", reject);
+  });
+
+  return { socket, participantId: participant.id };
+}
+
+async function connectAsPremiumUser(label: string, targetCity: NepalCity): Promise<GuestClient> {
+  const participant = await prisma.participant.create({ data: { kind: ParticipantKind.User } });
+  createdParticipantIds.push(participant.id);
+
+  const phone = `+977-matching-${participant.id}`;
+  const user = await prisma.user.create({
+    data: {
+      participantId: participant.id,
+      phoneHash: hashForLookup(phone, env.HASH_SECRET),
+      phoneEncrypted: "encrypted",
+      nickname: label,
+    },
+  });
+  createdUserIds.push(user.id);
+
+  await prisma.subscription.create({
+    data: {
+      userId: user.id,
+      plan: "PREMIUM_MONTHLY",
+      status: "ACTIVE",
+      currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      targetCity,
+    },
+  });
+
+  const session = await issueSession(user, { ip: "127.0.0.1", userAgent: null });
+  const cookie = `${ACCESS_TOKEN_COOKIE_NAME}=${session.accessToken}`;
   const socket = ioClient(baseUrl, {
     transports: ["websocket"],
     extraHeaders: { Cookie: cookie },
@@ -162,5 +213,47 @@ describe("matching + realtime signaling", () => {
     b.socket.emit(ClientSocketEvent.LeaveQueue);
     a.socket.close();
     b.socket.close();
+  });
+
+  it("prioritizes a premium user's target city over a same-interest competitor", async () => {
+    const interestCompetitor = await connectAsGuest();
+    const cityMatch = await connectAsGuest();
+    const premium = await connectAsPremiumUser("target-city-premium", NepalCity.Pokhara);
+
+    const matchedPremium = waitForEvent<MatchedPayload>(premium.socket, ServerSocketEvent.Matched);
+    const matchedCityMatch = waitForEvent<MatchedPayload>(
+      cityMatch.socket,
+      ServerSocketEvent.Matched,
+    );
+
+    let interestCompetitorMatched = false;
+    interestCompetitor.socket.once(ServerSocketEvent.Matched, () => {
+      interestCompetitorMatched = true;
+    });
+
+    interestCompetitor.socket.emit(ClientSocketEvent.JoinQueue, {
+      mode: ChatMode.Video,
+      interests: [Interest.Music],
+    });
+    cityMatch.socket.emit(ClientSocketEvent.JoinQueue, {
+      mode: ChatMode.Video,
+      city: NepalCity.Pokhara,
+    });
+    premium.socket.emit(ClientSocketEvent.JoinQueue, {
+      mode: ChatMode.Video,
+      interests: [Interest.Music],
+    });
+
+    const [payloadPremium, payloadCityMatch] = await Promise.all([
+      matchedPremium,
+      matchedCityMatch,
+    ]);
+    expect(payloadPremium.sessionId).toBe(payloadCityMatch.sessionId);
+    expect(interestCompetitorMatched).toBe(false);
+
+    interestCompetitor.socket.emit(ClientSocketEvent.LeaveQueue);
+    interestCompetitor.socket.close();
+    cityMatch.socket.close();
+    premium.socket.close();
   });
 });

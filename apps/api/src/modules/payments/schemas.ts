@@ -1,8 +1,13 @@
 import { z } from "zod";
+import { citySchema } from "../matching/schemas.js";
 import { PURCHASABLE_SUBSCRIPTION_PLANS } from "./plan-config.js";
 
 export const initiatePaymentSchema = z.object({
   plan: z.enum(PURCHASABLE_SUBSCRIPTION_PLANS),
+});
+
+export const setTargetCitySchema = z.object({
+  city: citySchema.nullable(),
 });
 
 export const paymentCallbackSchema = z.object({

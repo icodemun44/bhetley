@@ -1,4 +1,4 @@
-import type { PaymentStatus, SubscriptionPlan } from "@nepchat/types";
+import type { NepalCity, PaymentStatus, SubscriptionPlan } from "@bhetly/types";
 import type { ApiClientCore } from "./create-api-client.js";
 
 export interface SubscriptionPlanOption {
@@ -42,6 +42,7 @@ export interface SubscriptionStatusResult {
   isActive: boolean;
   plan: SubscriptionPlan | null;
   currentPeriodEnd: string | null;
+  targetCity: NepalCity | null;
 }
 
 export function createPaymentsApi(client: ApiClientCore) {
@@ -60,6 +61,11 @@ export function createPaymentsApi(client: ApiClientCore) {
     },
     getSubscriptionStatus() {
       return client.get<SubscriptionStatusResult>("/payments/subscription");
+    },
+    setTargetCity(city: NepalCity | null) {
+      return client.patch<{ targetCity: NepalCity | null }>("/payments/subscription/target-city", {
+        city,
+      });
     },
   };
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ChatMode, Interest, NepalCity } from "@nepchat/types";
+import { ChatMode, Interest, NepalCity } from "@bhetly/types";
 
 const MAX_INTERESTS_PER_JOIN = 5;
 
@@ -18,7 +18,7 @@ const interestSchema = z.enum([
   Interest.Fitness,
 ]);
 
-const citySchema = z.enum([
+export const citySchema = z.enum([
   NepalCity.Kathmandu,
   NepalCity.Pokhara,
   NepalCity.Lalitpur,

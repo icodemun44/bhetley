@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ChatMode, Interest, NepalCity } from "@nepchat/types";
+import { ChatMode, Interest, NepalCity } from "@bhetly/types";
 import type { QueueEntry } from "./store/types.js";
-import { isAcceptablePair, isPreferenceMatch } from "./compatibility.js";
+import { isAcceptablePair, isPreferenceMatch, isTargetCityBoostMatch } from "./compatibility.js";
 
 function entry(overrides: Partial<QueueEntry> = {}): QueueEntry {
   return {
@@ -11,6 +11,7 @@ function entry(overrides: Partial<QueueEntry> = {}): QueueEntry {
     joinedAt: Date.now(),
     interests: [],
     city: null,
+    targetCity: null,
     ...overrides,
   };
 }
@@ -42,6 +43,33 @@ describe("isPreferenceMatch", () => {
     const a = entry({ interests: [Interest.Music], city: NepalCity.Pokhara });
     const b = entry({ interests: [Interest.Sports], city: NepalCity.Kathmandu });
     expect(isPreferenceMatch(a, b)).toBe(false);
+  });
+});
+
+describe("isTargetCityBoostMatch", () => {
+  it("is true when the other side's city equals a premium side's target city", () => {
+    const premium = entry({ targetCity: NepalCity.Pokhara });
+    const seeker = entry({ city: NepalCity.Pokhara });
+    expect(isTargetCityBoostMatch(premium, seeker)).toBe(true);
+    expect(isTargetCityBoostMatch(seeker, premium)).toBe(true);
+  });
+
+  it("is false when the target city doesn't match the other side's city", () => {
+    const premium = entry({ targetCity: NepalCity.Pokhara });
+    const seeker = entry({ city: NepalCity.Kathmandu });
+    expect(isTargetCityBoostMatch(premium, seeker)).toBe(false);
+  });
+
+  it("is false when neither side has a target city, even if interests match", () => {
+    const a = entry({ interests: [Interest.Music], city: NepalCity.Pokhara });
+    const b = entry({ interests: [Interest.Music], city: NepalCity.Pokhara });
+    expect(isTargetCityBoostMatch(a, b)).toBe(false);
+  });
+
+  it("is false when the premium side's target city has no queued match", () => {
+    const premium = entry({ targetCity: NepalCity.Pokhara });
+    const other = entry({ city: null });
+    expect(isTargetCityBoostMatch(premium, other)).toBe(false);
   });
 });
 
