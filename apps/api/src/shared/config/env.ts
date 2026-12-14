@@ -125,7 +125,7 @@ const envSchema = z.object({
   ESEWA_MODE: z.enum([EsewaMode.Sandbox, EsewaMode.Production]).default(EsewaMode.Sandbox),
   ESEWA_PRODUCT_CODE: z.string().optional(),
   ESEWA_SECRET_KEY: z.string().optional(),
-  SUBSCRIPTION_PREMIUM_MONTHLY_PRICE_NPR: z.coerce.number().int().positive().default(499),
+  SUBSCRIPTION_PREMIUM_MONTHLY_PRICE_NPR: z.coerce.number().int().positive().default(350),
   PAYMENT_ATTEMPT_EXPIRY_MINUTES: z.coerce.number().int().positive().default(30),
   COIN_TO_NPR_RATE: z.coerce.number().int().positive().default(1),
 
