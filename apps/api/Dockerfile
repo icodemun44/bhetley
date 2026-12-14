@@ -17,7 +17,7 @@ COPY --from=pruner /app/tsconfig.base.json ./tsconfig.base.json
 RUN pnpm --filter @nepchat/api exec prisma generate
 RUN pnpm turbo run build --filter=@nepchat/api
 RUN pnpm --filter @nepchat/api deploy --prod --legacy /app/deploy
-RUN cd /app/deploy && npx --yes prisma@6.19.3 generate
+RUN cd /app/deploy && npx prisma generate
 RUN find /app/deploy/node_modules -iname '*onnxruntime_providers_cuda*' -delete \
   && find /app/deploy/node_modules -iname '*onnxruntime_providers_tensorrt*' -delete
 
@@ -33,4 +33,4 @@ COPY --from=builder --chown=nepchat:nepchat /app/deploy .
 USER nepchat
 ENV NODE_ENV=production
 EXPOSE 4000
-CMD ["sh", "-c", "npx --yes prisma@6.19.3 migrate deploy && node dist/server.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]

@@ -1,10 +1,11 @@
 import { UserRole } from "@nepchat/types";
+import { envOrDefault } from "@nepchat/utils";
 import type { AuthUser } from "@nepchat/client";
 
 const DEFAULT_ADMIN_URL = "http://localhost:5173";
 
 export function getAdminUrl(): string {
-  return process.env.NEXT_PUBLIC_ADMIN_URL ?? DEFAULT_ADMIN_URL;
+  return envOrDefault(process.env.NEXT_PUBLIC_ADMIN_URL, DEFAULT_ADMIN_URL);
 }
 
 export function getDefaultRouteForUser(user: AuthUser): string {

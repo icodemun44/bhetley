@@ -14,9 +14,10 @@ describe("getIceServers", () => {
 
     expect(payload.relayOnly).toBe(true);
     expect(payload.iceServers).toHaveLength(2);
-    const turnEntry = payload.iceServers[1];
-    expect(turnEntry.username).toMatch(/^\d+:participant-1$/);
-    expect(turnEntry.credential).toBeTruthy();
+    const turnEntry = payload.iceServers.at(1);
+    expect(turnEntry).toBeDefined();
+    expect(turnEntry?.username).toMatch(/^\d+:participant-1$/);
+    expect(turnEntry?.credential).toBeTruthy();
   });
 
   it("fetches credentials from Metered's API when TURN_PROVIDER=metered", async () => {

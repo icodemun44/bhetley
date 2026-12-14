@@ -13,7 +13,7 @@ const REDACTED_PATHS = [
   "*.signature",
 ];
 
-const usePrettyTransport = !isProduction && !isTest;
+const usePrettyTransport = !isProduction && !isTest && Boolean(process.stdout.isTTY);
 
 export const logger = pino({
   level: env.LOG_LEVEL,

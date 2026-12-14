@@ -136,3 +136,31 @@ web too.
 - Confirm the admin-bootstrap email became `SUPER_ADMIN` (no deployed admin
   UI to check this in for now — ask Claude to verify via a one-off DB query
   against the Neon database if you want confirmation).
+
+## Gotchas already hit and fixed (don't rediscover these)
+
+- **Render free tier supports neither `preDeployCommand` nor a Docker
+  `startCommand` override.** The migration runs from the image's own `CMD`
+  instead (`apps/api/Dockerfile`).
+- **The runtime container runs as a non-root user with no writable home
+  directory.** `npx --yes <pkg>@version` tries to write a download cache
+  there and crashes with `EACCES` on every boot. Fixed by making `prisma` a
+  real dependency (not dev) so it's already installed locally - `npx prisma`
+  resolves it from `node_modules` instead of fetching anything.
+- **The logger picked `pino-pretty`** (a devDependency, correctly excluded
+  from the production install) **whenever `NODE_ENV !== production`**, which
+  fires for this deployment on purpose. Fixed by also requiring
+  `process.stdout.isTTY` - a container never has one, regardless of
+  `NODE_ENV`.
+- **An env var saved as an empty string on a dashboard is not the same as
+  unset.** `?? fallback` only catches `null`/`undefined`. `apps/web`'s
+  `SITE_URL` was saved as `""` rather than left blank, which fed straight
+  into `new URL("")` in the root layout and 500'd every single page. Fixed
+  with a shared `envOrDefault()` helper (`packages/utils`) that treats `""`
+  the same as unset. If you ever see every page 500 with a generic Next.js
+  error page after a deploy that otherwise built fine, check for this first.
+- **Before pushing a Dockerfile/runtime change again, build and run it
+  locally first**: `docker build -f apps/api/Dockerfile -t bhetley-api-test .`
+  then `docker run` it with the real env vars against the real Neon
+  database. This caught both container crashes above before burning a
+  Render deploy cycle on each.
