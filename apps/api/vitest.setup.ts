@@ -9,5 +9,6 @@ process.env.AD_REWARD_SIGNING_SECRET ??= "test-ad-reward-signing-secret-at-least
 process.env.OAUTH_STATE_SIGNING_SECRET ??= "test-oauth-state-signing-secret-at-least-32-chars";
 process.env.GOOGLE_OAUTH_MODE = "mock";
 process.env.LOG_LEVEL ??= "silent";
+process.env.FEATURE_ADS ??= "true";
 process.env.REALTIME_DRIVER ??= process.env.REDIS_URL ? "redis" : "memory";
 process.env.REDIS_KEY_PREFIX ??= "nepchat-test:";

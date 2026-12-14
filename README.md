@@ -155,17 +155,23 @@ environment with Zod at boot and refuses to start on invalid config.
 
 ### GitHub Variables (CI only)
 
-CI has no real services, so `.github/workflows/ci.yml` reads placeholder values from repo
-**Settings → Secrets and variables → Actions → Variables**. These are not secrets — nothing they
-point to is reachable — so they are Variables, not Secrets. The workflow falls back to working
-defaults if they are never set.
+`.github/workflows/ci.yml` runs its own Postgres and Redis service containers and
+addresses them directly (`localhost:5432` / `localhost:6379`) — `DATABASE_URL`, `DIRECT_URL`,
+and `REDIS_URL` are fixed in the workflow, not configurable. Migrations are applied with
+`db:deploy` before the test step.
 
-| Variable          | Example value                                                            |
-| ----------------- | ------------------------------------------------------------------------ |
-| `CI_DATABASE_URL` | `postgresql://nepchat:nepchat@localhost:5432/nepchat_test?schema=public` |
-| `CI_JWT_SECRET`   | any string ≥ 32 characters                                               |
-| `CI_API_URL`      | `http://localhost:4000`                                                  |
-| `CI_SITE_URL`     | `http://localhost:3000`                                                  |
+The remaining placeholder values are read from repo **Settings → Secrets and variables →
+Actions → Variables** and fall back to working defaults if unset. They are Variables, not
+Secrets — nothing they point to is reachable.
+
+| Variable        | Example value              |
+| --------------- | -------------------------- |
+| `CI_JWT_SECRET` | any string ≥ 32 characters |
+| `CI_API_URL`    | `http://localhost:4000`    |
+| `CI_SITE_URL`   | `http://localhost:3000`    |
+
+A previously documented `CI_DATABASE_URL` variable is no longer used — delete it if set; a
+stale value (e.g. pointing at port 5433) will otherwise just be ignored.
 
 ## Code Quality & Commits
 

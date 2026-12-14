@@ -10,13 +10,17 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DATABASE_URL: ${{ vars.CI_DATABASE_URL || 'postgresql://nepchat:nepchat@localhost:5432/nepchat_test?schema=public' }}
+  # The postgres and redis services below are what CI runs against - address them
+  # directly rather than through repo variables, which have pointed at ports that
+  # do not exist in CI.
+  DATABASE_URL: postgresql://nepchat:nepchat@localhost:5432/nepchat_test?schema=public
+  DIRECT_URL: postgresql://nepchat:nepchat@localhost:5432/nepchat_test?schema=public
+  REDIS_URL: redis://localhost:6379
+  REALTIME_DRIVER: memory
   JWT_SECRET: ${{ vars.CI_JWT_SECRET || 'ci-placeholder-secret-not-used-for-anything-real' }}
   API_URL: ${{ vars.CI_API_URL || 'http://localhost:4000' }}
   SITE_URL: ${{ vars.CI_SITE_URL || 'http://localhost:3000' }}
   OTP_PROVIDER: mock
-  REDIS_URL: redis://localhost:6379
-  REALTIME_DRIVER: memory
 
 jobs:
   verify:
@@ -60,6 +64,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm --filter @nepchat/api db:generate
+
+      - run: pnpm --filter @nepchat/api db:deploy
 
       - run: pnpm typecheck
 
