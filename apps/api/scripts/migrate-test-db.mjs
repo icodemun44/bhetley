@@ -17,7 +17,7 @@ const testUrl = devUrl.replace(/^(postgresql:\/\/[^/]+\/)([^/?]+)/, "$1$2_test")
 const result = spawnSync("pnpm", ["exec", "prisma", "migrate", "deploy"], {
   stdio: "inherit",
   shell: true,
-  env: { ...process.env, DATABASE_URL: testUrl },
+  env: { ...process.env, DATABASE_URL: testUrl, DIRECT_URL: testUrl },
 });
 
 process.exit(result.status ?? 1);

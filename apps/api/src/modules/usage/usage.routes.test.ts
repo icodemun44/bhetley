@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import request from "supertest";
-import { ParticipantKind, UserRole } from "@nepchat/types";
+import { ParticipantKind, SponsorBannerSlot, UserRole } from "@nepchat/types";
 import { hashForLookup, signHmacSha256 } from "@nepchat/utils";
 import { createApp } from "../../app.js";
 import { env } from "../../shared/config/env.js";
@@ -10,7 +10,8 @@ import { createGuestParticipant } from "../auth/guest.service.js";
 import { issueSession } from "../auth/session.service.js";
 import { ACCESS_TOKEN_COOKIE_NAME } from "../auth/session-cookies.js";
 import { buildAdRewardSignaturePayload } from "./ad-reward.service.js";
-import { updateFreeDailySeconds, updateSponsorBanner } from "./platform-config.service.js";
+import { updateFreeDailySeconds } from "./platform-config.service.js";
+import { updateSponsorBanner } from "./sponsor-banner.service.js";
 
 const app = createApp();
 const createdParticipantIds: string[] = [];
@@ -105,30 +106,39 @@ async function createAdminCookie(): Promise<string> {
   return `${ACCESS_TOKEN_COOKIE_NAME}=${session.accessToken}`;
 }
 
-describe("GET/PATCH /admin/sponsor-banner and GET /platform-config/public", () => {
+describe("GET/PATCH /admin/sponsor-banners/:slot and GET /platform-config/public", () => {
   afterEach(async () => {
-    await updateSponsorBanner({ enabled: false, text: null, linkUrl: null });
+    await updateSponsorBanner(SponsorBannerSlot.Lobby, {
+      enabled: false,
+      text: null,
+      linkUrl: null,
+    });
+    await updateSponsorBanner(SponsorBannerSlot.Chat, {
+      enabled: false,
+      text: null,
+      linkUrl: null,
+    });
   });
 
-  it("rejects a non-admin from updating the banner", async () => {
+  it("rejects a non-admin from updating a banner slot", async () => {
     const response = await request(app)
-      .patch("/admin/sponsor-banner")
+      .patch(`/admin/sponsor-banners/${SponsorBannerSlot.Lobby}`)
       .send({ enabled: true, text: "Sponsored by Acme", linkUrl: "https://acme.example" });
     expect(response.body.error.code).toBe("UNAUTHORIZED");
   });
 
-  it("lets an admin set the banner, and it's visible on the public endpoint", async () => {
+  it("lets an admin set the lobby banner, and it's visible on the public endpoint", async () => {
     const cookie = await createAdminCookie();
 
     const patchResponse = await request(app)
-      .patch("/admin/sponsor-banner")
+      .patch(`/admin/sponsor-banners/${SponsorBannerSlot.Lobby}`)
       .set("Cookie", cookie)
       .send({ enabled: true, text: "Sponsored by Acme", linkUrl: "https://acme.example" });
     expect(patchResponse.status).toBe(200);
     expect(patchResponse.body.data.enabled).toBe(true);
 
     const publicResponse = await request(app).get("/platform-config/public");
-    expect(publicResponse.body.data.sponsorBanner).toEqual({
+    expect(publicResponse.body.data.sponsorBanners[SponsorBannerSlot.Lobby]).toEqual({
       enabled: true,
       text: "Sponsored by Acme",
       linkUrl: "https://acme.example",
@@ -141,33 +151,55 @@ describe("GET/PATCH /admin/sponsor-banner and GET /platform-config/public", () =
     expect(auditRow).not.toBeNull();
   });
 
+  it("keeps the lobby and chat slots independent of each other", async () => {
+    const cookie = await createAdminCookie();
+
+    await request(app)
+      .patch(`/admin/sponsor-banners/${SponsorBannerSlot.Lobby}`)
+      .set("Cookie", cookie)
+      .send({ enabled: true, text: "Lobby sponsor", linkUrl: "https://lobby.example" });
+
+    const publicResponse = await request(app).get("/platform-config/public");
+    expect(publicResponse.body.data.sponsorBanners[SponsorBannerSlot.Lobby].text).toBe(
+      "Lobby sponsor",
+    );
+    expect(publicResponse.body.data.sponsorBanners[SponsorBannerSlot.Chat]).toEqual({
+      enabled: false,
+      text: null,
+      linkUrl: null,
+    });
+  });
+
   it("rejects a javascript: link URL instead of storing it", async () => {
     const cookie = await createAdminCookie();
 
-    const response = await request(app).patch("/admin/sponsor-banner").set("Cookie", cookie).send({
-      enabled: true,
-      text: "Sponsored by Acme",
-      linkUrl: "javascript:alert(document.cookie)",
-    });
+    const response = await request(app)
+      .patch(`/admin/sponsor-banners/${SponsorBannerSlot.Lobby}`)
+      .set("Cookie", cookie)
+      .send({
+        enabled: true,
+        text: "Sponsored by Acme",
+        linkUrl: "javascript:alert(document.cookie)",
+      });
     expect(response.body.error.code).toBe("VALIDATION_FAILED");
 
     const publicResponse = await request(app).get("/platform-config/public");
-    expect(publicResponse.body.data.sponsorBanner.linkUrl).toBeNull();
+    expect(publicResponse.body.data.sponsorBanners[SponsorBannerSlot.Lobby].linkUrl).toBeNull();
   });
 
   it("hides the banner on the public endpoint once disabled", async () => {
     const cookie = await createAdminCookie();
     await request(app)
-      .patch("/admin/sponsor-banner")
+      .patch(`/admin/sponsor-banners/${SponsorBannerSlot.Lobby}`)
       .set("Cookie", cookie)
       .send({ enabled: true, text: "Sponsored by Acme", linkUrl: "https://acme.example" });
     await request(app)
-      .patch("/admin/sponsor-banner")
+      .patch(`/admin/sponsor-banners/${SponsorBannerSlot.Lobby}`)
       .set("Cookie", cookie)
       .send({ enabled: false, text: null, linkUrl: null });
 
     const publicResponse = await request(app).get("/platform-config/public");
-    expect(publicResponse.body.data.sponsorBanner.enabled).toBe(false);
+    expect(publicResponse.body.data.sponsorBanners[SponsorBannerSlot.Lobby].enabled).toBe(false);
   });
 });
 

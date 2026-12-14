@@ -1,3 +1,4 @@
+import type { SponsorBannerSlot } from "@nepchat/types";
 import type { ApiClientCore } from "./create-api-client.js";
 
 export interface PlatformConfigResult {
@@ -10,12 +11,21 @@ export interface SponsorBannerConfig {
   linkUrl: string | null;
 }
 
+export type SponsorBannersBySlot = Record<SponsorBannerSlot, SponsorBannerConfig>;
+
 export interface WatchAdResult {
   granted: boolean;
   rewardSeconds: number;
   secondsUsedToday?: number;
   effectiveDailySeconds?: number;
   remainingSeconds?: number | null;
+}
+
+export interface TodayUsageResult {
+  secondsUsedToday: number;
+  effectiveDailySeconds: number;
+  remainingSeconds: number | null;
+  isSubscribed: boolean;
 }
 
 export function createUsageApi(client: ApiClientCore) {
@@ -29,16 +39,19 @@ export function createUsageApi(client: ApiClientCore) {
     watchAd() {
       return client.post<WatchAdResult>("/usage/ad-reward/watch");
     },
-    getPublicSponsorBanner() {
+    getToday() {
+      return client.get<TodayUsageResult>("/usage/today");
+    },
+    getPublicSponsorBanners() {
       return client
-        .get<{ sponsorBanner: SponsorBannerConfig }>("/platform-config/public")
-        .then((result) => result.sponsorBanner);
+        .get<{ sponsorBanners: SponsorBannersBySlot }>("/platform-config/public")
+        .then((result) => result.sponsorBanners);
     },
-    getSponsorBanner() {
-      return client.get<SponsorBannerConfig>("/admin/sponsor-banner");
+    getSponsorBanners() {
+      return client.get<SponsorBannersBySlot>("/admin/sponsor-banners");
     },
-    updateSponsorBanner(input: SponsorBannerConfig) {
-      return client.patch<SponsorBannerConfig>("/admin/sponsor-banner", input);
+    updateSponsorBanner(slot: SponsorBannerSlot, input: SponsorBannerConfig) {
+      return client.patch<SponsorBannerConfig>(`/admin/sponsor-banners/${slot}`, input);
     },
   };
 }

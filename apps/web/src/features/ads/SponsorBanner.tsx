@@ -1,16 +1,21 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { SponsorBannerSlot } from "@nepchat/types";
 import { apiClient } from "@/lib/api-client";
 
-export function SponsorBanner() {
-  const bannerQuery = useQuery({
-    queryKey: ["sponsor-banner-public"],
-    queryFn: () => apiClient.usage.getPublicSponsorBanner(),
+export interface SponsorBannerProps {
+  slot: SponsorBannerSlot;
+}
+
+export function SponsorBanner({ slot }: SponsorBannerProps) {
+  const bannersQuery = useQuery({
+    queryKey: ["sponsor-banners-public"],
+    queryFn: () => apiClient.usage.getPublicSponsorBanners(),
     staleTime: 5 * 60 * 1000,
   });
 
-  const banner = bannerQuery.data;
+  const banner = bannersQuery.data?.[slot];
   if (!banner?.enabled || !banner.text) return null;
 
   const content = (
@@ -20,7 +25,7 @@ export function SponsorBanner() {
   );
 
   return (
-    <div className="mt-4 rounded-lg border border-border bg-card px-4 py-3">
+    <div className="rounded-2xl border border-border bg-card p-3">
       {banner.linkUrl ? (
         <a
           href={banner.linkUrl}

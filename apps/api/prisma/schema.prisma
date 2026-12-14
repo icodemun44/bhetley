@@ -204,6 +204,13 @@ enum ReportStatus {
   @@map("report_status")
 }
 
+enum SponsorBannerSlot {
+  LOBBY
+  CHAT
+
+  @@map("sponsor_banner_slot")
+}
+
 model ChatSession {
   id             String            @id @default(cuid())
   mode           ChatMode
@@ -309,15 +316,23 @@ model ModerationEvent {
 }
 
 model PlatformConfig {
-  id                   String   @id @default(cuid())
-  singleton            Boolean  @unique @default(true)
-  freeDailySeconds     Int      @default(7200)
-  sponsorBannerEnabled Boolean  @default(false)
-  sponsorBannerText    String?
-  sponsorBannerLinkUrl String?
-  updatedAt            DateTime @updatedAt
+  id               String   @id @default(cuid())
+  singleton        Boolean  @unique @default(true)
+  freeDailySeconds Int      @default(7200)
+  updatedAt        DateTime @updatedAt
 
   @@map("platform_config")
+}
+
+model SponsorBanner {
+  id        String            @id @default(cuid())
+  slot      SponsorBannerSlot @unique
+  enabled   Boolean           @default(false)
+  text      String?
+  linkUrl   String?
+  updatedAt DateTime          @updatedAt
+
+  @@map("sponsor_banners")
 }
 
 model UsageLedger {

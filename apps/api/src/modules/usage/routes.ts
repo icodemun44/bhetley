@@ -11,18 +11,15 @@ import {
 import { writeAuditLog } from "../admin/audit-log.service.js";
 import { adminMutationLimiter } from "../admin/rate-limits.js";
 import { grantAdReward, verifyAdRewardSignature, watchTestAd } from "./ad-reward.service.js";
-import {
-  getFreeDailySeconds,
-  getSponsorBanner,
-  updateFreeDailySeconds,
-  updateSponsorBanner,
-} from "./platform-config.service.js";
+import { getFreeDailySeconds, updateFreeDailySeconds } from "./platform-config.service.js";
 import { adRewardCallbackLimiter, adRewardWatchLimiter } from "./rate-limits.js";
 import {
   adRewardCallbackSchema,
+  sponsorBannerSlotParamSchema,
   updatePlatformConfigSchema,
   updateSponsorBannerSchema,
 } from "./schemas.js";
+import { getAllSponsorBanners, updateSponsorBanner } from "./sponsor-banner.service.js";
 import { getSecondsUsedToday } from "./usage-ledger.service.js";
 import { checkUsage } from "./usage-check.js";
 
@@ -58,38 +55,63 @@ usageRouter.patch("/admin/platform-config", requireAuth, requireAdmin, async (re
 
 usageRouter.get("/platform-config/public", async (_req, res, next) => {
   try {
-    const sponsorBanner = await getSponsorBanner();
-    sendData(res, { sponsorBanner });
+    const sponsorBanners = await getAllSponsorBanners();
+    sendData(res, { sponsorBanners });
   } catch (error) {
     next(error);
   }
 });
 
-usageRouter.get("/admin/sponsor-banner", requireAuth, requireAdmin, async (_req, res, next) => {
+usageRouter.get("/admin/sponsor-banners", requireAuth, requireAdmin, async (_req, res, next) => {
   try {
-    const sponsorBanner = await getSponsorBanner();
-    sendData(res, sponsorBanner);
+    const sponsorBanners = await getAllSponsorBanners();
+    sendData(res, sponsorBanners);
   } catch (error) {
     next(error);
   }
 });
 
-usageRouter.patch("/admin/sponsor-banner", requireAuth, requireAdmin, async (req, res, next) => {
-  try {
-    const actor = req.actor as RequestActor & { userId: string };
-    if (!adminMutationLimiter.consume(actor.userId).allowed) throw AppError.rateLimited();
-    const input = updateSponsorBannerSchema.parse(req.body);
-    const sponsorBanner = await updateSponsorBanner(input);
+usageRouter.patch(
+  "/admin/sponsor-banners/:slot",
+  requireAuth,
+  requireAdmin,
+  async (req, res, next) => {
+    try {
+      const actor = req.actor as RequestActor & { userId: string };
+      if (!adminMutationLimiter.consume(actor.userId).allowed) throw AppError.rateLimited();
+      const { slot } = sponsorBannerSlotParamSchema.parse(req.params);
+      const input = updateSponsorBannerSchema.parse(req.body);
+      const sponsorBanner = await updateSponsorBanner(slot, input);
 
-    await writeAuditLog({
-      actorUserId: actor.userId,
-      action: AuditAction.PlatformConfigUpdated,
-      targetType: AuditTargetType.PlatformConfig,
-      targetId: "singleton",
-      metadata: { sponsorBanner },
+      await writeAuditLog({
+        actorUserId: actor.userId,
+        action: AuditAction.PlatformConfigUpdated,
+        targetType: AuditTargetType.PlatformConfig,
+        targetId: slot,
+        metadata: { slot, sponsorBanner },
+      });
+
+      sendData(res, sponsorBanner);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+usageRouter.get("/usage/today", async (req, res, next) => {
+  try {
+    if (!req.actor) throw AppError.unauthorized();
+
+    const { participantId, userId } = req.actor;
+    const secondsUsedToday = await getSecondsUsedToday(participantId);
+    const usage = await checkUsage(participantId, userId, secondsUsedToday);
+
+    sendData(res, {
+      secondsUsedToday: usage.secondsUsedToday,
+      effectiveDailySeconds: usage.effectiveDailySeconds,
+      remainingSeconds: usage.remainingSeconds,
+      isSubscribed: usage.isSubscribed,
     });
-
-    sendData(res, sponsorBanner);
   } catch (error) {
     next(error);
   }

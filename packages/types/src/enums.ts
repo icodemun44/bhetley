@@ -56,6 +56,12 @@ export const SessionEndReason = {
 } as const;
 export type SessionEndReason = (typeof SessionEndReason)[keyof typeof SessionEndReason];
 
+export const SponsorBannerSlot = {
+  Lobby: "LOBBY",
+  Chat: "CHAT",
+} as const;
+export type SponsorBannerSlot = (typeof SponsorBannerSlot)[keyof typeof SponsorBannerSlot];
+
 export const ReportReason = {
   Nudity: "NUDITY",
   SexualContent: "SEXUAL_CONTENT",

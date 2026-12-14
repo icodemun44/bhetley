@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AdNetwork } from "@nepchat/types";
+import { AdNetwork, SponsorBannerSlot } from "@nepchat/types";
 
 export const heartbeatSchema = z.object({
   sessionId: z.string().min(1),
@@ -31,6 +31,10 @@ export const updateSponsorBannerSchema = z.object({
   enabled: z.boolean(),
   text: z.string().trim().min(1).max(SPONSOR_BANNER_TEXT_MAX_LENGTH).nullable(),
   linkUrl: httpUrlSchema.nullable(),
+});
+
+export const sponsorBannerSlotParamSchema = z.object({
+  slot: z.enum([SponsorBannerSlot.Lobby, SponsorBannerSlot.Chat]),
 });
 
 export const adRewardCallbackSchema = z.object({
