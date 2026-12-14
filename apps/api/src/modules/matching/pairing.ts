@@ -17,6 +17,13 @@ import { registerPair } from "./registry.js";
 let pairingTimer: ReturnType<typeof setInterval> | null = null;
 let pairingInFlight = false;
 
+function anySocketQueued(io: AppSocketServer): boolean {
+  for (const socket of io.sockets.sockets.values()) {
+    if (socket.data.queued) return true;
+  }
+  return false;
+}
+
 async function isEligibleCandidate(entry: QueueEntry): Promise<boolean> {
   return isOnline(entry.participantId);
 }
@@ -65,6 +72,8 @@ async function pairOnce(io: AppSocketServer, mode: ChatMode): Promise<boolean> {
 
   const socketA = io.sockets.sockets.get(first.socketId);
   const socketB = io.sockets.sockets.get(second.socketId);
+  if (socketA) socketA.data.queued = false;
+  if (socketB) socketB.data.queued = false;
   if (!socketA || !socketB) return false;
 
   const session = await startChatSession({
@@ -146,7 +155,7 @@ async function pairAllModes(io: AppSocketServer): Promise<void> {
 }
 
 async function runPairingTick(io: AppSocketServer): Promise<void> {
-  if (io.sockets.sockets.size === 0) return;
+  if (!anySocketQueued(io)) return;
 
   if (isRedisRealtime) {
     await withLock(redisKeys.pairingTickLock(), env.MATCHING_TICK_LOCK_TTL_MS, () =>

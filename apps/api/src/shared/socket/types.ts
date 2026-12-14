@@ -56,6 +56,7 @@ export type InterServerEvents = Record<string, never>;
 
 export interface SocketData {
   actor: RequestActor;
+  queued?: boolean;
 }
 
 export type AppSocketServer = Server<

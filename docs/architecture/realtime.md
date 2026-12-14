@@ -36,11 +36,19 @@ Node relays signaling SDP/ICE between the two matched sockets and nothing else.
 
 - **`memory`** — process-local `Map`s. Single instance only; all queue / match /
   presence state is lost on restart. Fine for Mode 1–3 local dev and CI.
-- **`redis`** — `ioredis` against `REDIS_URL`; also installs the
-  `@socket.io/redis-adapter` so `io.to(socketId)` routes across instances.
+- **`redis`** — `ioredis` against `REDIS_URL` (a `rediss://` TLS URL for a hosted
+  Redis such as Upstash).
 
 Blank `REALTIME_DRIVER` auto-selects: `redis` when `REDIS_URL` is set, else
 `memory`. **Production refuses to boot on the memory driver** — set `REDIS_URL`.
+Outside production, an unreachable `REDIS_URL` degrades to `memory` with a
+`redis:error` log rather than crashing (`server.ts` probes it at boot).
+
+The **Socket.IO Redis adapter** (`@socket.io/redis-adapter`, so `io.to(socketId)`
+reaches a socket on another node) is installed only when `API_INSTANCE_COUNT > 1`.
+On one instance it is pure overhead — a Redis `PUBLISH` per broadcast with no
+other node listening — so the Redis driver runs without it until you actually
+scale out.
 
 Single reusable connection: `shared/redis/redis.client.ts#getRedis()` is the only
 place an `ioredis` client is constructed (the adapter gets two `.duplicate()`s).
@@ -102,9 +110,9 @@ session time is still accrued from server wall-clock on `usage:heartbeat`
 | Redis drops _after_ a successful boot (redis mode)       | `queue:join` returns `error { code: REALTIME_UNAVAILABLE }`; no crash; **no silent fall-back**  |
 | Recovery                                                 | `ioredis` reconnects (`redis:reconnecting` → `redis:connected`); matchmaking resumes            |
 
-The idle pairing tick is skipped entirely when this instance has zero
-connected sockets, so a hibernating / just-booted instance costs **no** Redis
-commands until someone connects.
+The pairing tick is skipped entirely unless at least one connected socket is
+currently in the queue (`socket.data.queued`), so an instance with idle or
+in-call users — not just an empty one — costs **no** Redis commands.
 
 ## Development modes
 
@@ -180,11 +188,12 @@ justifies more than one API instance:
 
 What that needs, none of which is in scope here:
 
-- Multiple API instances behind a load balancer (socket-sticky or fully
-  adapter-routed). The `@socket.io/redis-adapter` is already wired for redis
-  mode; cross-node **match handoff** in `pairOnce` (both matched sockets may be
-  on different instances) is the one remaining code change.
-- Managed Redis/Valkey instead of the compose container.
+- Multiple API instances behind a load balancer. Set `API_INSTANCE_COUNT` to the
+  real count — that installs the `@socket.io/redis-adapter`. Cross-node **match
+  handoff** in `pairOnce` (both matched sockets may be on different instances) is
+  the one remaining code change; today an instance only pairs its own sockets,
+  and skips the tick when none of them are queued.
+- Managed Redis/Valkey (a `rediss://` URL) instead of the compose container.
 - One or more dedicated Coturn hosts with public IPs (`apps/api/deploy/coturn/`).
 - `accrual-clock.ts` and `moderation/sampling-tracker.ts` still hold process-local
   `Map`s — acceptable single-instance, must move to Redis before scaling out.

@@ -97,6 +97,7 @@ export function registerMatchingHandlers(io: AppSocketServer, socket: AppSocket)
         return;
       }
 
+      socket.data.queued = true;
       logger.info({ participantId, mode: parsed.data.mode }, "matchmaking:join");
       await emitQueueStatus(socket, parsed.data.mode);
       void triggerPairingTick(io);
@@ -108,6 +109,7 @@ export function registerMatchingHandlers(io: AppSocketServer, socket: AppSocket)
       const entry = await findQueueEntry(socket.id);
       if (!entry) return;
       await dequeueBySocketId(entry.mode, socket.id);
+      socket.data.queued = false;
       logger.info({ participantId: socket.data.actor.participantId }, "matchmaking:leave");
       socket.emit(ServerSocketEvent.QueueStatus, { queued: false, position: null });
     })();

@@ -32,10 +32,12 @@ export function createSocketServer(httpServer: HttpServer): AppSocketServer {
     cors: { origin: env.ALLOWED_ORIGINS, credentials: true },
   });
 
-  if (isRedisRealtime) {
+  if (isRedisRealtime && env.API_INSTANCE_COUNT > 1) {
     const [pubClient, subClient] = pubSubPair();
     io.adapter(createAdapter(pubClient, subClient));
-    logger.info("socket.io redis adapter enabled");
+    logger.info({ instances: env.API_INSTANCE_COUNT }, "socket.io redis adapter enabled");
+  } else if (isRedisRealtime) {
+    logger.info("socket.io redis adapter skipped - single instance");
   }
 
   io.use((socket, next) => {

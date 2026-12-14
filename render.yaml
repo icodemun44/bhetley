@@ -24,9 +24,8 @@ services:
       - key: RECENTLY_MATCHED_EXCLUSION_WINDOW_MS
         value: "60000"
       # This single free instance runs matchmaking and presence in-process.
-      # To move to Redis later: drop this line, set REDIS_URL to a managed
-      # Redis/Valkey (a rediss:// TLS URL for Upstash), and matchmaking,
-      # presence, and the Socket.IO adapter become cross-instance automatically.
+      # Switching to Redis needs this line + REDIS_URL + API_INSTANCE_COUNT to
+      # line up - see DEPLOYMENT.md "Realtime driver - memory now, Redis later".
       - key: REALTIME_DRIVER
         value: memory
       - key: DATABASE_URL

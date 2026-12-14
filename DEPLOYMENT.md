@@ -42,18 +42,47 @@ minutes of video calling per month before the free quota runs out and the
 TURN server stops working entirely (per Metered's own dashboard warning).
 Fine for short test calls, not something to leave running.
 
-### 2b. Redis — optional for the trial
+### 2b. Realtime driver — memory now, Redis later
 
-The Render service runs `NODE_ENV=development`, so with **no `REDIS_URL`** the
-API uses the in-memory realtime driver: matchmaking, presence, and rate limiting
-all work on a single instance, but every queue/match/presence entry is lost on
-each deploy or restart. That is acceptable for friends-testing.
+The trial runs the **in-memory** realtime driver: matchmaking, presence, and
+rate limiting all work on the single Render instance, but queue / match /
+presence state is lost on each deploy or restart. That is fine for
+friends-testing, and it costs nothing.
 
-Set `REDIS_URL` (blueprint var, `sync: false`) only when you want state to
-survive restarts or you are about to run more than one API instance — point it at
-any managed Redis/Valkey (Upstash free tier, Render Key Value, etc.). Nothing
-else changes: the code auto-switches to the Redis driver and installs the
-Socket.IO Redis adapter. Production (`NODE_ENV=production`) **requires** it.
+`render.yaml` pins `REALTIME_DRIVER=memory`, so it stays on memory even if a
+`REDIS_URL` is set on the service. Outside production, an unreachable or
+misconfigured `REDIS_URL` also just logs `redis:error` and falls back to memory
+rather than crashing the deploy — `server.ts` probes it at boot.
+
+#### Switching to Redis (only when you run more than one instance)
+
+You need **all** of the following to line up, or boot fails / silently stays on
+memory:
+
+1. **`render.yaml`** — change `REALTIME_DRIVER` from `memory` to `redis` (or
+   delete the line so it auto-selects from `REDIS_URL`). This is blueprint-synced,
+   so editing the file is the reliable way; a manual change on the service is
+   reset on the next sync.
+2. **`REDIS_URL`** on the Render service — a **`rediss://`** URL (TLS). Upstash's
+   and most hosted Redis TCP endpoints require TLS; a plain `redis://` URL
+   connects and is immediately dropped (`Error: Connection is closed.`). Example:
+   `rediss://default:<password>@<host>.upstash.io:6379` — get it from the
+   provider's "Node / ioredis" connect tab, not the REST URL.
+3. **`API_INSTANCE_COUNT`** on the service — set to the real instance count. The
+   Socket.IO Redis adapter is only installed when this is `> 1`; on one instance
+   it is pure overhead.
+
+Production (`NODE_ENV=production`) **requires** a reachable `REDIS_URL` — it
+refuses to boot on the memory driver, and an unreachable Redis is fatal there.
+
+#### Cost note (hosted free tiers)
+
+The pairing loop only touches Redis while a connected socket is actually
+searching, and the adapter is off below two instances, so an idle instance
+issues no Redis commands. Under active use, budget for the per-connection
+presence heartbeats, rate-limit checks, and one pairing pass per second while
+anyone is queued — Upstash's free tier (~500K commands/month) is tight for a
+busy app; size the plan against real traffic before switching.
 
 ### 3. API — Render (free)
 
