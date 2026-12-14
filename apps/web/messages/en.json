@@ -52,6 +52,7 @@
     "howItWorks": "How it works",
     "pricing": "Pricing",
     "coins": "Coins",
+    "bhetlyPass": "Bhetly Pass",
     "communityHeading": "Community & safety",
     "safetyCenter": "Safety Center",
     "guidelines": "Community guidelines",
@@ -141,6 +142,23 @@
     "q7Answer": "You can add interests or a city before you start, and we'll try to match you with someone who fits. Premium members are prioritized for matches in a specific target city.",
     "q8Question": "What's the difference between following someone and messaging them?",
     "q8Answer": "Following is how you keep a connection after a chat ends, and it only works if both people follow each other. Direct messages only open up once you're connected that way — you can't message a stranger you haven't matched with."
+  },
+  "bhetlyPass": {
+    "eyebrow": "Quests & Premium",
+    "title": "Bhetly Pass",
+    "subtitle": "A daily reason to come back — quests, streaks, and badges for every conversation. Premium makes them worth more.",
+    "questsHeading": "Daily quests, for everyone",
+    "questsBody": "Every day you get a handful of quests — have a few conversations, stay in a chat a little longer, meet some new people. Complete them for XP, coins, and badges. No subscription required.",
+    "streaksHeading": "Streaks that remember you",
+    "streaksBody": "Come back and complete a quest again tomorrow to build a streak. Miss a day and a streak freeze can save it — level up, and you'll unlock badges to show for it.",
+    "premiumHeading": "Premium quests pay more",
+    "premiumBody": "The quests are the same for everyone, but Premium subscribers earn a coin bonus on top of every quest's normal reward, automatically — no separate sign-up, it's included with Premium.",
+    "seasonsHeading": "Festival chapters",
+    "comingSoonLabel": "Coming soon",
+    "seasonsBody": "Seasonal quest chapters tied to real Nepali festivals — starting with Dashain and Tihar — are being built into Bhetly Pass, each with its own badges and prompts. Not live yet.",
+    "ctaHeading": "Start earning today",
+    "ctaBody": "Quests are already live for every Bhetly user — Premium just makes them worth more.",
+    "ctaButton": "See Premium"
   },
   "errors": {
     "generic": "Something went wrong. Try again shortly.",

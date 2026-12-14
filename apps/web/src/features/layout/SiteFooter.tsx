@@ -30,6 +30,9 @@ export async function SiteFooter() {
             <Link href="/coins" className="text-sm text-foreground/70 hover:text-foreground">
               {t("coins")}
             </Link>
+            <Link href="/bhetly-pass" className="text-sm text-foreground/70 hover:text-foreground">
+              {t("bhetlyPass")}
+            </Link>
           </div>
           <div className="flex flex-col gap-2">
             <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">

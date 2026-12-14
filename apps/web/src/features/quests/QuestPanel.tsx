@@ -8,7 +8,11 @@ import { apiClient } from "@/lib/api-client";
 
 const TODAY_QUESTS_QUERY_KEY = ["quests", "today"];
 
-export function QuestPanel() {
+export interface QuestPanelProps {
+  showHeading?: boolean;
+}
+
+export function QuestPanel({ showHeading = true }: QuestPanelProps = {}) {
   const t = useTranslations("quests");
   const tRoot = useTranslations();
   const queryClient = useQueryClient();
@@ -29,10 +33,12 @@ export function QuestPanel() {
   const today = todayQuery.data;
 
   return (
-    <div className="flex flex-col gap-6 border-t border-border pt-6">
-      <div>
-        <h2 className="text-xl font-bold text-foreground">{t("title")}</h2>
-      </div>
+    <div className={cn("flex flex-col gap-6", showHeading && "border-t border-border pt-6")}>
+      {showHeading && (
+        <div>
+          <h2 className="text-xl font-bold text-foreground">{t("title")}</h2>
+        </div>
+      )}
 
       <div className="flex items-center gap-4">
         <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
