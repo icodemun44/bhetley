@@ -121,6 +121,7 @@ model User {
   coinGiftsSent       CoinGift[]            @relation("CoinGiftSender")
   coinGiftsReceived   CoinGift[]            @relation("CoinGiftRecipient")
 
+  @@index([createdAt, id])
   @@map("users")
 }
 
