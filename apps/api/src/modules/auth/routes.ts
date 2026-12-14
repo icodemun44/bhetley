@@ -11,8 +11,10 @@ import { requireAuth } from "../../shared/middleware/require-auth.js";
 import {
   googleCallbackQuerySchema,
   googleStartQuerySchema,
+  sessionExchangeSchema,
   updateProfileSchema,
 } from "./schemas.js";
+import { createExchangeCode, redeemExchangeCode } from "./session-exchange.js";
 import { getGoogleOAuthProvider } from "./google-oauth-provider.js";
 import { findOrCreateUserFromGoogle } from "./google-oauth.service.js";
 import { updateProfile } from "./profile.service.js";
@@ -163,8 +165,6 @@ authRouter.get("/auth/google/callback", async (req, res) => {
     );
 
     const session = await issueSession(user, deviceContextFrom(req));
-    res.cookie(ACCESS_TOKEN_COOKIE_NAME, session.accessToken, accessTokenCookieOptions);
-    res.cookie(REFRESH_TOKEN_COOKIE_NAME, session.refreshToken, refreshTokenCookieOptions);
     res.clearCookie(GUEST_COOKIE_NAME, clearedGuestCookieOptions);
 
     const returnTo =
@@ -173,10 +173,39 @@ authRouter.get("/auth/google/callback", async (req, res) => {
       statePayload.returnTo.startsWith("/")
         ? statePayload.returnTo
         : "";
+
+    if (returnApp === OAuthReturnApp.Admin) {
+      const exchangeCode = createExchangeCode(session.accessToken, session.refreshToken);
+      res.redirect(
+        `${destinationAppUrl(returnApp)}${returnTo}?exchange=${encodeURIComponent(exchangeCode)}`,
+      );
+      return;
+    }
+
+    res.cookie(ACCESS_TOKEN_COOKIE_NAME, session.accessToken, accessTokenCookieOptions);
+    res.cookie(REFRESH_TOKEN_COOKIE_NAME, session.refreshToken, refreshTokenCookieOptions);
     res.redirect(`${destinationAppUrl(returnApp)}${returnTo}`);
   } catch (error) {
     logger.error({ err: error }, "google oauth callback failed");
     redirectToLoginWithError(res, returnApp);
+  }
+});
+
+authRouter.post("/auth/session/exchange", async (req, res, next) => {
+  try {
+    const ip = req.ip ?? "unknown";
+    if (!sessionActionLimiter.consume(ip).allowed) throw AppError.rateLimited();
+
+    const body = sessionExchangeSchema.parse(req.body ?? {});
+    const redeemed = redeemExchangeCode(body.code);
+    if (!redeemed) throw AppError.unauthorized();
+
+    res.cookie(ACCESS_TOKEN_COOKIE_NAME, redeemed.accessToken, accessTokenCookieOptions);
+    res.cookie(REFRESH_TOKEN_COOKIE_NAME, redeemed.refreshToken, refreshTokenCookieOptions);
+    res.clearCookie(GUEST_COOKIE_NAME, clearedGuestCookieOptions);
+    sendData(res, { exchanged: true });
+  } catch (error) {
+    next(error);
   }
 });
 

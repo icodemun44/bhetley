@@ -23,6 +23,10 @@ export const googleCallbackQuerySchema = z.object({
   state: z.string().min(1),
 });
 
+export const sessionExchangeSchema = z.object({
+  code: z.string().min(1),
+});
+
 const nicknameSchema = z
   .string()
   .trim()

@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { OAuthReturnApp, UserRole } from "@nepchat/types";
 import type { AuthUser } from "@nepchat/client";
@@ -28,6 +28,46 @@ function googleSignInUrl(): string {
     returnApp: OAuthReturnApp.Admin,
   });
   return `${API_BASE_URL}/auth/google/start?${params.toString()}`;
+}
+
+function stripQueryParam(name: string): void {
+  const params = new URLSearchParams(window.location.search);
+  params.delete(name);
+  const search = params.toString();
+  window.history.replaceState({}, "", `${window.location.pathname}${search ? `?${search}` : ""}`);
+}
+
+function useSessionExchange(): boolean {
+  const apiClient = useApiClient();
+  const [isExchanging, setIsExchanging] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).has("exchange");
+  });
+
+  useEffect(() => {
+    if (!isExchanging) return;
+    const code = new URLSearchParams(window.location.search).get("exchange");
+    if (!code) {
+      setIsExchanging(false);
+      return;
+    }
+
+    let cancelled = false;
+    void apiClient.auth
+      .exchangeSession(code)
+      .catch(() => {})
+      .finally(() => {
+        if (cancelled) return;
+        stripQueryParam("exchange");
+        setIsExchanging(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isExchanging, apiClient]);
+
+  return isExchanging;
 }
 
 function CenteredScreen({ children }: { children: ReactNode }) {
@@ -83,14 +123,16 @@ function AdminAccessDeniedView({ user }: { user: AuthUser }) {
 
 export function AdminGate({ children }: { children: ReactNode }) {
   const apiClient = useApiClient();
+  const isExchanging = useSessionExchange();
 
   const meQuery = useQuery({
     queryKey: ["admin-me"],
     queryFn: () => apiClient.auth.me(),
     retry: false,
+    enabled: !isExchanging,
   });
 
-  if (meQuery.isPending) {
+  if (isExchanging || meQuery.isPending) {
     return (
       <CenteredScreen>
         <Spinner />

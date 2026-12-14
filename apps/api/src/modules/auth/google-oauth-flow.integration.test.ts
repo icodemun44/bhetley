@@ -6,6 +6,7 @@ import { env } from "../../shared/config/env.js";
 import { hashForLookup } from "@nepchat/utils";
 import { GUEST_COOKIE_NAME } from "./guest-cookie.js";
 import { googleOAuthPerIpLimiter } from "./google-oauth-rate-limits.js";
+import { guestCreationPerIpLimiter } from "../../shared/middleware/guest-creation-limiter.js";
 
 function clearedGuestCookieHeader(setCookieHeaders: string[] | undefined): string | undefined {
   return setCookieHeaders?.find((cookie) => cookie.startsWith(`${GUEST_COOKIE_NAME}=`));
@@ -13,6 +14,7 @@ function clearedGuestCookieHeader(setCookieHeaders: string[] | undefined): strin
 
 beforeEach(() => {
   googleOAuthPerIpLimiter.reset();
+  guestCreationPerIpLimiter.reset();
 });
 
 const app = createApp();
@@ -228,7 +230,7 @@ describe("Google OAuth sign-in (mock provider)", () => {
     expect(noCookieResponse.headers.location).toBe(`${env.WEB_APP_URL}/login?oauthError=1`);
   });
 
-  it("returns to the admin app after a successful sign-in when returnApp=admin", async () => {
+  it("returns to the admin app with a one-time exchange code, setting no cookies directly", async () => {
     const email = trackEmail("agent-e2e-admin-returnapp@example.com");
     const agent = request.agent(app);
 
@@ -241,7 +243,44 @@ describe("Google OAuth sign-in (mock provider)", () => {
     const callbackResponse = await agent.get(
       callbackPathFromRedirect(startResponse.headers.location),
     );
-    expect(callbackResponse.headers.location).toBe(env.ADMIN_APP_URL);
+    const location = callbackResponse.headers.location as string;
+    expect(location.startsWith(`${env.ADMIN_APP_URL}?exchange=`)).toBe(true);
+    const setCookieHeaders = (callbackResponse.headers["set-cookie"] ?? []) as string[];
+    expect(setCookieHeaders.some((cookie) => cookie.startsWith("nc_at="))).toBe(false);
+    expect(setCookieHeaders.some((cookie) => cookie.startsWith("nc_rt="))).toBe(false);
+  });
+
+  it("establishes a real session once the exchange code from an admin sign-in is redeemed", async () => {
+    const email = trackEmail("agent-e2e-admin-exchange@example.com");
+    const agent = request.agent(app);
+
+    const startResponse = await agent.get("/auth/google/start").query({
+      tosAccepted: "true",
+      mockEmail: email,
+      returnApp: "admin",
+    });
+    const callbackResponse = await agent.get(
+      callbackPathFromRedirect(startResponse.headers.location),
+    );
+    const exchangeCode = new URL(callbackResponse.headers.location as string).searchParams.get(
+      "exchange",
+    );
+    expect(exchangeCode).not.toBeNull();
+
+    const meBeforeExchange = await agent.get("/auth/me");
+    expect(meBeforeExchange.body.data.kind).toBe("GUEST");
+
+    const exchangeResponse = await agent
+      .post("/auth/session/exchange")
+      .send({ code: exchangeCode });
+    expect(exchangeResponse.status).toBe(200);
+    expect(exchangeResponse.body.data.exchanged).toBe(true);
+
+    const meAfterExchange = await agent.get("/auth/me");
+    expect(meAfterExchange.body.data.kind).toBe("USER");
+
+    const replay = await request(app).post("/auth/session/exchange").send({ code: exchangeCode });
+    expect(replay.status).toBe(401);
   });
 
   it("redirects an already-signed-in user to the admin app when returnApp=admin", async () => {

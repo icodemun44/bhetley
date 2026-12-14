@@ -26,6 +26,9 @@ export function createAuthApi(client: ApiClientCore) {
 
   return {
     refreshSession,
+    exchangeSession(code: string) {
+      return client.post<{ exchanged: boolean }>("/auth/session/exchange", { code });
+    },
     logout() {
       return client.post<{ loggedOut: boolean }>("/auth/session/logout");
     },
