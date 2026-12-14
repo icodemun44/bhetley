@@ -14,7 +14,7 @@ export function SiteHeader() {
       brand={
         <Link
           href="/"
-          className="font-display flex items-center gap-2 font-bold text-foreground hover:text-primary"
+          className="flex items-center gap-2 font-bold text-foreground hover:text-primary"
         >
           <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <MessageCircleHeart size={18} />
@@ -24,7 +24,7 @@ export function SiteHeader() {
       }
       nav={
         <>
-          <NavLink href="/chat" icon={<Video size={15} />} label="Chat" />
+          <NavLink href="/chat" icon={<Video size={15} />} label="Chat" emphasis />
           <NavLink href="/connections" icon={<Users size={15} />} label="Connections" />
           <NavLink href="/history" icon={<History size={15} />} label="History" />
           <NavLink href="/coins" icon={<Coins size={15} />} label="Coins" />

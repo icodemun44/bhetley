@@ -31,7 +31,7 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
 
 const baloo2 = Baloo_2({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-baloo",
   display: "swap",
 });

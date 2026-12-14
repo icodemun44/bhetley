@@ -7,11 +7,10 @@
     "switchToLightMode": "Switch to light mode"
   },
   "landing": {
-    "heroBadge": "Free to start · Anonymous · 18+",
-    "heroGreeting": "Hey there!",
-    "heroGiftSnippet": "Sent 20 coins",
     "title": "Meet new people across Nepal",
-    "subtitle": "Anonymous video and text chat with people across Nepal — good for quiet evenings, curious minds, and meeting someone new.",
+    "subtitle": "Video and text chat with people across Nepal — matched by interest or city, not just at random.",
+    "trustModeration": "Real moderation, not just rules",
+    "trustReport": "Report and block in one tap",
     "ageNotice": "You must be 18 or older to use Bhetley.",
     "features": {
       "heading": "Everything you need for a good conversation",
@@ -39,7 +38,7 @@
       "body": "Not every conversation needs a reason. Bhetley is here for the slow afternoons, the nights you can't sleep, and the days you just want to talk to someone new. It's a small way to feel a little less alone — and maybe make a real friend along the way."
     },
     "finalCta": {
-      "heading": "Someone's online right now",
+      "heading": "Ready to meet someone new?",
       "body": "Start a conversation in seconds. It's free to try."
     },
     "footer": {

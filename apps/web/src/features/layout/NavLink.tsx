@@ -9,9 +9,10 @@ export interface NavLinkProps {
   href: string;
   icon: ReactNode;
   label: string;
+  emphasis?: boolean;
 }
 
-export function NavLink({ href, icon, label }: NavLinkProps) {
+export function NavLink({ href, icon, label, emphasis = false }: NavLinkProps) {
   const pathname = usePathname();
   const isActive = pathname === href || pathname.startsWith(`${href}/`);
 
@@ -20,8 +21,12 @@ export function NavLink({ href, icon, label }: NavLinkProps) {
       href={href}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors hover:bg-muted hover:text-foreground",
-        isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground",
+        "flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors",
+        isActive
+          ? "bg-accent font-semibold text-accent-foreground"
+          : emphasis
+            ? "bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
+            : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
       )}
     >
       {icon}
