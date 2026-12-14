@@ -141,4 +141,29 @@ describe("production environment guards", () => {
       "NSFW_MODEL_PATH is required when MODERATION_FRAME_PROVIDER=onnx",
     );
   });
+
+  it("refuses to boot with STORAGE_DRIVER=r2 but incomplete R2 config", () => {
+    const result = bootWithEnv({
+      NODE_ENV: "development",
+      STORAGE_DRIVER: "r2",
+      R2_ACCOUNT_ID: "an-account-id",
+    });
+    expect(result.failed).toBe(true);
+    expect(result.stderr).toContain(
+      "R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, and R2_PUBLIC_URL_BASE are all required when STORAGE_DRIVER=r2",
+    );
+  });
+
+  it("boots with STORAGE_DRIVER=r2 once every R2 credential is set", () => {
+    const result = bootWithEnv({
+      NODE_ENV: "development",
+      STORAGE_DRIVER: "r2",
+      R2_ACCOUNT_ID: "an-account-id",
+      R2_ACCESS_KEY_ID: "an-access-key-id",
+      R2_SECRET_ACCESS_KEY: "a-secret-access-key",
+      R2_BUCKET_NAME: "bhetly-badges",
+      R2_PUBLIC_URL_BASE: "https://badges.example.com",
+    });
+    expect(result.failed).toBe(false);
+  });
 });

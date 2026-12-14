@@ -19,16 +19,54 @@ export class LocalDiskStorageDriver implements StorageDriver {
   }
 }
 
+interface R2Config {
+  accountId: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  bucketName: string;
+  publicUrlBase: string;
+}
+
+function requireR2Config(): R2Config {
+  const {
+    R2_ACCOUNT_ID,
+    R2_ACCESS_KEY_ID,
+    R2_SECRET_ACCESS_KEY,
+    R2_BUCKET_NAME,
+    R2_PUBLIC_URL_BASE,
+  } = env;
+  if (
+    !R2_ACCOUNT_ID ||
+    !R2_ACCESS_KEY_ID ||
+    !R2_SECRET_ACCESS_KEY ||
+    !R2_BUCKET_NAME ||
+    !R2_PUBLIC_URL_BASE
+  ) {
+    throw new Error(
+      "R2StorageDriver constructed without complete R2 config - env.ts's own STORAGE_DRIVER=r2 validation should have prevented this",
+    );
+  }
+  return {
+    accountId: R2_ACCOUNT_ID,
+    accessKeyId: R2_ACCESS_KEY_ID,
+    secretAccessKey: R2_SECRET_ACCESS_KEY,
+    bucketName: R2_BUCKET_NAME,
+    publicUrlBase: R2_PUBLIC_URL_BASE,
+  };
+}
+
 export class R2StorageDriver implements StorageDriver {
   private readonly client: S3Client;
+  private readonly config: R2Config;
 
   constructor() {
+    this.config = requireR2Config();
     this.client = new S3Client({
       region: "auto",
-      endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+      endpoint: `https://${this.config.accountId}.r2.cloudflarestorage.com`,
       credentials: {
-        accessKeyId: env.R2_ACCESS_KEY_ID as string,
-        secretAccessKey: env.R2_SECRET_ACCESS_KEY as string,
+        accessKeyId: this.config.accessKeyId,
+        secretAccessKey: this.config.secretAccessKey,
       },
     });
   }
@@ -37,13 +75,13 @@ export class R2StorageDriver implements StorageDriver {
     const key = `badges/${randomUUID()}.${extension}`;
     await this.client.send(
       new PutObjectCommand({
-        Bucket: env.R2_BUCKET_NAME as string,
+        Bucket: this.config.bucketName,
         Key: key,
         Body: buffer,
         ContentType: contentType,
       }),
     );
-    return `${(env.R2_PUBLIC_URL_BASE as string).replace(/\/$/, "")}/${key}`;
+    return `${this.config.publicUrlBase.replace(/\/$/, "")}/${key}`;
   }
 }
 

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   BadgeDefinition,
@@ -14,6 +14,7 @@ import { BADGE_ICON_NAMES } from "@bhetly/types";
 import { AchievementBadge, Button, cn, Form, Input } from "@bhetly/design-system";
 import { useApiClient } from "@bhetly/hooks";
 import { describeError } from "../../lib/describe-error";
+import { BadgeDesignStudio } from "./BadgeDesignStudio";
 
 const QUEST_TEMPLATES_QUERY_KEY = ["admin-quest-templates"];
 const CONVERSATION_PROMPTS_QUERY_KEY = ["admin-conversation-prompts"];
@@ -454,6 +455,7 @@ function BadgeDefinitionsSection() {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isStudioOpen, setIsStudioOpen] = useState(false);
 
   const badgesQuery = useQuery({
     queryKey: BADGE_DEFINITIONS_QUERY_KEY,
@@ -467,6 +469,7 @@ function BadgeDefinitionsSection() {
       setShape(null);
       setImageUrl(null);
       setIconName("");
+      setIsStudioOpen(false);
     },
   });
 
@@ -476,19 +479,18 @@ function BadgeDefinitionsSection() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: BADGE_DEFINITIONS_QUERY_KEY }),
   });
 
-  async function handleImageSelected(event: ChangeEvent<HTMLInputElement>): Promise<void> {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  async function handleStudioSave(blob: Blob): Promise<void> {
     setIsUploadingImage(true);
     setUploadError(null);
     try {
+      const file = new File([blob], "badge-design.png", { type: "image/png" });
       const result = await apiClient.questsAdmin.uploadBadgeImage(file);
       setImageUrl(result.url);
+      setIsStudioOpen(false);
     } catch (error) {
       setUploadError(describeError(error));
     } finally {
       setIsUploadingImage(false);
-      event.target.value = "";
     }
   }
 
@@ -587,10 +589,13 @@ function BadgeDefinitionsSection() {
             />
           </div>
 
-          <span className="text-sm text-foreground">Shape</span>
-          <div className="flex flex-wrap gap-2">
+          <span id="badge-shape-label" className="text-sm text-foreground">
+            Shape
+          </span>
+          <div role="group" aria-labelledby="badge-shape-label" className="flex flex-wrap gap-2">
             <button
               type="button"
+              aria-pressed={shape === null}
               onClick={() => setShape(null)}
               className={cn(
                 "rounded-md border px-2.5 py-1.5 text-xs font-medium",
@@ -605,6 +610,7 @@ function BadgeDefinitionsSection() {
               <button
                 key={value}
                 type="button"
+                aria-pressed={shape === value}
                 onClick={() => setShape(value)}
                 className={cn(
                   "rounded-md border px-2.5 py-1.5 text-xs font-medium",
@@ -657,21 +663,26 @@ function BadgeDefinitionsSection() {
                 </label>
               )}
 
-              <label className="flex flex-col gap-1 text-sm text-foreground">
-                Custom image (overrides icon)
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={(event) => void handleImageSelected(event)}
+              {isStudioOpen ? (
+                <BadgeDesignStudio
+                  shape={shape}
+                  backgroundColor={backgroundColor}
+                  borderColor={borderColor || null}
+                  onCancel={() => setIsStudioOpen(false)}
+                  onSave={(blob) => handleStudioSave(blob)}
+                  isSaving={isUploadingImage}
                 />
-              </label>
-              {isUploadingImage && <p className="text-sm text-muted-foreground">Uploading...</p>}
+              ) : (
+                <Button type="button" variant="secondary" onClick={() => setIsStudioOpen(true)}>
+                  {imageUrl ? "Edit custom artwork" : "Open Design Studio (custom artwork)"}
+                </Button>
+              )}
               {uploadError && (
                 <p role="alert" className="text-sm text-destructive">
                   {uploadError}
                 </p>
               )}
-              {imageUrl && (
+              {imageUrl && !isStudioOpen && (
                 <button
                   type="button"
                   onClick={() => setImageUrl(null)}
