@@ -199,3 +199,9 @@ export const CoinGiftStatus = {
   Claimed: "CLAIMED",
 } as const;
 export type CoinGiftStatus = (typeof CoinGiftStatus)[keyof typeof CoinGiftStatus];
+
+export const OAuthReturnApp = {
+  Web: "web",
+  Admin: "admin",
+} as const;
+export type OAuthReturnApp = (typeof OAuthReturnApp)[keyof typeof OAuthReturnApp];

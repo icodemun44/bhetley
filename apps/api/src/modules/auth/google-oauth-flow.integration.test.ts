@@ -227,4 +227,76 @@ describe("Google OAuth sign-in (mock provider)", () => {
     expect(noCookieResponse.status).toBe(302);
     expect(noCookieResponse.headers.location).toBe(`${env.WEB_APP_URL}/login?oauthError=1`);
   });
+
+  it("returns to the admin app after a successful sign-in when returnApp=admin", async () => {
+    const email = trackEmail("agent-e2e-admin-returnapp@example.com");
+    const agent = request.agent(app);
+
+    const startResponse = await agent.get("/auth/google/start").query({
+      tosAccepted: "true",
+      mockEmail: email,
+      returnApp: "admin",
+    });
+
+    const callbackResponse = await agent.get(
+      callbackPathFromRedirect(startResponse.headers.location),
+    );
+    expect(callbackResponse.headers.location).toBe(env.ADMIN_APP_URL);
+  });
+
+  it("redirects an already-signed-in user to the admin app when returnApp=admin", async () => {
+    const email = trackEmail("agent-e2e-admin-already-signed-in@example.com");
+    const agent = request.agent(app);
+
+    const startResponse = await agent
+      .get("/auth/google/start")
+      .query({ tosAccepted: "true", mockEmail: email });
+    await agent.get(callbackPathFromRedirect(startResponse.headers.location));
+
+    const secondStart = await agent
+      .get("/auth/google/start")
+      .query({ tosAccepted: "true", returnApp: "admin" });
+
+    expect(secondStart.status).toBe(302);
+    expect(secondStart.headers.location).toBe(env.ADMIN_APP_URL);
+  });
+
+  it("redirects to the admin app's error state when starting without accepting the ToS", async () => {
+    const agent = request.agent(app);
+    const response = await agent
+      .get("/auth/google/start")
+      .query({ tosAccepted: "false", returnApp: "admin" });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe(`${env.ADMIN_APP_URL}/?oauthError=1`);
+  });
+
+  it("routes a callback-time failure back to the admin app when returnApp=admin", async () => {
+    const email = trackEmail("agent-e2e-admin-banned@example.com");
+
+    const signupAgent = request.agent(app);
+    const signupStart = await signupAgent
+      .get("/auth/google/start")
+      .query({ tosAccepted: "true", mockEmail: email });
+    await signupAgent.get(callbackPathFromRedirect(signupStart.headers.location));
+    const signupMe = await signupAgent.get("/auth/me");
+
+    await prisma.user.update({
+      where: { id: signupMe.body.data.user.id },
+      data: { status: "BANNED" },
+    });
+
+    const attacker = request.agent(app);
+    const attackerStart = await attacker.get("/auth/google/start").query({
+      tosAccepted: "true",
+      mockEmail: email,
+      returnApp: "admin",
+    });
+    const attackerCallback = await attacker.get(
+      callbackPathFromRedirect(attackerStart.headers.location),
+    );
+
+    expect(attackerCallback.status).toBe(302);
+    expect(attackerCallback.headers.location).toBe(`${env.ADMIN_APP_URL}/?oauthError=1`);
+  });
 });

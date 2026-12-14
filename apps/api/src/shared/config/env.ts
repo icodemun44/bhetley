@@ -67,6 +67,7 @@ const envSchema = z.object({
     ),
 
   WEB_APP_URL: z.string().url().default("http://localhost:3000"),
+  ADMIN_APP_URL: z.string().url().default("http://localhost:5173"),
   API_BASE_URL: z.string().url().default("http://localhost:4000"),
 
   HASH_SECRET: z.string().min(32, "HASH_SECRET must be at least 32 characters"),

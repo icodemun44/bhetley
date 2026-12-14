@@ -14,6 +14,7 @@ export {
   DialogFooter,
 } from "./Dialog.js";
 export { Form, type FormProps } from "./Form.js";
+export { GoogleIcon } from "./GoogleIcon.js";
 export { IconButton, type IconButtonProps } from "./IconButton.js";
 export { Input, type InputProps } from "./Input.js";
 export {

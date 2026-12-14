@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { OAuthReturnApp } from "@nepchat/types";
 import { createOAuthNonce, decodeOAuthState, encodeOAuthState } from "./oauth-state.js";
 
 describe("OAuth state encode/decode", () => {
@@ -31,6 +32,17 @@ describe("OAuth state encode/decode", () => {
   it("rejects garbage input", () => {
     expect(decodeOAuthState("not-a-valid-state-token")).toBeNull();
     expect(decodeOAuthState("")).toBeNull();
+  });
+
+  it("round-trips an admin returnApp", () => {
+    const payload = {
+      nonce: createOAuthNonce(),
+      guestParticipantId: "participant-1",
+      tosAccepted: true,
+      returnApp: OAuthReturnApp.Admin,
+    };
+    const encoded = encodeOAuthState(payload);
+    expect(decodeOAuthState(encoded)).toEqual(payload);
   });
 
   it("rejects a payload missing required fields even if validly signed", () => {

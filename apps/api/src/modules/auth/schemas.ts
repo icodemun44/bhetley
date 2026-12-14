@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { OAuthReturnApp } from "@nepchat/types";
 
 const queryBooleanSchema = z.enum(["true", "false"]).transform((value) => value === "true");
 
@@ -14,6 +15,7 @@ export const googleStartQuerySchema = z.object({
   tosAccepted: queryBooleanSchema,
   mockEmail: z.string().email().optional(),
   returnTo: safeReturnPathSchema.optional(),
+  returnApp: z.enum([OAuthReturnApp.Web, OAuthReturnApp.Admin]).optional(),
 });
 
 export const googleCallbackQuerySchema = z.object({

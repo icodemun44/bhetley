@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { OAuthReturnApp } from "@nepchat/types";
 import { signHmacSha256, verifyHmacSha256 } from "@nepchat/utils";
 import { env } from "../../shared/config/env.js";
 
@@ -8,6 +9,7 @@ const oauthStatePayloadSchema = z.object({
   guestParticipantId: z.string().min(1),
   tosAccepted: z.boolean(),
   returnTo: z.string().optional(),
+  returnApp: z.enum([OAuthReturnApp.Web, OAuthReturnApp.Admin]).optional(),
 });
 
 export type OAuthStatePayload = z.infer<typeof oauthStatePayloadSchema>;

@@ -1,5 +1,5 @@
 import { Router, type Response } from "express";
-import { ParticipantKind } from "@nepchat/types";
+import { OAuthReturnApp, ParticipantKind } from "@nepchat/types";
 import { constantTimeEqual } from "@nepchat/utils";
 import { env } from "../../shared/config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -47,8 +47,13 @@ function googleRedirectUri(): string {
   return `${env.API_BASE_URL}/auth/google/callback`;
 }
 
-function redirectToLoginWithError(res: Response): void {
-  res.redirect(`${env.WEB_APP_URL}/login?oauthError=1`);
+function destinationAppUrl(returnApp: OAuthReturnApp | undefined): string {
+  return returnApp === OAuthReturnApp.Admin ? env.ADMIN_APP_URL : env.WEB_APP_URL;
+}
+
+function redirectToLoginWithError(res: Response, returnApp?: OAuthReturnApp): void {
+  const path = returnApp === OAuthReturnApp.Admin ? "/?oauthError=1" : "/login?oauthError=1";
+  res.redirect(`${destinationAppUrl(returnApp)}${path}`);
 }
 
 export function deviceContextFrom(req: {
@@ -63,25 +68,28 @@ export function deviceContextFrom(req: {
 }
 
 authRouter.get("/auth/google/start", async (req, res) => {
+  let returnApp: OAuthReturnApp | undefined;
   try {
     const ip = req.ip ?? "unknown";
     if (!googleOAuthPerIpLimiter.consume(ip).allowed) {
-      redirectToLoginWithError(res);
-      return;
-    }
-
-    if (!req.actor) {
-      redirectToLoginWithError(res);
-      return;
-    }
-    if (req.actor.kind !== ParticipantKind.Guest) {
-      res.redirect(env.WEB_APP_URL);
+      redirectToLoginWithError(res, returnApp);
       return;
     }
 
     const query = googleStartQuerySchema.parse(req.query);
+    returnApp = query.returnApp;
+
+    if (!req.actor) {
+      redirectToLoginWithError(res, returnApp);
+      return;
+    }
+    if (req.actor.kind !== ParticipantKind.Guest) {
+      res.redirect(destinationAppUrl(returnApp));
+      return;
+    }
+
     if (!query.tosAccepted) {
-      redirectToLoginWithError(res);
+      redirectToLoginWithError(res, returnApp);
       return;
     }
 
@@ -91,6 +99,7 @@ authRouter.get("/auth/google/start", async (req, res) => {
       guestParticipantId: req.actor.participantId,
       tosAccepted: query.tosAccepted,
       ...(query.returnTo ? { returnTo: query.returnTo } : {}),
+      ...(query.returnApp ? { returnApp: query.returnApp } : {}),
     });
 
     res.cookie(OAUTH_NONCE_COOKIE_NAME, nonce, oauthNonceCookieOptions);
@@ -103,29 +112,31 @@ authRouter.get("/auth/google/start", async (req, res) => {
     res.redirect(authorizationUrl);
   } catch (error) {
     logger.error({ err: error }, "google oauth start failed");
-    redirectToLoginWithError(res);
+    redirectToLoginWithError(res, returnApp);
   }
 });
 
 authRouter.get("/auth/google/callback", async (req, res) => {
+  let returnApp: OAuthReturnApp | undefined;
   try {
     const ip = req.ip ?? "unknown";
     if (!googleOAuthPerIpLimiter.consume(ip).allowed) {
-      redirectToLoginWithError(res);
+      redirectToLoginWithError(res, returnApp);
       return;
     }
 
     const query = googleCallbackQuerySchema.parse(req.query);
     const statePayload = decodeOAuthState(query.state);
     if (!statePayload) {
-      redirectToLoginWithError(res);
+      redirectToLoginWithError(res, returnApp);
       return;
     }
+    returnApp = statePayload.returnApp;
 
     const nonceCookie: unknown = req.cookies?.[OAUTH_NONCE_COOKIE_NAME];
     res.clearCookie(OAUTH_NONCE_COOKIE_NAME, clearedOauthNonceCookieOptions);
     if (typeof nonceCookie !== "string" || !constantTimeEqual(nonceCookie, statePayload.nonce)) {
-      redirectToLoginWithError(res);
+      redirectToLoginWithError(res, returnApp);
       return;
     }
 
@@ -134,12 +145,12 @@ authRouter.get("/auth/google/callback", async (req, res) => {
       req.actor.kind !== ParticipantKind.Guest ||
       req.actor.participantId !== statePayload.guestParticipantId
     ) {
-      redirectToLoginWithError(res);
+      redirectToLoginWithError(res, returnApp);
       return;
     }
 
     if (!statePayload.tosAccepted) {
-      redirectToLoginWithError(res);
+      redirectToLoginWithError(res, returnApp);
       return;
     }
 
@@ -157,11 +168,15 @@ authRouter.get("/auth/google/callback", async (req, res) => {
     res.clearCookie(GUEST_COOKIE_NAME, clearedGuestCookieOptions);
 
     const returnTo =
-      statePayload.returnTo && statePayload.returnTo.startsWith("/") ? statePayload.returnTo : "";
-    res.redirect(`${env.WEB_APP_URL}${returnTo}`);
+      returnApp !== OAuthReturnApp.Admin &&
+      statePayload.returnTo &&
+      statePayload.returnTo.startsWith("/")
+        ? statePayload.returnTo
+        : "";
+    res.redirect(`${destinationAppUrl(returnApp)}${returnTo}`);
   } catch (error) {
     logger.error({ err: error }, "google oauth callback failed");
-    redirectToLoginWithError(res);
+    redirectToLoginWithError(res, returnApp);
   }
 });
 
