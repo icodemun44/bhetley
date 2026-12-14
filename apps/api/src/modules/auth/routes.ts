@@ -167,11 +167,11 @@ authRouter.get("/auth/google/callback", async (req, res) => {
 
 authRouter.post("/auth/session/refresh", async (req, res, next) => {
   try {
-    const ip = req.ip ?? "unknown";
-    if (!sessionActionLimiter.consume(ip).allowed) throw AppError.rateLimited();
-
     const refreshToken: unknown = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME];
     if (typeof refreshToken !== "string") throw AppError.unauthorized();
+
+    const ip = req.ip ?? "unknown";
+    if (!sessionActionLimiter.consume(ip).allowed) throw AppError.rateLimited();
 
     const session = await refreshSession(refreshToken, deviceContextFrom(req));
 

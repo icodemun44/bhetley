@@ -1,4 +1,4 @@
-import type { ParticipantKind, UserRole } from "@nepchat/types";
+import { ParticipantKind, type UserRole } from "@nepchat/types";
 import type { ApiClientCore } from "./create-api-client.js";
 
 export interface AuthUser {
@@ -20,14 +20,24 @@ export interface UpdateProfileInput {
 }
 
 export function createAuthApi(client: ApiClientCore) {
+  function refreshSession() {
+    return client.post<{ refreshed: boolean }>("/auth/session/refresh");
+  }
+
   return {
-    refreshSession() {
-      return client.post<{ refreshed: boolean }>("/auth/session/refresh");
-    },
+    refreshSession,
     logout() {
       return client.post<{ loggedOut: boolean }>("/auth/session/logout");
     },
-    me() {
+    async me() {
+      const result = await client.get<MeResult>("/auth/me");
+      if (result.kind !== ParticipantKind.Guest) return result;
+
+      try {
+        await refreshSession();
+      } catch {
+        return result;
+      }
       return client.get<MeResult>("/auth/me");
     },
     updateProfile(input: UpdateProfileInput) {

@@ -1,4 +1,4 @@
-import axios, { type AxiosInstance } from "axios";
+import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import { ApiErrorCode, type ApiResponse } from "@nepchat/types";
 import { ApiRequestError, isApiErrorBody } from "./api-error.js";
 import { createAuthApi, type AuthApi } from "./auth.js";
@@ -11,6 +11,11 @@ import { createAdminApi, type AdminApi } from "./admin.js";
 import { createAdminAnalyticsApi, type AdminAnalyticsApi } from "./admin-analytics.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
+const SESSION_REFRESH_PATH = "/auth/session/refresh";
+
+interface RetriableRequestConfig extends InternalAxiosRequestConfig {
+  _retriedAfterRefresh?: boolean;
+}
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -49,13 +54,41 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions): 
     headers: { "Content-Type": "application/json" },
   });
 
+  let inFlightRefresh: Promise<boolean> | null = null;
+  function refreshSessionOnce(): Promise<boolean> {
+    if (!inFlightRefresh) {
+      inFlightRefresh = instance
+        .post(SESSION_REFRESH_PATH)
+        .then(() => true)
+        .catch(() => false)
+        .finally(() => {
+          inFlightRefresh = null;
+        });
+    }
+    return inFlightRefresh;
+  }
+
   instance.interceptors.response.use(
     (response) => response,
-    (error: unknown) => {
+    async (error: unknown) => {
       if (!axios.isAxiosError(error)) throw error;
 
       const status = error.response?.status ?? 0;
       const body = error.response?.data as { error?: unknown } | undefined;
+      const config = error.config as RetriableRequestConfig | undefined;
+
+      if (
+        status === 401 &&
+        config &&
+        !config._retriedAfterRefresh &&
+        config.url !== SESSION_REFRESH_PATH
+      ) {
+        const refreshed = await refreshSessionOnce();
+        if (refreshed) {
+          config._retriedAfterRefresh = true;
+          return instance.request(config);
+        }
+      }
 
       if (body !== undefined && isApiErrorBody(body.error)) {
         const apiError = new ApiRequestError(body.error, status);
