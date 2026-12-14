@@ -32,6 +32,9 @@ enum AuditAction {
   USER_BANNED
   USER_REINSTATED
   REPORT_STATUS_CHANGED
+  SUBSCRIPTION_GRANTED
+  COINS_GRANTED
+  BONUS_TIME_GRANTED
 
   @@map("audit_action")
 }
@@ -381,6 +384,7 @@ enum SubscriptionStatus {
 
 enum AdNetwork {
   TEST
+  ADMIN_GRANT
 
   @@map("ad_network")
 }
@@ -496,6 +500,7 @@ enum CoinLedgerEntryType {
   PURCHASE
   GIFT_SENT
   GIFT_RECEIVED
+  ADMIN_GRANT
 
   @@map("coin_ledger_entry_type")
 }

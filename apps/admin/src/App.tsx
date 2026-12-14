@@ -9,6 +9,7 @@ import { SponsorPage } from "./features/sponsor/SponsorPage";
 import { ReportsPage } from "./features/reports/ReportsPage";
 import { UsersPage } from "./features/users/UsersPage";
 import { PaymentsPage } from "./features/payments/PaymentsPage";
+import { GrantsPage } from "./features/grants/GrantsPage";
 import { AuditLogPage } from "./features/audit-log/AuditLogPage";
 import { ModerationLogPage } from "./features/moderation/ModerationLogPage";
 import { TeamPage } from "./features/team/TeamPage";
@@ -21,6 +22,7 @@ const BASE_NAV_ITEMS: SidebarItem[] = [
   { href: "/reports", label: "Reports" },
   { href: "/users", label: "Users" },
   { href: "/payments", label: "Payments" },
+  { href: "/grants", label: "Grants" },
   { href: "/moderation", label: "Moderation" },
   { href: "/audit-log", label: "Audit log" },
 ];
@@ -68,6 +70,7 @@ export function App() {
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/users" element={<UsersPage />} />
         <Route path="/payments" element={<PaymentsPage />} />
+        <Route path="/grants" element={<GrantsPage />} />
         <Route path="/moderation" element={<ModerationLogPage />} />
         <Route path="/audit-log" element={<AuditLogPage />} />
         {identity.role === UserRole.SuperAdmin && <Route path="/team" element={<TeamPage />} />}

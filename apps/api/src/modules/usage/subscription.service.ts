@@ -35,7 +35,7 @@ export async function activateOrExtendSubscriptionFromPayment(
   userId: string,
   plan: SubscriptionPlan,
   periodDays: number,
-  paymentAttemptId: string,
+  paymentAttemptId: string | null,
   at: Date = new Date(),
 ): Promise<SubscriptionActivationResult> {
   return prisma.$transaction(async (tx) => {

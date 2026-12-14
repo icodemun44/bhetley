@@ -20,6 +20,9 @@ export const AuditAction = {
   UserBanned: "USER_BANNED",
   UserReinstated: "USER_REINSTATED",
   ReportStatusChanged: "REPORT_STATUS_CHANGED",
+  SubscriptionGranted: "SUBSCRIPTION_GRANTED",
+  CoinsGranted: "COINS_GRANTED",
+  BonusTimeGranted: "BONUS_TIME_GRANTED",
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 
@@ -167,6 +170,7 @@ export type RiskLevel = (typeof RiskLevel)[keyof typeof RiskLevel];
 
 export const AdNetwork = {
   Test: "TEST",
+  AdminGrant: "ADMIN_GRANT",
 } as const;
 export type AdNetwork = (typeof AdNetwork)[keyof typeof AdNetwork];
 
@@ -180,6 +184,7 @@ export const CoinLedgerEntryType = {
   Purchase: "PURCHASE",
   GiftSent: "GIFT_SENT",
   GiftReceived: "GIFT_RECEIVED",
+  AdminGrant: "ADMIN_GRANT",
 } as const;
 export type CoinLedgerEntryType = (typeof CoinLedgerEntryType)[keyof typeof CoinLedgerEntryType];
 

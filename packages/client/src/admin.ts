@@ -76,6 +76,24 @@ export interface AdminModerationEvent {
   createdAt: string;
 }
 
+export interface AdminSubscriptionGrantResult {
+  subscription: {
+    id: string;
+    userId: string;
+    plan: SubscriptionPlan;
+    currentPeriodEnd: string | null;
+  };
+  event: { id: string; type: string; newPeriodEnd: string };
+}
+
+export interface AdminCoinGrantResult {
+  balance: number;
+}
+
+export interface AdminBonusTimeGrantResult {
+  dateKeys: string[];
+}
+
 function cursorParams(cursor?: string | null): Record<string, string> {
   return cursor ? { cursor } : {};
 }
@@ -135,6 +153,23 @@ export function createAdminApi(client: ApiClientCore) {
         "/admin/moderation-events",
         cursorParams(cursor),
       );
+    },
+    grantSubscription(email: string, plan: SubscriptionPlan, durationDays: number) {
+      return client.post<AdminSubscriptionGrantResult>("/admin/grants/subscription", {
+        email,
+        plan,
+        durationDays,
+      });
+    },
+    grantCoins(email: string, amount: number) {
+      return client.post<AdminCoinGrantResult>("/admin/grants/coins", { email, amount });
+    },
+    grantBonusTime(email: string, secondsPerDay: number, days: number) {
+      return client.post<AdminBonusTimeGrantResult>("/admin/grants/bonus-time", {
+        email,
+        secondsPerDay,
+        days,
+      });
     },
   };
 }
