@@ -7,8 +7,8 @@ export const REFRESH_TOKEN_COOKIE_PATH = "/auth/session";
 
 const baseCookieOptions = {
   httpOnly: true,
-  secure: env.NODE_ENV === "production",
-  sameSite: "lax" as const,
+  secure: env.COOKIE_CROSS_SITE || env.NODE_ENV === "production",
+  sameSite: env.COOKIE_CROSS_SITE ? ("none" as const) : ("lax" as const),
 };
 
 export const accessTokenCookieOptions = {

@@ -59,6 +59,7 @@ const envSchema = z.object({
 
   WEB_APP_URL: z.string().url().default("http://localhost:3000"),
   API_BASE_URL: z.string().url().default("http://localhost:4000"),
+  COOKIE_CROSS_SITE: z.stringbool().default(false),
 
   HASH_SECRET: z.string().min(32, "HASH_SECRET must be at least 32 characters"),
   PII_ENCRYPTION_KEY: base64EncryptionKey,
