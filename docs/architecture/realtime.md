@@ -94,9 +94,12 @@ heartbeats stop (crash / sleep / network drop) ─► key expires ─► offline
 socket disconnect ─► compare-and-delete (a newer socket's marker is kept)
 ```
 
-The pairing loop skips a candidate whose `presence:` key is gone, so a queued
-participant who vanished is not matched into a dead session. Presence is advisory;
-session time is still accrued from server wall-clock on `usage:heartbeat`
+A queued candidate is eligible to be matched if its socket is **connected to
+this instance** (`io.sockets.sockets.has(socketId)`) — the live socket is the
+authority, so a mobile browser that throttled its heartbeat timer while idle is
+still matchable. The `presence:` key is only the fallback signal for a socket on
+another instance. Presence is advisory; session time is still accrued from
+server wall-clock on `usage:heartbeat`
 (`usage/accrual-clock.ts`), never from presence.
 
 ## Redis failure behaviour

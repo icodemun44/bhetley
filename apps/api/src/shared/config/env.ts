@@ -47,7 +47,7 @@ const envSchema = z.object({
   REDIS_KEY_PREFIX: z.string().default("nepchat:"),
   REALTIME_DRIVER: z.enum(["redis", "memory"]).optional(),
   API_INSTANCE_COUNT: z.coerce.number().int().positive().default(1),
-  PRESENCE_TTL_SECONDS: z.coerce.number().int().positive().default(30),
+  PRESENCE_TTL_SECONDS: z.coerce.number().int().positive().default(90),
   MATCH_STATE_TTL_SECONDS: z.coerce.number().int().positive().default(7200),
   MATCHING_TICK_LOCK_TTL_MS: z.coerce.number().int().positive().default(5000),
   QUEUE_ENTRY_TTL_SECONDS: z.coerce.number().int().positive().default(120),

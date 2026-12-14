@@ -27,11 +27,14 @@ function hasEnoughQueuedToPair(io: AppSocketServer): boolean {
   return false;
 }
 
-async function isEligibleCandidate(entry: QueueEntry): Promise<boolean> {
+async function isEligibleCandidate(io: AppSocketServer, entry: QueueEntry): Promise<boolean> {
+  if (io.sockets.sockets.has(entry.socketId)) return true;
+  if (!isRedisRealtime) return false;
   return isOnline(entry.participantId);
 }
 
 async function findValidPair(
+  io: AppSocketServer,
   queue: QueueEntry[],
   isAccepted: (first: QueueEntry, second: QueueEntry) => boolean,
 ): Promise<[QueueEntry, QueueEntry] | null> {
@@ -47,26 +50,29 @@ async function findValidPair(
         continue;
       }
       if (await isBlockedPair(first.participantId, second.participantId)) continue;
-      if (!(await isEligibleCandidate(first))) continue;
-      if (!(await isEligibleCandidate(second))) continue;
+      if (!(await isEligibleCandidate(io, first))) continue;
+      if (!(await isEligibleCandidate(io, second))) continue;
       return [first, second];
     }
   }
   return null;
 }
 
-async function findCandidatePair(mode: ChatMode): Promise<[QueueEntry, QueueEntry] | null> {
+async function findCandidatePair(
+  io: AppSocketServer,
+  mode: ChatMode,
+): Promise<[QueueEntry, QueueEntry] | null> {
   const queue = await matchmakingStore.queueSnapshot(mode);
 
-  const preferenceMatch = await findValidPair(queue, isPreferenceMatch);
+  const preferenceMatch = await findValidPair(io, queue, isPreferenceMatch);
   if (preferenceMatch) return preferenceMatch;
 
   const now = Date.now();
-  return findValidPair(queue, (first, second) => isAcceptablePair(first, second, now));
+  return findValidPair(io, queue, (first, second) => isAcceptablePair(first, second, now));
 }
 
 async function pairOnce(io: AppSocketServer, mode: ChatMode): Promise<boolean> {
-  const candidate = await findCandidatePair(mode);
+  const candidate = await findCandidatePair(io, mode);
   if (!candidate) return false;
   const [first, second] = candidate;
 
@@ -75,9 +81,17 @@ async function pairOnce(io: AppSocketServer, mode: ChatMode): Promise<boolean> {
 
   const socketA = io.sockets.sockets.get(first.socketId);
   const socketB = io.sockets.sockets.get(second.socketId);
-  if (socketA) socketA.data.queued = false;
-  if (socketB) socketB.data.queued = false;
-  if (!socketA || !socketB) return false;
+  if (!socketA || !socketB) {
+    if (socketA) await matchmakingStore.enqueueFront(first);
+    if (socketB) await matchmakingStore.enqueueFront(second);
+    logger.warn(
+      { mode, hadSocketA: Boolean(socketA), hadSocketB: Boolean(socketB) },
+      "matchmaking:match-failed a claimed socket was gone, requeued the survivor",
+    );
+    return false;
+  }
+  socketA.data.queued = false;
+  socketB.data.queued = false;
 
   const session = await startChatSession({
     mode,
