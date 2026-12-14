@@ -17,9 +17,12 @@ import { registerPair } from "./registry.js";
 let pairingTimer: ReturnType<typeof setInterval> | null = null;
 let pairingInFlight = false;
 
-function anySocketQueued(io: AppSocketServer): boolean {
+const MIN_QUEUED_TO_PAIR = 2;
+
+function hasEnoughQueuedToPair(io: AppSocketServer): boolean {
+  let queued = 0;
   for (const socket of io.sockets.sockets.values()) {
-    if (socket.data.queued) return true;
+    if (socket.data.queued && ++queued >= MIN_QUEUED_TO_PAIR) return true;
   }
   return false;
 }
@@ -155,7 +158,7 @@ async function pairAllModes(io: AppSocketServer): Promise<void> {
 }
 
 async function runPairingTick(io: AppSocketServer): Promise<void> {
-  if (!anySocketQueued(io)) return;
+  if (!hasEnoughQueuedToPair(io)) return;
 
   if (isRedisRealtime) {
     await withLock(redisKeys.pairingTickLock(), env.MATCHING_TICK_LOCK_TTL_MS, () =>

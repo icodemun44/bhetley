@@ -110,9 +110,12 @@ session time is still accrued from server wall-clock on `usage:heartbeat`
 | Redis drops _after_ a successful boot (redis mode)       | `queue:join` returns `error { code: REALTIME_UNAVAILABLE }`; no crash; **no silent fall-back**  |
 | Recovery                                                 | `ioredis` reconnects (`redis:reconnecting` → `redis:connected`); matchmaking resumes            |
 
-The pairing tick is skipped entirely unless at least one connected socket is
-currently in the queue (`socket.data.queued`), so an instance with idle or
-in-call users — not just an empty one — costs **no** Redis commands.
+The pairing tick is skipped entirely unless at least **two** connected sockets
+are currently in the queue (`socket.data.queued`) — a lone waiter can only be
+matched when a second person joins, and a join fires the tick directly. So an
+instance with idle users, in-call users, or a single person searching costs
+**no** Redis commands; the per-second Redis work only happens while ≥ 2 people
+are actually waiting to be paired.
 
 ## Development modes
 

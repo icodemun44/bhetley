@@ -77,12 +77,14 @@ refuses to boot on the memory driver, and an unreachable Redis is fatal there.
 
 #### Cost note (hosted free tiers)
 
-The pairing loop only touches Redis while a connected socket is actually
-searching, and the adapter is off below two instances, so an idle instance
-issues no Redis commands. Under active use, budget for the per-connection
-presence heartbeats, rate-limit checks, and one pairing pass per second while
-anyone is queued — Upstash's free tier (~500K commands/month) is tight for a
-busy app; size the plan against real traffic before switching.
+The pairing loop only touches Redis while **two or more** connected sockets are
+searching at once (a lone waiter is matched by the next join, not by the loop),
+and the adapter is off below two instances — so an idle instance, or one with a
+single person waiting, issues no Redis commands. Under active use, budget for
+the per-connection presence heartbeats (~5/min each), rate-limit checks, one
+pairing pass per second while ≥ 2 people are queued (~6–8 commands), and ~40
+commands per completed match. Upstash's free tier (~500K commands/month) covers
+light use; size a paid plan against real traffic for a busy app.
 
 ### 3. API — Render (free)
 
