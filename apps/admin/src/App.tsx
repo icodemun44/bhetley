@@ -1,4 +1,4 @@
-import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { UserRole } from "@bhetly/types";
 import { AdminLayout, Sidebar, type SidebarItem } from "@bhetly/components";
 import { Logo } from "@bhetly/design-system";
@@ -11,7 +11,10 @@ import { ReportsPage } from "./features/reports/ReportsPage";
 import { UsersPage } from "./features/users/UsersPage";
 import { PaymentsPage } from "./features/payments/PaymentsPage";
 import { GrantsPage } from "./features/grants/GrantsPage";
-import { QuestsPage } from "./features/quests/QuestsPage";
+import { QuestSeasonsSection } from "./features/quests/QuestSeasonsSection";
+import { QuestTemplatesSection } from "./features/quests/QuestTemplatesSection";
+import { ConversationPromptsSection } from "./features/quests/ConversationPromptsSection";
+import { BadgeDefinitionsSection } from "./features/quests/BadgeDefinitionsSection";
 import { AuditLogPage } from "./features/audit-log/AuditLogPage";
 import { ModerationLogPage } from "./features/moderation/ModerationLogPage";
 import { TeamPage } from "./features/team/TeamPage";
@@ -26,7 +29,16 @@ const BASE_NAV_ITEMS: SidebarItem[] = [
   { href: "/users", label: "Users" },
   { href: "/payments", label: "Payments" },
   { href: "/grants", label: "Grants" },
-  { href: "/quests", label: "Quests" },
+  {
+    href: "/quests",
+    label: "Quests",
+    children: [
+      { href: "/quests/seasons", label: "Seasons" },
+      { href: "/quests/templates", label: "Templates" },
+      { href: "/quests/prompts", label: "Prompts" },
+      { href: "/quests/badges", label: "Badges" },
+    ],
+  },
   { href: "/moderation", label: "Moderation" },
   { href: "/audit-log", label: "Audit log" },
 ];
@@ -76,7 +88,11 @@ export function App() {
         <Route path="/users" element={<UsersPage />} />
         <Route path="/payments" element={<PaymentsPage />} />
         <Route path="/grants" element={<GrantsPage />} />
-        <Route path="/quests" element={<QuestsPage />} />
+        <Route path="/quests" element={<Navigate to="/quests/seasons" replace />} />
+        <Route path="/quests/seasons" element={<QuestSeasonsSection />} />
+        <Route path="/quests/templates" element={<QuestTemplatesSection />} />
+        <Route path="/quests/prompts" element={<ConversationPromptsSection />} />
+        <Route path="/quests/badges" element={<BadgeDefinitionsSection />} />
         <Route path="/moderation" element={<ModerationLogPage />} />
         <Route path="/audit-log" element={<AuditLogPage />} />
         {identity.role === UserRole.SuperAdmin && <Route path="/team" element={<TeamPage />} />}
