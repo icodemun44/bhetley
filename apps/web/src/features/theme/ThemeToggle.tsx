@@ -15,17 +15,13 @@ function readCookieTheme(): Theme | undefined {
   return value !== undefined && isValidTheme(value) ? value : undefined;
 }
 
-function readSystemTheme(): Theme {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? Theme.Dark : Theme.Light;
-}
-
 export function ThemeToggle() {
   const t = useTranslations("common");
   const router = useRouter();
   const [effectiveTheme, setEffectiveTheme] = useState<Theme>(Theme.Light);
 
   useEffect(() => {
-    setEffectiveTheme(readCookieTheme() ?? readSystemTheme());
+    setEffectiveTheme(readCookieTheme() ?? Theme.Light);
   }, []);
 
   function handleClick(): void {
