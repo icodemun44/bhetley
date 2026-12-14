@@ -31,10 +31,13 @@ export function HeaderAuthAction() {
   }
 
   return (
-    <span className="flex items-center gap-2 rounded-full bg-muted py-1 pl-3 pr-1">
-      <span className="text-sm font-medium text-foreground">
+    <span className="flex items-center gap-2 rounded-full bg-muted py-1 pr-1 pl-1 sm:pl-3">
+      <Link
+        href="/account"
+        className="hidden max-w-28 truncate text-sm font-medium text-foreground hover:underline sm:inline"
+      >
         {meQuery.data.user?.nickname ?? "Account"}
-      </span>
+      </Link>
       <IconButton
         icon={<LogOut size={16} />}
         label="Sign out"

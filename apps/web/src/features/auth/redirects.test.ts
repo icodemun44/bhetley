@@ -4,7 +4,7 @@ import type { AuthUser } from "@nepchat/client";
 import { getDefaultRouteForUser, getSafeRedirect } from "./redirects.js";
 
 function userWithRole(role: UserRole): AuthUser {
-  return { id: "user-1", role, nickname: null, languagePref: null };
+  return { id: "user-1", role, nickname: null, languagePref: null, allowFollow: true };
 }
 
 describe("getSafeRedirect", () => {

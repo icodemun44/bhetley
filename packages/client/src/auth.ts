@@ -6,11 +6,17 @@ export interface AuthUser {
   role: UserRole;
   nickname: string | null;
   languagePref: string | null;
+  allowFollow: boolean;
 }
 
 export interface MeResult {
   kind: ParticipantKind;
   user: AuthUser | null;
+}
+
+export interface UpdateProfileInput {
+  nickname?: string;
+  allowFollow?: boolean;
 }
 
 export function createAuthApi(client: ApiClientCore) {
@@ -23,6 +29,9 @@ export function createAuthApi(client: ApiClientCore) {
     },
     me() {
       return client.get<MeResult>("/auth/me");
+    },
+    updateProfile(input: UpdateProfileInput) {
+      return client.patch<MeResult>("/auth/me", input);
     },
   };
 }

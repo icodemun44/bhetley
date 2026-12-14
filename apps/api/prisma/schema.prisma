@@ -101,6 +101,7 @@ model User {
   nickname             String?
   languagePref         String?
   hideFromMatchHistory Boolean       @default(false)
+  allowFollow          Boolean       @default(true)
   tosAcceptedAt        DateTime?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt

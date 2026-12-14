@@ -269,6 +269,18 @@
       "backLabel": "Back to coins"
     }
   },
+  "account": {
+    "title": "Account settings",
+    "subtitle": "Manage your nickname and who can follow you.",
+    "signInPrompt": "Sign in to manage your account.",
+    "signInAction": "Sign in",
+    "nicknameLabel": "Nickname",
+    "nicknameSaveButton": "Save",
+    "allowFollowLabel": "Let others follow me",
+    "allowFollowDescription": "When off, other people can't follow you from a chat or your profile.",
+    "savedStatus": "Saved.",
+    "genericError": "Something went wrong. Try again."
+  },
   "ads": {
     "dialogTitle": "Watch an ad for more time",
     "playingDescription": "Playing a short ad...",

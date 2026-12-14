@@ -7,9 +7,16 @@ import { logger } from "../../shared/logger.js";
 import { sendData } from "../../shared/http/respond.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { resolveRequestCountryCode } from "../../shared/geo/resolve-country.js";
-import { googleCallbackQuerySchema, googleStartQuerySchema } from "./schemas.js";
+import { requireAuth } from "../../shared/middleware/require-auth.js";
+import {
+  googleCallbackQuerySchema,
+  googleStartQuerySchema,
+  updateProfileSchema,
+} from "./schemas.js";
 import { getGoogleOAuthProvider } from "./google-oauth-provider.js";
 import { findOrCreateUserFromGoogle } from "./google-oauth.service.js";
+import { updateProfile } from "./profile.service.js";
+import { updateProfileLimiter } from "./profile-rate-limits.js";
 import { createOAuthNonce, decodeOAuthState, encodeOAuthState } from "./oauth-state.js";
 import {
   OAUTH_NONCE_COOKIE_NAME,
@@ -215,6 +222,31 @@ authRouter.get("/auth/me", async (req, res, next) => {
         role: user.role,
         nickname: user.nickname,
         languagePref: user.languagePref,
+        allowFollow: user.allowFollow,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+authRouter.patch("/auth/me", requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.actor?.userId;
+    if (!userId) throw AppError.unauthorized();
+    if (!updateProfileLimiter.consume(userId).allowed) throw AppError.rateLimited();
+
+    const input = updateProfileSchema.parse(req.body);
+    const user = await updateProfile(userId, input);
+
+    sendData(res, {
+      kind: ParticipantKind.User,
+      user: {
+        id: user.id,
+        role: user.role,
+        nickname: user.nickname,
+        languagePref: user.languagePref,
+        allowFollow: user.allowFollow,
       },
     });
   } catch (error) {

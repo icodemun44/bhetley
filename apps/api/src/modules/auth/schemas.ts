@@ -21,5 +21,22 @@ export const googleCallbackQuerySchema = z.object({
   state: z.string().min(1),
 });
 
+const nicknameSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(24)
+  .regex(/^[\p{L}\p{N} _.'-]+$/u, "Nickname contains characters that aren't allowed");
+
+export const updateProfileSchema = z
+  .object({
+    nickname: nicknameSchema.optional(),
+    allowFollow: z.boolean().optional(),
+  })
+  .refine((data) => data.nickname !== undefined || data.allowFollow !== undefined, {
+    message: "No changes provided",
+  });
+
 export type GoogleStartQuery = z.infer<typeof googleStartQuerySchema>;
 export type GoogleCallbackQuery = z.infer<typeof googleCallbackQuerySchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
