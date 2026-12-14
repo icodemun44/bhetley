@@ -75,6 +75,8 @@
     "retryButton": "Try again",
     "searchingTitle": "Looking for someone to chat with…",
     "searchingSubtitle": "This usually takes a few seconds.",
+    "searchErrorTitle": "Couldn't join the queue",
+    "searchErrorBody": "Something went wrong while looking for a match. Try again.",
     "cameraPreviewHint": "This is what the other person will see once you're connected.",
     "cancelSearch": "Cancel",
     "you": "You",

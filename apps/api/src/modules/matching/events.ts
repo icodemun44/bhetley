@@ -51,27 +51,43 @@ export async function endActiveSessionForSocket(
 
 export function registerMatchingHandlers(io: AppSocketServer, socket: AppSocket): void {
   socket.on(ClientSocketEvent.JoinQueue, (payload) => {
-    if (!queueActionLimiter.consume(socket.data.actor.participantId).allowed) return;
+    const participantId = socket.data.actor.participantId;
+
+    if (!queueActionLimiter.consume(participantId).allowed) {
+      logger.warn({ participantId }, "join queue rate limited");
+      return;
+    }
 
     const parsed = joinQueueSchema.safeParse(payload);
     if (!parsed.success) {
+      logger.warn(
+        { participantId, payload, issues: parsed.error.issues },
+        "join queue validation failed",
+      );
       socket.emit(ServerSocketEvent.ErrorEvent, {
         code: SocketErrorCode.ValidationFailed,
         message: "Invalid queue request",
       });
       return;
     }
-    if (getActivePair(socket.id)) return;
-    if (findQueueEntry(socket.id)) return;
+    if (getActivePair(socket.id)) {
+      logger.info({ participantId }, "join queue ignored: already in an active pair");
+      return;
+    }
+    if (findQueueEntry(socket.id)) {
+      logger.info({ participantId }, "join queue ignored: already queued");
+      return;
+    }
 
     enqueue({
       socketId: socket.id,
-      participantId: socket.data.actor.participantId,
+      participantId,
       mode: parsed.data.mode,
       joinedAt: Date.now(),
       interests: parsed.data.interests ?? [],
       city: parsed.data.city ?? null,
     });
+    logger.info({ participantId, mode: parsed.data.mode }, "joined matching queue");
     emitQueueStatus(socket, parsed.data.mode);
     void triggerPairingTick(io);
   });

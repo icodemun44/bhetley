@@ -245,6 +245,25 @@ export function ChatExperience() {
     );
   }
 
+  if (matchmaking.status === MatchmakingStatus.Searching && matchmaking.lastError) {
+    return (
+      <ChatMessageScreen
+        title={t("searchErrorTitle")}
+        body={t("searchErrorBody")}
+        action={
+          <Button
+            onClick={() => {
+              matchmaking.leaveQueue();
+              void handleStart(desiredModeRef.current);
+            }}
+          >
+            {t("retryButton")}
+          </Button>
+        }
+      />
+    );
+  }
+
   if (matchmaking.status === MatchmakingStatus.Searching) {
     const isPreparingVideo = desiredModeRef.current === ChatMode.Video;
 

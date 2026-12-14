@@ -164,3 +164,36 @@ web too.
   then `docker run` it with the real env vars against the real Neon
   database. This caught both container crashes above before burning a
   Render deploy cycle on each.
+- **Text/video matching silently failed with no error anywhere** — REST
+  endpoints (login, etc.) worked fine, but the socket connection carrying
+  matching/signaling never authenticated, and nothing logged why. Root
+  cause: guest/session cookies were hardcoded `SameSite=Lax`, which browsers
+  never attach to cross-site `fetch`/WebSocket requests (only top-level
+  navigations) — and Vercel and Render are different origins. Every socket
+  handshake arrived with zero cookies, so the server treated every visitor
+  as unauthenticated and rejected the connection before any log line fired.
+  Fixed with `COOKIE_CROSS_SITE=true` in Render (see `.env.example`), which
+  switches cookies to `SameSite=None; Secure` — required whenever
+  `apps/web` and this API are served from different origins. Leave it
+  `false` for same-origin setups (local dev, or a same-domain reverse proxy).
+- **Render's free tier appears to cap a service at ~20 env vars, and adding a
+  new key past the cap silently evicts an existing one** (not necessarily
+  the one you'd expect) rather than erroring. This bit twice: once during
+  initial setup (bulk `PUT` dropping ~5 vars per call), and again later when
+  a single-key `PUT` adding a brand-new key evicted `DATABASE_URL`, and
+  restoring that then evicted `JWT_SECRET` in turn. If you need to add a var
+  and you're at the cap, delete something safely-defaultable first (`PORT`
+  is the one deliberately dropped from `render.yaml` for exactly this
+  reason — Render auto-detects the open port fine without it) rather than
+  just adding and hoping. After any env var change, always
+  `GET /v1/services/{id}/env-vars` and diff the full key list against what
+  you expect before trusting the deploy.
+- **Text chat "worked" for video but silently never matched for text
+  between the same two people** right after they'd already matched for
+  video. Not a bug: `RECENTLY_MATCHED_EXCLUSION_WINDOW_MS` (app default
+  3,600,000ms / 1 hour) excludes a pair from rematching in _any_ mode for
+  that long, to stop two strangers getting instantly re-paired. With only
+  2-3 friends testing, that's the entire queue, so any second attempt at a
+  different mode has nobody left to match with until the window expires.
+  Set short for this trial: `RECENTLY_MATCHED_EXCLUSION_WINDOW_MS=60000`
+  (1 minute) in `render.yaml`.

@@ -32,12 +32,20 @@ export function createSocketServer(httpServer: HttpServer): AppSocketServer {
     resolveSocketActor(socket.handshake.headers.cookie)
       .then((actor) => {
         if (!actor) {
+          logger.warn(
+            { hasCookieHeader: Boolean(socket.handshake.headers.cookie) },
+            "socket rejected: unauthenticated",
+          );
           next(new Error("UNAUTHENTICATED"));
           return;
         }
 
         const countryCode = resolveRequestCountryCode(socket.handshake.headers);
         if (countryCode !== null && countryCode !== NEPAL_COUNTRY_CODE) {
+          logger.warn(
+            { participantId: actor.participantId, countryCode },
+            "socket rejected: region blocked",
+          );
           next(new Error("REGION_BLOCKED"));
           return;
         }
@@ -46,6 +54,7 @@ export function createSocketServer(httpServer: HttpServer): AppSocketServer {
         next();
       })
       .catch((error: unknown) => {
+        logger.error({ err: error }, "socket auth middleware failed");
         next(error instanceof Error ? error : new Error("UNAUTHENTICATED"));
       });
   });
