@@ -53,6 +53,7 @@ export function useLocalMedia(): UseLocalMediaResult {
   }, []);
 
   const request = useCallback(async (): Promise<boolean> => {
+    if (streamRef.current) return true;
     setStatus(LocalMediaStatus.Requesting);
     try {
       const mediaStream = await navigator.mediaDevices.getUserMedia({

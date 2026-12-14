@@ -146,9 +146,6 @@ export default async function LandingPage() {
           <div className="flex flex-col gap-2.5">
             <Logo size={22} />
             <p className="text-sm text-muted-foreground">{t("landing.footer.tagline")}</p>
-            <span className="mt-1 w-fit rounded-full bg-warning-surface px-2.5 py-1.5 font-mono text-[11px] font-medium tracking-[0.1em] text-warning uppercase">
-              {t("landing.footer.ageBadge")}
-            </span>
           </div>
           <div className="flex flex-1 flex-wrap justify-end gap-12">
             <div className="flex flex-col gap-2">
