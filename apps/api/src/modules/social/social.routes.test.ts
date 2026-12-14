@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import request from "supertest";
-import { ParticipantKind } from "@nepchat/types";
+import { ChatMode, ParticipantKind } from "@nepchat/types";
 import { hashForLookup } from "@nepchat/utils";
 import { createApp } from "../../app.js";
 import { env } from "../../shared/config/env.js";
@@ -8,6 +8,7 @@ import { prisma } from "../../shared/prisma/client.js";
 import { issueSession } from "../auth/session.service.js";
 import { ACCESS_TOKEN_COOKIE_NAME } from "../auth/session-cookies.js";
 import { createMutualBlock } from "../safety/block.service.js";
+import { startChatSession } from "../chat-session/service.js";
 
 const app = createApp();
 const createdParticipantIds: string[] = [];
@@ -46,6 +47,9 @@ afterAll(async () => {
   await prisma.message.deleteMany({
     where: { senderParticipantId: { in: createdParticipantIds } },
   });
+  await prisma.chatSession.deleteMany({
+    where: { participantAId: { in: createdParticipantIds } },
+  });
   await prisma.follow.deleteMany({ where: { followerUserId: { in: createdUserIds } } });
   await prisma.block.deleteMany({ where: { blockerParticipantId: { in: createdParticipantIds } } });
   await prisma.authSession.deleteMany({ where: { userId: { in: createdUserIds } } });
@@ -53,36 +57,59 @@ afterAll(async () => {
   await prisma.participant.deleteMany({ where: { id: { in: createdParticipantIds } } });
 });
 
-describe("POST/DELETE /social/follow/:userId", () => {
-  it("follows and then unfollows a user", async () => {
+describe("POST /social/follow/:userId (send request)", () => {
+  it("sends a pending request, the target accepts, and either side can remove it", async () => {
     const a = await newAuthenticatedUser("alice");
     const b = await newAuthenticatedUser("bob");
 
-    const followResponse = await request(app)
+    const requestResponse = await request(app)
       .post(`/social/follow/${b.id}`)
       .set("Cookie", a.cookie);
-    expect(followResponse.status).toBe(200);
-    expect(followResponse.body.data.following).toBe(true);
+    expect(requestResponse.status).toBe(200);
+    expect(requestResponse.body.data.status).toBe("pending-outgoing");
 
-    const followingList = await request(app).get("/social/following").set("Cookie", a.cookie);
-    expect(followingList.body.data.items.map((item: { userId: string }) => item.userId)).toContain(
+    const requestsList = await request(app)
+      .get("/social/connections/requests")
+      .set("Cookie", b.cookie);
+    expect(requestsList.body.data.items.map((item: { userId: string }) => item.userId)).toContain(
+      a.id,
+    );
+
+    const acceptResponse = await request(app)
+      .post(`/social/follow/${a.id}/accept`)
+      .set("Cookie", b.cookie);
+    expect(acceptResponse.status).toBe(200);
+    expect(acceptResponse.body.data.status).toBe("accepted");
+
+    const friendsList = await request(app).get("/social/connections").set("Cookie", a.cookie);
+    expect(friendsList.body.data.items.map((item: { userId: string }) => item.userId)).toContain(
       b.id,
     );
 
-    const unfollowResponse = await request(app)
+    const removeResponse = await request(app)
       .delete(`/social/follow/${b.id}`)
       .set("Cookie", a.cookie);
-    expect(unfollowResponse.status).toBe(200);
-    expect(unfollowResponse.body.data.following).toBe(false);
+    expect(removeResponse.status).toBe(200);
+    expect(removeResponse.body.data.status).toBe("none");
   });
 
-  it("rejects following yourself", async () => {
-    const a = await newAuthenticatedUser("self-follower");
+  it("auto-accepts when both sides request each other", async () => {
+    const a = await newAuthenticatedUser("mutual-a");
+    const b = await newAuthenticatedUser("mutual-b");
+
+    await request(app).post(`/social/follow/${b.id}`).set("Cookie", a.cookie);
+    const response = await request(app).post(`/social/follow/${a.id}`).set("Cookie", b.cookie);
+
+    expect(response.body.data.status).toBe("accepted");
+  });
+
+  it("rejects requesting yourself", async () => {
+    const a = await newAuthenticatedUser("self-requester");
     const response = await request(app).post(`/social/follow/${a.id}`).set("Cookie", a.cookie);
     expect(response.body.error.code).toBe("VALIDATION_FAILED");
   });
 
-  it("rejects following a blocked participant", async () => {
+  it("rejects requesting a blocked participant", async () => {
     const a = await newAuthenticatedUser("blocker");
     const b = await newAuthenticatedUser("blocked");
     await createMutualBlock(a.participantId, b.participantId);
@@ -95,6 +122,88 @@ describe("POST/DELETE /social/follow/:userId", () => {
     const b = await newAuthenticatedUser("target-only");
     const response = await request(app).post(`/social/follow/${b.id}`);
     expect(response.body.error.code).toBe("UNAUTHORIZED");
+  });
+
+  it("rejects requesting a user who has disabled friend requests", async () => {
+    const a = await newAuthenticatedUser("follow-requester");
+    const b = await newAuthenticatedUser("follow-disabled");
+    await prisma.user.update({ where: { id: b.id }, data: { allowFollow: false } });
+
+    const response = await request(app).post(`/social/follow/${b.id}`).set("Cookie", a.cookie);
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe("FORBIDDEN");
+  });
+});
+
+describe("POST /social/follow/:userId/accept", () => {
+  it("returns not-found when there is no matching pending request", async () => {
+    const a = await newAuthenticatedUser("accept-none-a");
+    const b = await newAuthenticatedUser("accept-none-b");
+
+    const response = await request(app)
+      .post(`/social/follow/${b.id}/accept`)
+      .set("Cookie", a.cookie);
+    expect(response.body.error.code).toBe("NOT_FOUND");
+  });
+});
+
+describe("GET /social/follow/:userId/status", () => {
+  it("reflects the relationship state through the request/accept lifecycle", async () => {
+    const a = await newAuthenticatedUser("status-a");
+    const b = await newAuthenticatedUser("status-b");
+
+    const beforeResponse = await request(app)
+      .get(`/social/follow/${b.id}/status`)
+      .set("Cookie", a.cookie);
+    expect(beforeResponse.body.data.status).toBe("none");
+
+    await request(app).post(`/social/follow/${b.id}`).set("Cookie", a.cookie);
+    const pendingResponse = await request(app)
+      .get(`/social/follow/${b.id}/status`)
+      .set("Cookie", a.cookie);
+    expect(pendingResponse.body.data.status).toBe("pending-outgoing");
+
+    await request(app).post(`/social/follow/${a.id}/accept`).set("Cookie", b.cookie);
+    const afterResponse = await request(app)
+      .get(`/social/follow/${b.id}/status`)
+      .set("Cookie", a.cookie);
+    expect(afterResponse.body.data.status).toBe("accepted");
+  });
+});
+
+describe("GET /social/session/:sessionId/follow-status", () => {
+  it("resolves the peer's userId and relationship status from a chat session", async () => {
+    const a = await newAuthenticatedUser("session-status-a");
+    const b = await newAuthenticatedUser("session-status-b");
+    const session = await startChatSession({
+      mode: ChatMode.Text,
+      participantAId: a.participantId,
+      participantBId: b.participantId,
+    });
+
+    const response = await request(app)
+      .get(`/social/session/${session.id}/follow-status`)
+      .set("Cookie", a.cookie);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual({ userId: b.id, status: "none" });
+  });
+
+  it("rejects a requester who wasn't a participant in the session", async () => {
+    const a = await newAuthenticatedUser("session-outsider-a");
+    const b = await newAuthenticatedUser("session-outsider-b");
+    const outsider = await newAuthenticatedUser("session-outsider-c");
+    const session = await startChatSession({
+      mode: ChatMode.Text,
+      participantAId: a.participantId,
+      participantBId: b.participantId,
+    });
+
+    const response = await request(app)
+      .get(`/social/session/${session.id}/follow-status`)
+      .set("Cookie", outsider.cookie);
+
+    expect(response.status).toBe(403);
   });
 });
 
@@ -111,11 +220,12 @@ describe("direct messages", () => {
     expect(response.body.error.code).toBe("FORBIDDEN");
   });
 
-  it("allows a DM once a follow relationship exists, and lists it back", async () => {
+  it("allows a DM once a connection is accepted, and lists it back", async () => {
     const a = await newAuthenticatedUser("dm-follower");
     const b = await newAuthenticatedUser("dm-followed");
 
     await request(app).post(`/social/follow/${b.id}`).set("Cookie", a.cookie);
+    await request(app).post(`/social/follow/${a.id}/accept`).set("Cookie", b.cookie);
 
     const sendResponse = await request(app)
       .post(`/social/messages/${b.id}`)

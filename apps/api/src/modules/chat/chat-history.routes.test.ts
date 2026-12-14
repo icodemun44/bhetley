@@ -126,6 +126,7 @@ describe("GET /chat/history", () => {
     });
 
     await request(app).post(`/social/follow/${partner.userId}`).set("Cookie", viewer.cookie);
+    await request(app).post(`/social/follow/${viewer.userId}/accept`).set("Cookie", partner.cookie);
 
     const afterFollow = await request(app).get("/chat/history").set("Cookie", viewer.cookie);
     const afterItem = afterFollow.body.data.items.find(

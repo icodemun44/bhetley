@@ -5,16 +5,24 @@ import { sendData } from "../../shared/http/respond.js";
 import { requireAuth, type RequestActor } from "../../shared/middleware/require-auth.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { isBlockedPair } from "../safety/block.service.js";
+import { resolveOtherParticipantUser } from "../chat-session/service.js";
 import { createDirectMessage, listDirectMessages } from "../chat/message.service.js";
 import {
-  followUser,
-  hasAnyFollowRelation,
-  listFollowers,
-  listFollowing,
-  unfollowUser,
+  acceptFollowRequest,
+  getRelationshipStatus,
+  isConnected,
+  listFriends,
+  listIncomingRequests,
+  removeConnection,
+  sendFollowRequest,
 } from "./follow.service.js";
 import { dmSendLimiter, followActionLimiter } from "./rate-limits.js";
-import { cursorQuerySchema, sendDirectMessageSchema, userIdParamSchema } from "./schemas.js";
+import {
+  cursorQuerySchema,
+  sendDirectMessageSchema,
+  sessionIdParamSchema,
+  userIdParamSchema,
+} from "./schemas.js";
 
 export const socialRouter: Router = Router();
 
@@ -32,7 +40,7 @@ function requireUserActor(req: Request): AuthenticatedUserActor {
 async function findUserByIdOrThrow(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, participantId: true },
+    select: { id: true, participantId: true, allowFollow: true },
   });
   if (!user) throw AppError.notFound("User not found");
   return user;
@@ -44,13 +52,29 @@ socialRouter.post("/social/follow/:userId", requireAuth, async (req, res, next) 
     if (!followActionLimiter.consume(actor.participantId).allowed) throw AppError.rateLimited();
     const params = userIdParamSchema.parse(req.params);
     const target = await findUserByIdOrThrow(params.userId);
-    if (target.id === actor.userId) throw AppError.validation("You can't follow yourself");
+    if (target.id === actor.userId) throw AppError.validation("You can't add yourself");
     if (await isBlockedPair(actor.participantId, target.participantId)) {
       throw AppError.forbidden();
     }
+    if (!target.allowFollow) {
+      throw AppError.forbidden("This user isn't accepting friend requests");
+    }
 
-    await followUser(actor.userId, target.id);
-    sendData(res, { following: true });
+    const status = await sendFollowRequest(actor.userId, target.id);
+    sendData(res, { status });
+  } catch (error) {
+    next(error);
+  }
+});
+
+socialRouter.post("/social/follow/:userId/accept", requireAuth, async (req, res, next) => {
+  try {
+    const actor = requireUserActor(req);
+    if (!followActionLimiter.consume(actor.participantId).allowed) throw AppError.rateLimited();
+    const params = userIdParamSchema.parse(req.params);
+    const accepted = await acceptFollowRequest(actor.userId, params.userId);
+    if (!accepted) throw AppError.notFound("No pending request from this user");
+    sendData(res, { status: "accepted" });
   } catch (error) {
     next(error);
   }
@@ -61,29 +85,63 @@ socialRouter.delete("/social/follow/:userId", requireAuth, async (req, res, next
     const actor = requireUserActor(req);
     if (!followActionLimiter.consume(actor.participantId).allowed) throw AppError.rateLimited();
     const params = userIdParamSchema.parse(req.params);
-    await unfollowUser(actor.userId, params.userId);
-    sendData(res, { following: false });
+    await removeConnection(actor.userId, params.userId);
+    sendData(res, { status: "none" });
   } catch (error) {
     next(error);
   }
 });
 
-socialRouter.get("/social/following", requireAuth, async (req, res, next) => {
+socialRouter.get("/social/follow/:userId/status", requireAuth, async (req, res, next) => {
+  try {
+    const actor = requireUserActor(req);
+    const params = userIdParamSchema.parse(req.params);
+    const status = await getRelationshipStatus(actor.userId, params.userId);
+    sendData(res, { status });
+  } catch (error) {
+    next(error);
+  }
+});
+
+socialRouter.get(
+  "/social/session/:sessionId/follow-status",
+  requireAuth,
+  async (req, res, next) => {
+    try {
+      const actor = requireUserActor(req);
+      const params = sessionIdParamSchema.parse(req.params);
+      const result = await resolveOtherParticipantUser(params.sessionId, actor.participantId);
+
+      if (result.status === "not-participant") throw AppError.forbidden();
+      if (result.status === "guest") {
+        sendData(res, { userId: null, status: "none" });
+        return;
+      }
+
+      const status = await getRelationshipStatus(actor.userId, result.recipientUserId);
+      sendData(res, { userId: result.recipientUserId, status });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+socialRouter.get("/social/connections", requireAuth, async (req, res, next) => {
   try {
     const actor = requireUserActor(req);
     const query = cursorQuerySchema.parse(req.query);
-    const page = await listFollowing(actor.userId, query.cursor ?? null);
+    const page = await listFriends(actor.userId, query.cursor ?? null);
     sendData(res, page);
   } catch (error) {
     next(error);
   }
 });
 
-socialRouter.get("/social/followers", requireAuth, async (req, res, next) => {
+socialRouter.get("/social/connections/requests", requireAuth, async (req, res, next) => {
   try {
     const actor = requireUserActor(req);
     const query = cursorQuerySchema.parse(req.query);
-    const page = await listFollowers(actor.userId, query.cursor ?? null);
+    const page = await listIncomingRequests(actor.userId, query.cursor ?? null);
     sendData(res, page);
   } catch (error) {
     next(error);
@@ -126,7 +184,7 @@ socialRouter.post("/social/messages/:userId", requireAuth, async (req, res, next
     if (await isBlockedPair(actor.participantId, target.participantId)) {
       throw AppError.forbidden();
     }
-    if (!(await hasAnyFollowRelation(actor.userId, target.id))) {
+    if (!(await isConnected(actor.userId, target.id))) {
       throw AppError.forbidden("You can only message a connection");
     }
 

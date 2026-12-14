@@ -1,10 +1,18 @@
 import type { CursorPage } from "@nepchat/types";
 import type { ApiClientCore } from "./create-api-client.js";
 
+export type RelationshipStatus = "none" | "pending-outgoing" | "pending-incoming" | "accepted";
+
 export interface ConnectionSummary {
   userId: string;
   nickname: string | null;
-  followedAt: string;
+  connectedAt: string;
+}
+
+export interface IncomingRequestSummary {
+  userId: string;
+  nickname: string | null;
+  requestedAt: string;
 }
 
 export interface DirectMessageResult {
@@ -20,17 +28,31 @@ function cursorParams(cursor?: string | null): Record<string, string> {
 
 export function createSocialApi(client: ApiClientCore) {
   return {
-    follow(userId: string) {
-      return client.post<{ following: boolean }>(`/social/follow/${userId}`);
+    sendFollowRequest(userId: string) {
+      return client.post<{ status: RelationshipStatus }>(`/social/follow/${userId}`);
     },
-    unfollow(userId: string) {
-      return client.delete<{ following: boolean }>(`/social/follow/${userId}`);
+    acceptFollowRequest(userId: string) {
+      return client.post<{ status: RelationshipStatus }>(`/social/follow/${userId}/accept`);
     },
-    listFollowing(cursor?: string | null) {
-      return client.get<CursorPage<ConnectionSummary>>("/social/following", cursorParams(cursor));
+    removeConnection(userId: string) {
+      return client.delete<{ status: RelationshipStatus }>(`/social/follow/${userId}`);
     },
-    listFollowers(cursor?: string | null) {
-      return client.get<CursorPage<ConnectionSummary>>("/social/followers", cursorParams(cursor));
+    getFollowStatus(userId: string) {
+      return client.get<{ status: RelationshipStatus }>(`/social/follow/${userId}/status`);
+    },
+    getSessionFollowStatus(sessionId: string) {
+      return client.get<{ userId: string | null; status: RelationshipStatus }>(
+        `/social/session/${sessionId}/follow-status`,
+      );
+    },
+    listConnections(cursor?: string | null) {
+      return client.get<CursorPage<ConnectionSummary>>("/social/connections", cursorParams(cursor));
+    },
+    listIncomingRequests(cursor?: string | null) {
+      return client.get<CursorPage<IncomingRequestSummary>>(
+        "/social/connections/requests",
+        cursorParams(cursor),
+      );
     },
     listDirectMessages(userId: string, cursor?: string | null) {
       return client.get<CursorPage<DirectMessageResult>>(

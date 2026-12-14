@@ -429,16 +429,24 @@ model Message {
 }
 
 model Follow {
-  id              String   @id @default(cuid())
+  id              String       @id @default(cuid())
   followerUserId  String
-  followerUser    User     @relation("FollowerUser", fields: [followerUserId], references: [id])
+  followerUser    User         @relation("FollowerUser", fields: [followerUserId], references: [id])
   followingUserId String
-  followingUser   User     @relation("FollowingUser", fields: [followingUserId], references: [id])
-  createdAt       DateTime @default(now())
+  followingUser   User         @relation("FollowingUser", fields: [followingUserId], references: [id])
+  status          FollowStatus @default(PENDING)
+  createdAt       DateTime     @default(now())
 
   @@unique([followerUserId, followingUserId])
   @@index([followingUserId])
   @@map("follows")
+}
+
+enum FollowStatus {
+  PENDING
+  ACCEPTED
+
+  @@map("follow_status")
 }
 
 enum PaymentStatus {

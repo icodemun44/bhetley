@@ -188,6 +188,12 @@ export const CoinLedgerEntryType = {
 } as const;
 export type CoinLedgerEntryType = (typeof CoinLedgerEntryType)[keyof typeof CoinLedgerEntryType];
 
+export const FollowStatus = {
+  Pending: "PENDING",
+  Accepted: "ACCEPTED",
+} as const;
+export type FollowStatus = (typeof FollowStatus)[keyof typeof FollowStatus];
+
 export const CoinGiftStatus = {
   Pending: "PENDING",
   Claimed: "CLAIMED",

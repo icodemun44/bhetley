@@ -4,13 +4,15 @@ import { hashForLookup } from "@nepchat/utils";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
 import {
-  followUser,
-  hasAnyFollowRelation,
-  isFollowing,
-  listFollowedUserIds,
-  listFollowers,
-  listFollowing,
-  unfollowUser,
+  acceptFollowRequest,
+  getRelationshipStatus,
+  isConnected,
+  listConnectedUserIds,
+  listFriends,
+  listIncomingRequests,
+  removeConnection,
+  RelationshipStatus,
+  sendFollowRequest,
 } from "./follow.service.js";
 
 const createdParticipantIds: string[] = [];
@@ -39,71 +41,124 @@ afterAll(async () => {
   await prisma.participant.deleteMany({ where: { id: { in: createdParticipantIds } } });
 });
 
-describe("follow/unfollow", () => {
-  it("is idempotent to follow the same user twice", async () => {
+describe("sendFollowRequest", () => {
+  it("creates a pending outgoing request when none exists", async () => {
     const a = await newUser("a");
     const b = await newUser("b");
 
-    await followUser(a, b);
-    await followUser(a, b);
+    const status = await sendFollowRequest(a, b);
 
-    expect(await isFollowing(a, b)).toBe(true);
+    expect(status).toBe(RelationshipStatus.PendingOutgoing);
+    expect(await getRelationshipStatus(a, b)).toBe(RelationshipStatus.PendingOutgoing);
+    expect(await getRelationshipStatus(b, a)).toBe(RelationshipStatus.PendingIncoming);
+    expect(await isConnected(a, b)).toBe(false);
+  });
+
+  it("is idempotent when requesting the same person twice", async () => {
+    const a = await newUser("a2");
+    const b = await newUser("b2");
+
+    await sendFollowRequest(a, b);
+    await sendFollowRequest(a, b);
+
     const count = await prisma.follow.count({ where: { followerUserId: a, followingUserId: b } });
     expect(count).toBe(1);
   });
 
-  it("is idempotent to unfollow a user that was never followed", async () => {
-    const a = await newUser("a2");
-    const b = await newUser("b2");
-
-    await unfollowUser(a, b);
-    expect(await isFollowing(a, b)).toBe(false);
-  });
-
-  it("following is not symmetric", async () => {
+  it("auto-accepts when the target already sent a pending request", async () => {
     const a = await newUser("a3");
     const b = await newUser("b3");
 
-    await followUser(a, b);
+    await sendFollowRequest(b, a);
+    const status = await sendFollowRequest(a, b);
 
-    expect(await isFollowing(a, b)).toBe(true);
-    expect(await isFollowing(b, a)).toBe(false);
+    expect(status).toBe(RelationshipStatus.Accepted);
+    expect(await isConnected(a, b)).toBe(true);
+    expect(await isConnected(b, a)).toBe(true);
   });
 
-  it("hasAnyFollowRelation is true if either side follows the other", async () => {
+  it("no-ops when already connected", async () => {
     const a = await newUser("a4");
     const b = await newUser("b4");
+    await sendFollowRequest(a, b);
+    await acceptFollowRequest(b, a);
 
-    expect(await hasAnyFollowRelation(a, b)).toBe(false);
-    await followUser(b, a);
-    expect(await hasAnyFollowRelation(a, b)).toBe(true);
+    const status = await sendFollowRequest(a, b);
+    expect(status).toBe(RelationshipStatus.Accepted);
+  });
+});
+
+describe("acceptFollowRequest", () => {
+  it("accepts a pending incoming request", async () => {
+    const a = await newUser("a5");
+    const b = await newUser("b5");
+    await sendFollowRequest(a, b);
+
+    const accepted = await acceptFollowRequest(b, a);
+
+    expect(accepted).toBe(true);
+    expect(await isConnected(a, b)).toBe(true);
   });
 
-  it("listFollowedUserIds returns only the candidates the follower actually follows", async () => {
-    const follower = await newUser("a5");
-    const followed = await newUser("b5");
-    const notFollowed = await newUser("c5");
-    await followUser(follower, followed);
+  it("returns false when there is no matching pending request", async () => {
+    const a = await newUser("a6");
+    const b = await newUser("b6");
 
-    const result = await listFollowedUserIds(follower, [followed, notFollowed, "unrelated-id"]);
+    expect(await acceptFollowRequest(b, a)).toBe(false);
+  });
+});
 
-    expect(result).toEqual(new Set([followed]));
+describe("removeConnection", () => {
+  it("removes an accepted connection in either direction", async () => {
+    const a = await newUser("a7");
+    const b = await newUser("b7");
+    await sendFollowRequest(a, b);
+    await acceptFollowRequest(b, a);
+
+    await removeConnection(b, a);
+
+    expect(await getRelationshipStatus(a, b)).toBe(RelationshipStatus.None);
   });
 
-  it("listFollowedUserIds returns an empty set for an empty candidate list", async () => {
-    const follower = await newUser("a6");
-    expect(await listFollowedUserIds(follower, [])).toEqual(new Set());
+  it("is idempotent when there is nothing to remove", async () => {
+    const a = await newUser("a8");
+    const b = await newUser("b8");
+    await removeConnection(a, b);
+    expect(await getRelationshipStatus(a, b)).toBe(RelationshipStatus.None);
+  });
+});
+
+describe("listConnectedUserIds", () => {
+  it("returns only accepted connections among the candidates", async () => {
+    const viewer = await newUser("a9");
+    const connected = await newUser("b9");
+    const pendingOnly = await newUser("c9");
+    const unrelated = await newUser("d9");
+
+    await sendFollowRequest(viewer, connected);
+    await acceptFollowRequest(connected, viewer);
+    await sendFollowRequest(viewer, pendingOnly);
+
+    const result = await listConnectedUserIds(viewer, [connected, pendingOnly, unrelated]);
+
+    expect(result).toEqual(new Set([connected]));
+  });
+
+  it("returns an empty set for an empty candidate list", async () => {
+    const viewer = await newUser("a10");
+    expect(await listConnectedUserIds(viewer, [])).toEqual(new Set());
   });
 });
 
 describe("cursor-paginated connections", () => {
-  it("paginates a large following list with a stable cursor and no duplicates or gaps", async () => {
-    const follower = await newUser("follower");
+  it("paginates a large friends list with a stable cursor and no duplicates or gaps", async () => {
+    const viewer = await newUser("friends-viewer");
     const targetIds: string[] = [];
     for (let i = 0; i < 45; i += 1) {
-      const target = await newUser(`target-${i}`);
+      const target = await newUser(`friend-target-${i}`);
       targetIds.push(target);
-      await followUser(follower, target);
+      await sendFollowRequest(viewer, target);
+      await acceptFollowRequest(target, viewer);
     }
 
     const seenUserIds = new Set<string>();
@@ -111,7 +166,7 @@ describe("cursor-paginated connections", () => {
     let pageCount = 0;
 
     for (;;) {
-      const page = await listFollowing(follower, cursor);
+      const page = await listFriends(viewer, cursor);
       for (const item of page.items) seenUserIds.add(item.userId);
       pageCount += 1;
       if (page.nextCursor === null) break;
@@ -124,13 +179,13 @@ describe("cursor-paginated connections", () => {
     for (const targetId of targetIds) expect(seenUserIds.has(targetId)).toBe(true);
   }, 20_000);
 
-  it("listFollowers returns the inverse relationship", async () => {
-    const popular = await newUser("popular");
-    const follower = await newUser("a-follower");
-    await followUser(follower, popular);
+  it("listIncomingRequests returns only pending requests addressed to the viewer", async () => {
+    const viewer = await newUser("requests-viewer");
+    const requester = await newUser("requester");
+    await sendFollowRequest(requester, viewer);
 
-    const page = await listFollowers(popular, null);
+    const page = await listIncomingRequests(viewer, null);
     expect(page.items).toHaveLength(1);
-    expect(page.items[0]?.userId).toBe(follower);
+    expect(page.items[0]?.userId).toBe(requester);
   });
 });

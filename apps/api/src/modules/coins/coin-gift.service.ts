@@ -4,7 +4,7 @@ import { CoinGiftStatus, CoinLedgerEntryType } from "@nepchat/types";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { isBlockedPair } from "../safety/block.service.js";
-import { hasAnyFollowRelation } from "../social/follow.service.js";
+import { isConnected } from "../social/follow.service.js";
 import { resolveOtherParticipantUser } from "../chat-session/service.js";
 import { creditWallet, debitWalletIfSufficient } from "./coin-wallet.service.js";
 
@@ -56,10 +56,7 @@ export async function sendGift(input: SendGiftInput): Promise<CoinGift> {
   if (await isBlockedPair(input.senderParticipantId, recipient.participantId)) {
     throw AppError.forbidden();
   }
-  if (
-    input.mode === "direct" &&
-    !(await hasAnyFollowRelation(input.senderUserId, recipient.userId))
-  ) {
+  if (input.mode === "direct" && !(await isConnected(input.senderUserId, recipient.userId))) {
     throw AppError.forbidden("You can only send coins to a connection");
   }
 

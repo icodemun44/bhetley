@@ -17,6 +17,8 @@ export {
   createSocialApi,
   type SocialApi,
   type ConnectionSummary,
+  type IncomingRequestSummary,
+  type RelationshipStatus,
   type DirectMessageResult,
 } from "./social.js";
 export {

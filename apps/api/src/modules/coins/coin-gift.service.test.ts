@@ -5,7 +5,7 @@ import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { createGuestParticipant } from "../auth/guest.service.js";
 import { createMutualBlock } from "../safety/block.service.js";
-import { followUser } from "../social/follow.service.js";
+import { acceptFollowRequest, sendFollowRequest } from "../social/follow.service.js";
 import { claimGift, sendGift } from "./coin-gift.service.js";
 import { creditWallet, getBalance } from "./coin-wallet.service.js";
 
@@ -32,6 +32,11 @@ async function newUser(): Promise<UserFixture> {
   });
   createdUserIds.push(user.id);
   return { participantId: participant.id, userId: user.id };
+}
+
+async function connectUsers(userAId: string, userBId: string): Promise<void> {
+  await sendFollowRequest(userAId, userBId);
+  await acceptFollowRequest(userBId, userAId);
 }
 
 async function newGuest(): Promise<string> {
@@ -164,7 +169,7 @@ describe("sendGift — direct mode", () => {
     const sender = await newUser();
     const recipient = await newUser();
     await fund(sender.userId, 100);
-    await followUser(sender.userId, recipient.userId);
+    await connectUsers(sender.userId, recipient.userId);
 
     const gift = await sendGift({
       mode: "direct",
@@ -182,7 +187,7 @@ describe("sendGift — direct mode", () => {
     const sender = await newUser();
     const recipient = await newUser();
     await fund(sender.userId, 100);
-    await followUser(sender.userId, recipient.userId);
+    await connectUsers(sender.userId, recipient.userId);
     await createMutualBlock(sender.participantId, recipient.participantId);
 
     await expect(
@@ -216,7 +221,7 @@ describe("sendGift — direct mode", () => {
   it("refuses when the sender has insufficient balance, with no partial state", async () => {
     const sender = await newUser();
     const recipient = await newUser();
-    await followUser(sender.userId, recipient.userId);
+    await connectUsers(sender.userId, recipient.userId);
 
     await expect(
       sendGift({
@@ -236,7 +241,7 @@ describe("sendGift — direct mode", () => {
     const sender = await newUser();
     const recipient = await newUser();
     await fund(sender.userId, 50);
-    await followUser(sender.userId, recipient.userId);
+    await connectUsers(sender.userId, recipient.userId);
 
     const attempt = () =>
       sendGift({
@@ -262,7 +267,7 @@ describe("claimGift", () => {
     const sender = await newUser();
     const recipient = await newUser();
     await fund(sender.userId, 100);
-    await followUser(sender.userId, recipient.userId);
+    await connectUsers(sender.userId, recipient.userId);
 
     const gift = await sendGift({
       mode: "direct",
@@ -282,7 +287,7 @@ describe("claimGift", () => {
     const sender = await newUser();
     const recipient = await newUser();
     await fund(sender.userId, 100);
-    await followUser(sender.userId, recipient.userId);
+    await connectUsers(sender.userId, recipient.userId);
 
     const gift = await sendGift({
       mode: "direct",
@@ -302,7 +307,7 @@ describe("claimGift", () => {
     const sender = await newUser();
     const recipient = await newUser();
     await fund(sender.userId, 100);
-    await followUser(sender.userId, recipient.userId);
+    await connectUsers(sender.userId, recipient.userId);
 
     const gift = await sendGift({
       mode: "direct",
@@ -329,7 +334,7 @@ describe("claimGift", () => {
     const recipient = await newUser();
     const stranger = await newUser();
     await fund(sender.userId, 100);
-    await followUser(sender.userId, recipient.userId);
+    await connectUsers(sender.userId, recipient.userId);
 
     const gift = await sendGift({
       mode: "direct",

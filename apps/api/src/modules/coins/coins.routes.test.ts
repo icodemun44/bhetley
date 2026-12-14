@@ -137,6 +137,7 @@ describe("POST /coins/gifts", () => {
     const recipient = await newAuthenticatedUser("gift-recipient");
 
     await request(app).post(`/social/follow/${recipient.id}`).set("Cookie", sender.cookie);
+    await request(app).post(`/social/follow/${sender.id}/accept`).set("Cookie", recipient.cookie);
 
     await prisma.coinWallet.create({ data: { userId: sender.id, balance: 100 } });
 

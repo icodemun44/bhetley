@@ -3,7 +3,7 @@ import { ParticipantKind } from "@nepchat/types";
 import { AppError } from "../../shared/errors/app-error.js";
 import { sendData } from "../../shared/http/respond.js";
 import { requireAuth, type RequestActor } from "../../shared/middleware/require-auth.js";
-import { listFollowedUserIds } from "../social/follow.service.js";
+import { listConnectedUserIds } from "../social/follow.service.js";
 import { hasActiveSubscription } from "../usage/subscription.service.js";
 import { getHistoryVisibility, setHistoryVisibility } from "./history-visibility.service.js";
 import { listSessionHistory, listSessionMessages } from "./message.service.js";
@@ -39,7 +39,7 @@ chatRouter.get("/chat/history", requireAuth, async (req, res, next) => {
     const partnerUserIds = page.items
       .map((item) => item.partner?.userId)
       .filter((userId): userId is string => userId !== undefined);
-    const followedUserIds = await listFollowedUserIds(actor.userId, partnerUserIds);
+    const connectedUserIds = await listConnectedUserIds(actor.userId, partnerUserIds);
 
     sendData(res, {
       nextCursor: page.nextCursor,
@@ -50,7 +50,7 @@ chatRouter.get("/chat/history", requireAuth, async (req, res, next) => {
         endedAt: item.endedAt,
         endReason: item.endReason,
         partner: item.partner
-          ? { ...item.partner, isFollowing: followedUserIds.has(item.partner.userId) }
+          ? { ...item.partner, isFollowing: connectedUserIds.has(item.partner.userId) }
           : null,
       })),
     });
