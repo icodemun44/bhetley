@@ -43,6 +43,7 @@ export function useLocalMedia(): UseLocalMediaResult {
   const [isCameraOn, setIsCameraOn] = useState(true);
   const [isSelfViewMirrored, setIsSelfViewMirrored] = useState(true);
   const streamRef = useRef<MediaStream | null>(null);
+  const isMountedRef = useRef(true);
 
   const stop = useCallback(() => {
     for (const track of streamRef.current?.getTracks() ?? []) track.stop();
@@ -58,6 +59,10 @@ export function useLocalMedia(): UseLocalMediaResult {
         video: VIDEO_CONSTRAINTS,
         audio: AUDIO_CONSTRAINTS,
       });
+      if (!isMountedRef.current) {
+        for (const track of mediaStream.getTracks()) track.stop();
+        return false;
+      }
       streamRef.current = mediaStream;
       setStream(mediaStream);
       setIsMicOn(true);
@@ -94,7 +99,9 @@ export function useLocalMedia(): UseLocalMediaResult {
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       for (const track of streamRef.current?.getTracks() ?? []) track.stop();
     };
   }, []);
