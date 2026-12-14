@@ -15,8 +15,12 @@ Generated secrets for this deployment are in a local file outside the repo
 
 1. Sign up at neon.tech, create a project.
 2. Dashboard → Connection Details → select the **Prisma** snippet → copy the
-   full `DATABASE_URL` (it already includes `?sslmode=require`).
-3. Save it — you'll paste it into Render in step 3.
+   full `DATABASE_URL` (it already includes `?sslmode=require`) - this is
+   the pooled connection, and is what the running app uses.
+3. Also copy the **direct (non-pooled)** connection string from the same
+   panel - same host with the `-pooler` suffix dropped, same credentials.
+   This becomes `DIRECT_URL` - Prisma migrations need it (see Gotchas).
+4. Save both — you'll paste them into Render in step 3.
 
 ### 2. TURN relay — Metered.ca (free, 0.5GB/month)
 
@@ -193,10 +197,9 @@ web too.
   the above: Render remembers the service's last bound port, and if a
   redeploy binds a different one (its own injected default is 10000), it
   auto-restarts the deploy mid-flight to "update network configuration" —
-  which raced a second `prisma migrate deploy` against the first and failed
-  with a Postgres advisory-lock timeout (`P1002`). Keep `PORT=4000` pinned
-  explicitly in `render.yaml` to avoid that restart entirely.
-  `render.yaml`'s fixed list is still kept trimmed to only values that
+  which can race a second `prisma migrate deploy` against the first. Keep
+  `PORT=4000` pinned explicitly in `render.yaml` to avoid that restart
+  entirely. `render.yaml`'s fixed list is still kept trimmed to only values that
   differ from the app's own Zod defaults (`RECENTLY_MATCHED_EXCLUSION_WINDOW_MS`,
   `TURN_PROVIDER`, etc — `LOG_LEVEL=info`/`ESEWA_MODE=sandbox`/etc are
   simply omitted since they already match the default) purely for
@@ -210,3 +213,17 @@ web too.
   different mode has nobody left to match with until the window expires.
   Set short for this trial: `RECENTLY_MATCHED_EXCLUSION_WINDOW_MS=60000`
   (1 minute) in `render.yaml`.
+- **Deploys intermittently failed with `Error: P1002 ... Timed out trying to
+acquire a postgres advisory lock`**, sometimes after a totally unrelated
+  (even web-only) commit, with no port change or other trigger involved.
+  Root cause: `DATABASE_URL` is Neon's pooled connection (the `-pooler`
+  host, PgBouncer-style, transaction-mode). `prisma migrate deploy`'s
+  advisory lock needs a persistent session to hold across statements,
+  which a transaction-mode pooler can't reliably guarantee - it worked on
+  most deploys by luck, then didn't. Fixed by adding `directUrl` to the
+  `datasource db` block in `schema.prisma` and setting `DIRECT_URL` in
+  Render to the same Neon project's non-pooled connection string (same
+  host, minus the `-pooler` suffix, same credentials) - Prisma now runs
+  migrations through the direct connection while the app keeps using the
+  pooled one for normal query traffic, exactly the pattern Neon's own
+  Prisma docs recommend.
