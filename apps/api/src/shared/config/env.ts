@@ -25,6 +25,11 @@ export const ModerationFrameProvider = {
   Onnx: "onnx",
 } as const;
 
+export const TurnProvider = {
+  SelfHosted: "self-hosted",
+  Metered: "metered",
+} as const;
+
 const base64EncryptionKey = z
   .string()
   .refine((value) => Buffer.from(value, "base64").byteLength === 32, {
@@ -85,13 +90,19 @@ const envSchema = z.object({
   MATCHING_PREFERENCE_RELAX_WINDOW_MS: z.coerce.number().int().positive().default(8000),
   GRACEFUL_SHUTDOWN_DRAIN_MS: z.coerce.number().int().positive().default(5000),
 
+  TURN_PROVIDER: z
+    .enum([TurnProvider.SelfHosted, TurnProvider.Metered])
+    .default(TurnProvider.SelfHosted),
   TURN_HOST: z.string().default("127.0.0.1"),
   TURN_PORT: z.coerce.number().int().positive().default(3478),
   TURN_TLS_PORT: z.coerce.number().int().positive().optional(),
   TURN_STATIC_AUTH_SECRET: z
     .string()
-    .min(32, "TURN_STATIC_AUTH_SECRET must be at least 32 characters"),
+    .min(32, "TURN_STATIC_AUTH_SECRET must be at least 32 characters")
+    .optional(),
   TURN_CREDENTIAL_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
+  METERED_APP_NAME: z.string().optional(),
+  METERED_API_KEY: z.string().optional(),
   STUN_URLS: z
     .string()
     .default("stun:stun.l.google.com:19302")
@@ -195,6 +206,20 @@ function loadEnv(): Env {
     !parsed.data.NSFW_MODEL_PATH
   ) {
     throw new Error("NSFW_MODEL_PATH is required when MODERATION_FRAME_PROVIDER=onnx");
+  }
+
+  if (
+    parsed.data.TURN_PROVIDER === TurnProvider.SelfHosted &&
+    !parsed.data.TURN_STATIC_AUTH_SECRET
+  ) {
+    throw new Error("TURN_STATIC_AUTH_SECRET is required when TURN_PROVIDER=self-hosted");
+  }
+
+  if (
+    parsed.data.TURN_PROVIDER === TurnProvider.Metered &&
+    (!parsed.data.METERED_APP_NAME || !parsed.data.METERED_API_KEY)
+  ) {
+    throw new Error("METERED_APP_NAME and METERED_API_KEY are required when TURN_PROVIDER=metered");
   }
 
   return parsed.data;

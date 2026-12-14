@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { createApp } from "./app.js";
-import { env, isTest } from "./shared/config/env.js";
+import { env, isTest, TurnProvider } from "./shared/config/env.js";
 import { logger } from "./shared/logger.js";
 import { createSocketServer, shutdownSocketServer } from "./socket-server.js";
 import { assertTurnReachableOrWarn } from "./modules/realtime/turn-connectivity-check.js";
@@ -14,7 +14,7 @@ const io = createSocketServer(server);
 
 server.listen(env.PORT, () => {
   logger.info({ port: env.PORT, env: env.NODE_ENV }, "api listening");
-  if (!isTest) void assertTurnReachableOrWarn();
+  if (!isTest && env.TURN_PROVIDER === TurnProvider.SelfHosted) void assertTurnReachableOrWarn();
 });
 
 let shuttingDown = false;

@@ -16,33 +16,74 @@ Generated secrets for this deployment are in a local file outside the repo
 1. Sign up at neon.tech, create a project.
 2. Dashboard → Connection Details → select the **Prisma** snippet → copy the
    full `DATABASE_URL` (it already includes `?sslmode=require`).
-3. Save it — you'll paste it into Render in step 4.
+3. Save it — you'll paste it into Render in step 3.
 
-### 2. TURN relay — Oracle Cloud Always Free VM + coturn
+### 2. TURN relay — Metered.ca (free, 0.5GB/month)
 
-1. Sign up at oracle.com/cloud/free, create a VM instance (Ubuntu, either the
-   `VM.Standard.E2.1.Micro` or an Ampere `A1.Flex` shape — both are in the
-   Always Free tier).
-2. Note the VM's public IP.
-3. In the Oracle console: Networking → Virtual Cloud Networks → your VCN →
-   Security Lists → Default Security List → **Add Ingress Rules**:
-   - UDP 3478, source `0.0.0.0/0`
-   - TCP 3478, source `0.0.0.0/0`
-   - UDP 49160-49200, source `0.0.0.0/0`
-   - TCP 49160-49200, source `0.0.0.0/0`
-     (The VM's own firewall is opened by the install script below, but Oracle's
-     Security List blocks traffic before it even reaches the VM — both are
-     required. This trips up almost everyone on the free tier.)
-4. SSH into the VM, copy up `apps/api/deploy/coturn/turnserver.conf.example`
-   and `apps/api/deploy/coturn/install.sh` from this repo, then run:
-   ```bash
-   VM_PUBLIC_IP=<the VM's public IP> \
-   TURN_STATIC_AUTH_SECRET=<TURN_STATIC_AUTH_SECRET from the secrets file> \
-   bash install.sh
-   ```
-5. Verify: `sudo systemctl status coturn` should show active/running.
+No server to run yourself. Self-hosting coturn (see
+`apps/api/deploy/coturn/` for that path if you ever have a VM with a public
+IP available) was the original plan, but Oracle Cloud's Always Free tier
+requires a credit card for identity verification even though it doesn't
+charge one, which rules it out for anyone without a card.
 
-### 3. Google OAuth — Google Cloud Console (free)
+1. Sign up at metered.ca (no card required for the free tier).
+2. Create/select an app — its name is the subdomain in
+   `https://<appname>.metered.live/...`.
+3. Left sidebar → **TURN Server** → find the **App Name** and **API Key**.
+4. These become `METERED_APP_NAME` and `METERED_API_KEY` in Render (step 3).
+
+Note the quota: 0.5GB/month. Forced TURN relay means _all_ call media goes
+through it, at roughly 1-3 Mbps per side — that's realistically a few dozen
+minutes of video calling per month before the free quota runs out and the
+TURN server stops working entirely (per Metered's own dashboard warning).
+Fine for short test calls, not something to leave running.
+
+### 3. API — Render (free)
+
+1. Sign up at render.com, connect your GitHub account, give it access to
+   this repo.
+2. New → Blueprint → select this repo. It reads `render.yaml` at the repo
+   root and proposes one service, `bhetley-api`.
+3. It prompts for every env var marked `sync: false` in the blueprint. Fill
+   in what you have now (`DATABASE_URL` from step 1, the generated secrets,
+   `METERED_APP_NAME`/`METERED_API_KEY` from step 2); leave
+   `GOOGLE_OAUTH_CLIENT_ID`/`SECRET` blank for now (step 5 needs the URL this
+   step assigns first) and `ALLOWED_ORIGINS`/`WEB_APP_URL` as placeholders
+   (step 6 fixes those once Vercel exists).
+4. Create the service. Render assigns a URL immediately
+   (`https://bhetley-api.onrender.com`-shaped) even before the first deploy
+   finishes — note it down, Google OAuth needs it next.
+5. The container runs `prisma migrate deploy` from its own entrypoint before
+   starting the server (Render's free tier supports neither
+   `preDeployCommand` nor a Docker `startCommand` override, so it's baked
+   into the image's `CMD` instead — safe to repeat on every boot).
+
+Free-tier note: the service spins down after ~15 minutes idle and takes
+10-30s to wake on the next request.
+
+**Driving Render via its API instead of the dashboard:** if you generate a
+Render API key (Account Settings → API Keys), env vars can be read/written
+and deploys triggered directly:
+
+```bash
+# List services to find the service ID
+curl -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=bhetley-api"
+
+# Read current env vars
+curl -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services/$SERVICE_ID/env-vars"
+
+# Replace ALL env vars (this is a full replace, not a merge - fetch current
+# values first and include everything you want kept)
+curl -X PUT -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" \
+  --data '[{"key":"FOO","value":"bar"}]' \
+  "https://api.render.com/v1/services/$SERVICE_ID/env-vars"
+
+# Trigger a deploy
+curl -X POST -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" \
+  --data '{}' "https://api.render.com/v1/services/$SERVICE_ID/deploys"
+```
+
+### 4. Google OAuth — Google Cloud Console (free)
 
 1. Create a project at console.cloud.google.com, then APIs & Services →
    OAuth consent screen.
@@ -56,37 +97,10 @@ Generated secrets for this deployment are in a local file outside the repo
      keeping the URL private.
 3. APIs & Services → Credentials → Create Credentials → OAuth client ID →
    type **Web application**.
-4. Authorized redirect URI: `https://<your-render-service-name>.onrender.com/auth/google/callback`
-   (you'll get the exact Render URL in step 4 below — Render assigns it from
-   the service name immediately, even before the first deploy finishes).
-5. Copy the Client ID and Client Secret.
-
-### 4. API — Render (free)
-
-1. Sign up at render.com, connect your GitHub account, give it access to
-   this repo.
-2. New → Blueprint → select this repo. Render should detect `render.yaml` at
-   the repo root and propose one service, `bhetley-api`.
-3. Before the first deploy, it'll prompt you to fill in every env var marked
-   `sync: false`. Fill in:
-   - `DATABASE_URL` — from step 1
-   - `TURN_HOST` — the Oracle VM's public IP from step 2
-   - `TURN_STATIC_AUTH_SECRET`, `JWT_SECRET`, `HASH_SECRET`,
-     `PII_ENCRYPTION_KEY`, `GUEST_COOKIE_SECRET`, `OAUTH_STATE_SIGNING_SECRET`,
-     `AD_REWARD_SIGNING_SECRET` — from the generated secrets file
-   - `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` — from step 3
-   - `API_BASE_URL` — the Render URL Render shows you for this service
-     (e.g. `https://bhetley-api.onrender.com`)
-   - `ADMIN_BOOTSTRAP_EMAIL` — your own Google account email, so you become
-     `SUPER_ADMIN` the first time you sign in
-   - `ALLOWED_ORIGINS`, `WEB_APP_URL` — leave a placeholder for now
-     (`https://placeholder.vercel.app`), you'll fix these in step 6
-4. Deploy. `preDeployCommand` in the blueprint runs `prisma migrate deploy`
-   automatically before each deploy, so the schema lands on first boot.
-5. Confirm `https://<service>.onrender.com/healthz` returns 200 once it's up.
-
-Free-tier note: the service spins down after ~15 minutes idle and takes
-10-30s to wake on the next request. Expect that on the first hit after a gap.
+4. Authorized redirect URI: `https://<your-render-service>.onrender.com/auth/google/callback`
+   (the real URL from step 3.4).
+5. Copy the Client ID and Client Secret into Render's
+   `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET`, then redeploy.
 
 ### 5. Web — Vercel (free)
 
@@ -94,7 +108,7 @@ Free-tier note: the service spins down after ~15 minutes idle and takes
 2. Framework preset: Next.js (auto-detected). **Root Directory: `apps/web`**
    — this is the one setting that must be set manually in a monorepo.
 3. Env vars:
-   - `NEXT_PUBLIC_API_URL` and `API_URL` — the Render URL from step 4
+   - `NEXT_PUBLIC_API_URL` and `API_URL` — the Render URL from step 3
    - `SITE_URL` — leave blank for now, Vercel assigns the URL on first
      deploy; come back and set it once you know it
      (`https://<project>.vercel.app`)

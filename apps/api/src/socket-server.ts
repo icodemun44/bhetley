@@ -53,7 +53,11 @@ export function createSocketServer(httpServer: HttpServer): AppSocketServer {
   io.on("connection", (socket: AppSocket) => {
     logger.info({ participantId: socket.data.actor.participantId }, "socket connected");
 
-    socket.emit(ServerSocketEvent.IceServers, getIceServers(socket.data.actor.participantId));
+    getIceServers(socket.data.actor.participantId)
+      .then((payload) => socket.emit(ServerSocketEvent.IceServers, payload))
+      .catch((error: unknown) => {
+        logger.error({ err: error }, "failed to resolve ICE servers for socket connection");
+      });
 
     registerMatchingHandlers(io, socket);
     registerRealtimeHandlers(io, socket);
