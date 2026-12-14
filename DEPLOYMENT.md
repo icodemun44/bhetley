@@ -69,8 +69,9 @@ and deploys triggered directly:
 # List services to find the service ID
 curl -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=bhetley-api"
 
-# Read current env vars
-curl -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services/$SERVICE_ID/env-vars"
+# Read current env vars - always pass a high limit and confirm the count
+# comes back below it, or you're only seeing the first page (see Gotchas)
+curl -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services/$SERVICE_ID/env-vars?limit=100"
 
 # Replace ALL env vars (this is a full replace, not a merge - fetch current
 # values first and include everything you want kept)
@@ -172,22 +173,34 @@ web too.
   navigations) — and Vercel and Render are different origins. Every socket
   handshake arrived with zero cookies, so the server treated every visitor
   as unauthenticated and rejected the connection before any log line fired.
-  Fixed with `COOKIE_CROSS_SITE=true` in Render (see `.env.example`), which
-  switches cookies to `SameSite=None; Secure` — required whenever
-  `apps/web` and this API are served from different origins. Leave it
-  `false` for same-origin setups (local dev, or a same-domain reverse proxy).
-- **Render's free tier appears to cap a service at ~20 env vars, and adding a
-  new key past the cap silently evicts an existing one** (not necessarily
-  the one you'd expect) rather than erroring. This bit twice: once during
-  initial setup (bulk `PUT` dropping ~5 vars per call), and again later when
-  a single-key `PUT` adding a brand-new key evicted `DATABASE_URL`, and
-  restoring that then evicted `JWT_SECRET` in turn. If you need to add a var
-  and you're at the cap, delete something safely-defaultable first (`PORT`
-  is the one deliberately dropped from `render.yaml` for exactly this
-  reason — Render auto-detects the open port fine without it) rather than
-  just adding and hoping. After any env var change, always
-  `GET /v1/services/{id}/env-vars` and diff the full key list against what
-  you expect before trusting the deploy.
+  Whether cookies use `SameSite=None; Secure` (required whenever `apps/web`
+  and this API are on different origins) vs `SameSite=Lax` (same-origin
+  setups) is derived automatically in `apps/api/src/shared/config/env.ts`
+  from whether `WEB_APP_URL` and `API_BASE_URL` have different hostnames —
+  no env var to set or forget.
+- **`GET /v1/services/{id}/env-vars` is cursor-paginated** (each item in the
+  response carries its own `cursor`) **and defaults to a page size around
+  20 if you don't pass `limit` explicitly.** Fetching it bare after making a
+  change repeatedly looked like existing vars (`DATABASE_URL`, `JWT_SECRET`,
+  then 7 more at once after a `render.yaml` push, which also auto-resyncs
+  the whole blueprint on its own) had silently vanished, when the real
+  service almost certainly still had them — the response was just the first
+  page. **Always pass `?limit=100` (or higher) and confirm the returned
+  count is below the limit** before concluding anything is actually missing;
+  a bare `GET` here is not trustworthy evidence of loss. Separately, dropping
+  `PORT` entirely (tried as a way to reduce the var count before the
+  pagination explanation was found) is its own real hazard, unrelated to
+  the above: Render remembers the service's last bound port, and if a
+  redeploy binds a different one (its own injected default is 10000), it
+  auto-restarts the deploy mid-flight to "update network configuration" —
+  which raced a second `prisma migrate deploy` against the first and failed
+  with a Postgres advisory-lock timeout (`P1002`). Keep `PORT=4000` pinned
+  explicitly in `render.yaml` to avoid that restart entirely.
+  `render.yaml`'s fixed list is still kept trimmed to only values that
+  differ from the app's own Zod defaults (`RECENTLY_MATCHED_EXCLUSION_WINDOW_MS`,
+  `TURN_PROVIDER`, etc — `LOG_LEVEL=info`/`ESEWA_MODE=sandbox`/etc are
+  simply omitted since they already match the default) purely for
+  cleanliness, not because of a confirmed hard cap.
 - **Text chat "worked" for video but silently never matched for text
   between the same two people** right after they'd already matched for
   video. Not a bug: `RECENTLY_MATCHED_EXCLUSION_WINDOW_MS` (app default

@@ -59,7 +59,6 @@ const envSchema = z.object({
 
   WEB_APP_URL: z.string().url().default("http://localhost:3000"),
   API_BASE_URL: z.string().url().default("http://localhost:4000"),
-  COOKIE_CROSS_SITE: z.stringbool().default(false),
 
   HASH_SECRET: z.string().min(32, "HASH_SECRET must be at least 32 characters"),
   PII_ENCRYPTION_KEY: base64EncryptionKey,
@@ -230,3 +229,6 @@ export const env = loadEnv();
 
 export const isProduction = env.NODE_ENV === "production";
 export const isTest = env.NODE_ENV === "test";
+
+export const isCrossSiteDeployment =
+  new URL(env.WEB_APP_URL).hostname !== new URL(env.API_BASE_URL).hostname;

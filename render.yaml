@@ -9,26 +9,14 @@ services:
     envVars:
       - key: NODE_ENV
         value: development
-      - key: LOG_LEVEL
-        value: info
+      - key: PORT
+        value: 4000
       - key: FEATURE_TEXT_CHAT
         value: "true"
-      - key: FEATURE_ADS
-        value: "false"
-      - key: FEATURE_FORCE_TURN_RELAY
-        value: "true"
-      - key: ESEWA_MODE
-        value: sandbox
       - key: GOOGLE_OAUTH_MODE
         value: live
-      - key: MODERATION_FRAME_PROVIDER
-        value: mock
       - key: TURN_PROVIDER
         value: metered
-      - key: DEV_ASSUMED_COUNTRY_CODE
-        value: NP
-      - key: COOKIE_CROSS_SITE
-        value: "true"
       - key: RECENTLY_MATCHED_EXCLUSION_WINDOW_MS
         value: "60000"
       - key: DATABASE_URL

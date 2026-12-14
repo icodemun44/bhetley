@@ -1,6 +1,6 @@
 import { hashForLookup } from "@nepchat/utils";
 import { timingSafeEqual } from "node:crypto";
-import { env } from "../../shared/config/env.js";
+import { env, isCrossSiteDeployment } from "../../shared/config/env.js";
 
 export const GUEST_COOKIE_NAME = "nc_gid";
 const GUEST_COOKIE_MAX_AGE_MS = 400 * 24 * 60 * 60 * 1000;
@@ -31,8 +31,8 @@ export function decodeGuestCookie(cookieValue: string): string | null {
 
 export const guestCookieOptions = {
   httpOnly: true,
-  secure: env.COOKIE_CROSS_SITE || env.NODE_ENV === "production",
-  sameSite: env.COOKIE_CROSS_SITE ? ("none" as const) : ("lax" as const),
+  secure: isCrossSiteDeployment || env.NODE_ENV === "production",
+  sameSite: isCrossSiteDeployment ? ("none" as const) : ("lax" as const),
   maxAge: GUEST_COOKIE_MAX_AGE_MS,
   path: "/",
 };
