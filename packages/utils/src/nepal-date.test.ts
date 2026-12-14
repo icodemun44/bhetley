@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getNepalDateKey, isSameNepalDay } from "./nepal-date.js";
+import { getNepalDateKey, isSameNepalDay, nepalDateKeyToUtcRange } from "./nepal-date.js";
 
 describe("getNepalDateKey", () => {
   it("returns an ISO-style date key", () => {
@@ -23,5 +23,27 @@ describe("getNepalDateKey", () => {
     const afterUtcMidnight = new Date("2026-03-16T00:01:00Z");
 
     expect(isSameNepalDay(beforeUtcMidnight, afterUtcMidnight)).toBe(true);
+  });
+});
+
+describe("nepalDateKeyToUtcRange", () => {
+  it("starts a Nepal day at the UTC instant 5:45 earlier the previous UTC day", () => {
+    const { start, end } = nepalDateKeyToUtcRange("2026-03-16");
+
+    expect(start.toISOString()).toBe("2026-03-15T18:15:00.000Z");
+    expect(end.toISOString()).toBe("2026-03-16T18:15:00.000Z");
+  });
+
+  it("round-trips with getNepalDateKey for every instant in the range", () => {
+    const { start, end } = nepalDateKeyToUtcRange("2026-08-31");
+
+    expect(getNepalDateKey(start)).toBe("2026-08-31");
+    expect(getNepalDateKey(new Date(end.getTime() - 1))).toBe("2026-08-31");
+    expect(getNepalDateKey(end)).toBe("2026-09-01");
+  });
+
+  it("spans exactly 24 hours", () => {
+    const { start, end } = nepalDateKeyToUtcRange("2026-01-01");
+    expect(end.getTime() - start.getTime()).toBe(24 * 60 * 60 * 1000);
   });
 });

@@ -14,3 +14,16 @@ export function getNepalDateKey(at: Date = new Date()): string {
 export function isSameNepalDay(a: Date, b: Date): boolean {
   return getNepalDateKey(a) === getNepalDateKey(b);
 }
+
+export interface UtcRange {
+  start: Date;
+  end: Date;
+}
+
+const NEPAL_UTC_OFFSET = "+05:45";
+
+export function nepalDateKeyToUtcRange(dateKey: string): UtcRange {
+  const start = new Date(`${dateKey}T00:00:00.000${NEPAL_UTC_OFFSET}`);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return { start, end };
+}

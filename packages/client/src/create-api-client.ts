@@ -8,6 +8,7 @@ import { createSocialApi, type SocialApi } from "./social.js";
 import { createPaymentsApi, type PaymentsApi } from "./payments.js";
 import { createCoinsApi, type CoinsApi } from "./coins.js";
 import { createAdminApi, type AdminApi } from "./admin.js";
+import { createAdminAnalyticsApi, type AdminAnalyticsApi } from "./admin-analytics.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -31,6 +32,7 @@ export interface ApiClient extends ApiClientCore {
   payments: PaymentsApi;
   coins: CoinsApi;
   admin: AdminApi;
+  adminAnalytics: AdminAnalyticsApi;
   chatHistory: ChatHistoryApi;
 }
 
@@ -99,6 +101,7 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions): 
     payments: createPaymentsApi(core),
     coins: createCoinsApi(core),
     admin: createAdminApi(core),
+    adminAnalytics: createAdminAnalyticsApi(core),
     chatHistory: createChatHistoryApi(core),
   };
 }

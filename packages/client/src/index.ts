@@ -58,3 +58,18 @@ export {
   type AdminAuditLogEntry,
   type AdminModerationEvent,
 } from "./admin.js";
+export {
+  createAdminAnalyticsApi,
+  type AdminAnalyticsApi,
+  type AnalyticsRangePreset,
+  type AnalyticsRangeParams,
+  type AnalyticsDeltaValue,
+  type AnalyticsDurationStats,
+  type AnalyticsOverviewResult,
+  type AnalyticsTrendPoint,
+  type AnalyticsTrendsResult,
+  type AnalyticsFunnelStep,
+  type AnalyticsFunnelResult,
+  type AnalyticsRetentionBucket,
+  type AnalyticsRetentionResult,
+} from "./admin-analytics.js";
