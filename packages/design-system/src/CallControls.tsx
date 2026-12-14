@@ -60,7 +60,7 @@ export function CallControls({
     <div
       role="group"
       aria-label="Call controls"
-      className={cn("flex w-full max-w-md flex-col gap-3", className)}
+      className={cn("flex max-w-md flex-col gap-3", className)}
     >
       <div className="flex gap-2">
         <button
