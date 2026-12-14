@@ -146,6 +146,8 @@ async function pairAllModes(io: AppSocketServer): Promise<void> {
 }
 
 async function runPairingTick(io: AppSocketServer): Promise<void> {
+  if (io.sockets.sockets.size === 0) return;
+
   if (isRedisRealtime) {
     await withLock(redisKeys.pairingTickLock(), env.MATCHING_TICK_LOCK_TTL_MS, () =>
       pairAllModes(io),

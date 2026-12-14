@@ -23,15 +23,15 @@ services:
         value: "false"
       - key: RECENTLY_MATCHED_EXCLUSION_WINDOW_MS
         value: "60000"
+      # This single free instance runs matchmaking and presence in-process.
+      # To move to Redis later: drop this line, set REDIS_URL to a managed
+      # Redis/Valkey (a rediss:// TLS URL for Upstash), and matchmaking,
+      # presence, and the Socket.IO adapter become cross-instance automatically.
+      - key: REALTIME_DRIVER
+        value: memory
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
-        sync: false
-      # Optional on the single-instance trial (NODE_ENV=development runs the
-      # in-memory realtime driver). Required before running more than one API
-      # instance - point it at a managed Redis/Valkey and matchmaking, presence,
-      # and the Socket.IO adapter become cross-instance automatically.
-      - key: REDIS_URL
         sync: false
       - key: JWT_SECRET
         sync: false

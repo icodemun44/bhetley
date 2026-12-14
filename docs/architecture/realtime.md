@@ -97,9 +97,14 @@ session time is still accrued from server wall-clock on `usage:heartbeat`
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | REST endpoints, admin queries, auth, payments (Postgres) | unaffected — still serve                                                                        |
 | `/healthz`                                               | still `200`; body carries `redis: "up" \| "down" \| "disabled"`                                 |
-| Boot with `REALTIME_DRIVER=redis`                        | `connectRedis()` fails ⇒ `logger.fatal` + exit                                                  |
-| `queue:join` while Redis is down (redis mode)            | socket gets `error { code: REALTIME_UNAVAILABLE }`; no crash; **no silent fall-back to memory** |
+| Boot with `REDIS_URL` set, **`NODE_ENV=production`**     | `server.ts` probes Redis first; unreachable ⇒ `logger.fatal` + exit                             |
+| Boot with `REDIS_URL` set, **non-production**            | probe fails ⇒ logs `redis:error`, sets `REALTIME_DRIVER=memory`, serves on the in-memory driver |
+| Redis drops _after_ a successful boot (redis mode)       | `queue:join` returns `error { code: REALTIME_UNAVAILABLE }`; no crash; **no silent fall-back**  |
 | Recovery                                                 | `ioredis` reconnects (`redis:reconnecting` → `redis:connected`); matchmaking resumes            |
+
+The idle pairing tick is skipped entirely when this instance has zero
+connected sockets, so a hibernating / just-booted instance costs **no** Redis
+commands until someone connects.
 
 ## Development modes
 
