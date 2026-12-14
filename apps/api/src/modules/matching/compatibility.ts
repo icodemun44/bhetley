@@ -1,5 +1,5 @@
 import { env } from "../../shared/config/env.js";
-import type { QueueEntry } from "./queue.js";
+import type { QueueEntry } from "./store/types.js";
 
 function hasNoPreferences(entry: QueueEntry): boolean {
   return entry.interests.length === 0 && entry.city === null;

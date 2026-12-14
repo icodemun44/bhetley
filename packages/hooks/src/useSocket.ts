@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { ServerSocketEvent, type IceServersPayload } from "@nepchat/types";
+import { ClientSocketEvent, ServerSocketEvent, type IceServersPayload } from "@nepchat/types";
+
+const PRESENCE_HEARTBEAT_INTERVAL_MS = 12_000;
 
 export const SocketConnectionState = {
   Connecting: "connecting",
@@ -39,9 +41,15 @@ export function useSocket(url: string): UseSocketResult {
     setConnectionError(null);
     setIceServers(null);
 
+    const sendPresenceHeartbeat = (): void => {
+      if (instance.connected) instance.emit(ClientSocketEvent.PresenceHeartbeat);
+    };
+    const presenceTimer = setInterval(sendPresenceHeartbeat, PRESENCE_HEARTBEAT_INTERVAL_MS);
+
     instance.on("connect", () => {
       setConnectionState(SocketConnectionState.Connected);
       setConnectionError(null);
+      sendPresenceHeartbeat();
     });
     instance.on("disconnect", () => setConnectionState(SocketConnectionState.Disconnected));
     instance.on("connect_error", (error: Error) => {
@@ -53,6 +61,7 @@ export function useSocket(url: string): UseSocketResult {
     });
 
     return () => {
+      clearInterval(presenceTimer);
       instance.close();
       setSocket(null);
     };

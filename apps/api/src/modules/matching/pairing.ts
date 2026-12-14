@@ -1,24 +1,25 @@
 import { ChatMode, ServerSocketEvent } from "@nepchat/types";
 import type { AppSocketServer } from "../../shared/socket/types.js";
-import { env } from "../../shared/config/env.js";
+import { env, isRedisRealtime } from "../../shared/config/env.js";
 import { logger } from "../../shared/logger.js";
+import { redisKeys } from "../../shared/redis/redis.keys.js";
+import { withLock } from "../../shared/redis/redis.locks.js";
 import { shouldSampleParticipant } from "../moderation/flagging-policy.js";
 import { expectSample } from "../moderation/sampling-tracker.js";
 import { isBlockedPair } from "../safety/block.service.js";
+import { isOnline } from "../presence/presence.service.js";
 import { isRegisteredParticipant, startChatSession } from "../chat-session/service.js";
-import {
-  ALL_CHAT_MODES,
-  dequeueBySocketId,
-  enqueueFront,
-  queueSnapshot,
-  type QueueEntry,
-} from "./queue.js";
+import { ALL_CHAT_MODES, type QueueEntry } from "./store/types.js";
+import { matchmakingStore, recentlyMatchedStore } from "./store/index.js";
 import { isAcceptablePair, isPreferenceMatch } from "./compatibility.js";
-import { isRecentlyMatched, recordMatch } from "./recently-matched.js";
 import { registerPair } from "./registry.js";
 
 let pairingTimer: ReturnType<typeof setInterval> | null = null;
 let pairingInFlight = false;
+
+async function isEligibleCandidate(entry: QueueEntry): Promise<boolean> {
+  return isOnline(entry.participantId);
+}
 
 async function findValidPair(
   queue: QueueEntry[],
@@ -32,8 +33,12 @@ async function findValidPair(
       if (!second) continue;
       if (first.participantId === second.participantId) continue;
       if (!isAccepted(first, second)) continue;
-      if (isRecentlyMatched(first.participantId, second.participantId)) continue;
+      if (await recentlyMatchedStore.isRecentlyMatched(first.participantId, second.participantId)) {
+        continue;
+      }
       if (await isBlockedPair(first.participantId, second.participantId)) continue;
+      if (!(await isEligibleCandidate(first))) continue;
+      if (!(await isEligibleCandidate(second))) continue;
       return [first, second];
     }
   }
@@ -41,7 +46,7 @@ async function findValidPair(
 }
 
 async function findCandidatePair(mode: ChatMode): Promise<[QueueEntry, QueueEntry] | null> {
-  const queue = queueSnapshot(mode);
+  const queue = await matchmakingStore.queueSnapshot(mode);
 
   const preferenceMatch = await findValidPair(queue, isPreferenceMatch);
   if (preferenceMatch) return preferenceMatch;
@@ -55,13 +60,8 @@ async function pairOnce(io: AppSocketServer, mode: ChatMode): Promise<boolean> {
   if (!candidate) return false;
   const [first, second] = candidate;
 
-  const removedFirst = dequeueBySocketId(mode, first.socketId);
-  const removedSecond = dequeueBySocketId(mode, second.socketId);
-  if (!removedFirst || !removedSecond) {
-    if (removedFirst) enqueueFront(removedFirst);
-    if (removedSecond) enqueueFront(removedSecond);
-    return false;
-  }
+  const claimed = await matchmakingStore.claimPair(mode, first.socketId, second.socketId);
+  if (!claimed) return false;
 
   const socketA = io.sockets.sockets.get(first.socketId);
   const socketB = io.sockets.sockets.get(second.socketId);
@@ -73,8 +73,8 @@ async function pairOnce(io: AppSocketServer, mode: ChatMode): Promise<boolean> {
     participantBId: second.participantId,
   });
 
-  recordMatch(first.participantId, second.participantId);
-  registerPair({
+  await recentlyMatchedStore.recordMatch(first.participantId, second.participantId);
+  await registerPair({
     sessionId: session.id,
     mode,
     socketIdA: first.socketId,
@@ -128,13 +128,11 @@ async function pairOnce(io: AppSocketServer, mode: ChatMode): Promise<boolean> {
     partnerIsRegistered: firstIsRegistered,
   });
 
-  logger.info({ sessionId: session.id, mode }, "chat session matched");
+  logger.info({ sessionId: session.id, mode }, "matchmaking:match-created");
   return true;
 }
 
-async function runPairingTick(io: AppSocketServer): Promise<void> {
-  if (pairingInFlight) return;
-  pairingInFlight = true;
+async function pairAllModes(io: AppSocketServer): Promise<void> {
   try {
     for (const mode of ALL_CHAT_MODES) {
       let matched = true;
@@ -143,7 +141,22 @@ async function runPairingTick(io: AppSocketServer): Promise<void> {
       }
     }
   } catch (error) {
-    logger.error({ err: error }, "pairing tick failed");
+    logger.error({ err: error }, "matchmaking:match-failed pairing tick failed");
+  }
+}
+
+async function runPairingTick(io: AppSocketServer): Promise<void> {
+  if (isRedisRealtime) {
+    await withLock(redisKeys.pairingTickLock(), env.MATCHING_TICK_LOCK_TTL_MS, () =>
+      pairAllModes(io),
+    );
+    return;
+  }
+
+  if (pairingInFlight) return;
+  pairingInFlight = true;
+  try {
+    await pairAllModes(io);
   } finally {
     pairingInFlight = false;
   }

@@ -57,8 +57,38 @@ describe("production environment guards", () => {
       GOOGLE_OAUTH_CLIENT_SECRET: "real-client-secret",
       MODERATION_FRAME_PROVIDER: "onnx",
       NSFW_MODEL_PATH: "/etc/nepchat/nsfw-model.onnx",
+      REDIS_URL: "redis://redis.internal:6379",
+      REALTIME_DRIVER: "",
     });
     expect(result.failed).toBe(false);
+  });
+
+  it("refuses to boot in production without REDIS_URL", () => {
+    const result = bootWithEnv({
+      NODE_ENV: "production",
+      ESEWA_MODE: "production",
+      ESEWA_PRODUCT_CODE: "REAL_MERCHANT_CODE",
+      ESEWA_SECRET_KEY: "a-real-esewa-secret-key",
+      GOOGLE_OAUTH_MODE: "live",
+      GOOGLE_OAUTH_CLIENT_ID: "real-client-id",
+      GOOGLE_OAUTH_CLIENT_SECRET: "real-client-secret",
+      MODERATION_FRAME_PROVIDER: "onnx",
+      NSFW_MODEL_PATH: "/etc/nepchat/nsfw-model.onnx",
+      REDIS_URL: "",
+      REALTIME_DRIVER: "",
+    });
+    expect(result.failed).toBe(true);
+    expect(result.stderr).toContain("REDIS_URL is required in production");
+  });
+
+  it("refuses to boot with REALTIME_DRIVER=redis but no REDIS_URL", () => {
+    const result = bootWithEnv({
+      NODE_ENV: "development",
+      REALTIME_DRIVER: "redis",
+      REDIS_URL: "",
+    });
+    expect(result.failed).toBe(true);
+    expect(result.stderr).toContain("REDIS_URL is required when REALTIME_DRIVER=redis");
   });
 
   it("refuses to boot with GOOGLE_OAUTH_MODE=mock in production", () => {

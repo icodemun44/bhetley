@@ -43,6 +43,14 @@ const envSchema = z.object({
 
   DATABASE_URL: z.string().url(),
 
+  REDIS_URL: z.string().url().optional(),
+  REDIS_KEY_PREFIX: z.string().default("nepchat:"),
+  REALTIME_DRIVER: z.enum(["redis", "memory"]).optional(),
+  PRESENCE_TTL_SECONDS: z.coerce.number().int().positive().default(30),
+  MATCH_STATE_TTL_SECONDS: z.coerce.number().int().positive().default(7200),
+  MATCHING_TICK_LOCK_TTL_MS: z.coerce.number().int().positive().default(5000),
+  QUEUE_ENTRY_TTL_SECONDS: z.coerce.number().int().positive().default(120),
+
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   ACCESS_TOKEN_TTL: z.string().default("15m"),
   REFRESH_TOKEN_TTL: z.string().default("30d"),
@@ -215,6 +223,19 @@ function loadEnv(): Env {
     throw new Error("TURN_STATIC_AUTH_SECRET is required when TURN_PROVIDER=self-hosted");
   }
 
+  if (parsed.data.REALTIME_DRIVER === "redis" && !parsed.data.REDIS_URL) {
+    throw new Error("REDIS_URL is required when REALTIME_DRIVER=redis");
+  }
+
+  const effectiveRealtimeDriver =
+    parsed.data.REALTIME_DRIVER ?? (parsed.data.REDIS_URL ? "redis" : "memory");
+
+  if (parsed.data.NODE_ENV === "production" && effectiveRealtimeDriver === "memory") {
+    throw new Error(
+      "REDIS_URL is required in production - the in-memory realtime driver is single-instance only and loses all queue, match, and presence state on restart",
+    );
+  }
+
   if (
     parsed.data.TURN_PROVIDER === TurnProvider.Metered &&
     (!parsed.data.METERED_APP_NAME || !parsed.data.METERED_API_KEY)
@@ -229,6 +250,10 @@ export const env = loadEnv();
 
 export const isProduction = env.NODE_ENV === "production";
 export const isTest = env.NODE_ENV === "test";
+
+export const realtimeDriver: "redis" | "memory" =
+  env.REALTIME_DRIVER ?? (env.REDIS_URL ? "redis" : "memory");
+export const isRedisRealtime = realtimeDriver === "redis";
 
 export const isCrossSiteDeployment =
   new URL(env.WEB_APP_URL).hostname !== new URL(env.API_BASE_URL).hostname;

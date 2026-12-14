@@ -18,27 +18,25 @@ import { sendMessageSchema } from "./schemas.js";
 
 export function registerChatHandlers(io: AppSocketServer, socket: AppSocket): void {
   socket.on(ClientSocketEvent.SendMessage, (payload) => {
-    if (!sessionMessageLimiter.consume(socket.data.actor.participantId).allowed) return;
+    void (async () => {
+      if (!(await sessionMessageLimiter.consume(socket.data.actor.participantId)).allowed) return;
 
-    const parsed = sendMessageSchema.safeParse(payload);
-    if (!parsed.success) return;
+      const parsed = sendMessageSchema.safeParse(payload);
+      if (!parsed.success) return;
 
-    const pair = getActivePair(socket.id);
-    if (!pair || pair.sessionId !== parsed.data.sessionId || pair.mode !== ChatMode.Text) {
-      socket.emit(ServerSocketEvent.ErrorEvent, {
-        code: SocketErrorCode.NoActiveSession,
-        message: "No active text chat for this session",
-      });
-      return;
-    }
+      const pair = await getActivePair(socket.id);
+      if (!pair || pair.sessionId !== parsed.data.sessionId || pair.mode !== ChatMode.Text) {
+        socket.emit(ServerSocketEvent.ErrorEvent, {
+          code: SocketErrorCode.NoActiveSession,
+          message: "No active text chat for this session",
+        });
+        return;
+      }
 
-    const partnerSocketId = pair.socketIdA === socket.id ? pair.socketIdB : pair.socketIdA;
-    const partnerSocket = io.sockets.sockets.get(partnerSocketId);
-    if (!partnerSocket) return;
+      const partnerSocketId = pair.socketIdA === socket.id ? pair.socketIdB : pair.socketIdA;
 
-    const moderation = moderateText(parsed.data.body);
-    if (moderation.flagged) {
-      void (async () => {
+      const moderation = moderateText(parsed.data.body);
+      if (moderation.flagged) {
         try {
           await writeModerationEvent({
             participantId: socket.data.actor.participantId,
@@ -50,18 +48,16 @@ export function registerChatHandlers(io: AppSocketServer, socket: AppSocket): vo
         } catch (error) {
           logger.error({ err: error }, "failed to record flagged message");
         }
-      })();
-      return;
-    }
+        return;
+      }
 
-    void (async () => {
       try {
         const message = await createSessionMessage(
           pair.sessionId,
           socket.data.actor.participantId,
           parsed.data.body,
         );
-        partnerSocket.emit(ServerSocketEvent.MessageReceived, {
+        io.to(partnerSocketId).emit(ServerSocketEvent.MessageReceived, {
           sessionId: pair.sessionId,
           body: message.body,
           sentAt: message.createdAt.toISOString(),

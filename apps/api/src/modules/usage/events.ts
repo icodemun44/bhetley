@@ -1,6 +1,7 @@
 import { ClientSocketEvent, ServerSocketEvent, SessionEndReason } from "@nepchat/types";
 import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
 import { logger } from "../../shared/logger.js";
+import { heartbeat as refreshPresence } from "../presence/presence.service.js";
 import { endActiveSessionForSocket } from "../matching/events.js";
 import { getActivePair } from "../matching/registry.js";
 import { elapsedSecondsSinceLastAccrual } from "./accrual-clock.js";
@@ -11,17 +12,18 @@ import { checkUsage } from "./usage-check.js";
 
 export function registerUsageHandlers(io: AppSocketServer, socket: AppSocket): void {
   socket.on(ClientSocketEvent.Heartbeat, (payload) => {
-    if (!heartbeatLimiter.consume(socket.data.actor.participantId).allowed) return;
-
-    const parsed = heartbeatSchema.safeParse(payload);
-    if (!parsed.success) return;
-
-    const pair = getActivePair(socket.id);
-    if (!pair || pair.sessionId !== parsed.data.sessionId) return;
-
-    const { participantId, userId } = socket.data.actor;
-
     void (async () => {
+      if (!(await heartbeatLimiter.consume(socket.data.actor.participantId)).allowed) return;
+
+      const parsed = heartbeatSchema.safeParse(payload);
+      if (!parsed.success) return;
+
+      const pair = await getActivePair(socket.id);
+      if (!pair || pair.sessionId !== parsed.data.sessionId) return;
+
+      const { participantId, userId } = socket.data.actor;
+      void refreshPresence(participantId, socket.id);
+
       try {
         const elapsedSeconds = elapsedSecondsSinceLastAccrual(participantId);
         const secondsUsedToday =

@@ -164,9 +164,14 @@ These map to the Critical/High risks in the architecture doc.
 
 ## 12. Local environment
 
-- Infrastructure runs in Docker (Postgres, coturn, and Redis once it exists); apps run on the host
-  via `pnpm dev`. Don't containerize `apps/*` for development.
-- `docker compose up -d && pnpm dev` is the entire setup path after `pnpm install`. If a change
+- Infrastructure runs in Docker (Postgres, Redis, coturn); apps run on the host via `pnpm dev`.
+  Don't containerize `apps/*` for development. Redis holds ephemeral realtime state only
+  (matchmaking queue, presence, active-match lookup, socket rate limits, pairing lock) — never
+  money, usage, identity, or moderation, which stay in Postgres. `REDIS_URL` blank falls back to
+  a single-instance in-memory driver; production refuses to boot that way. See
+  `docs/architecture/realtime.md`.
+- `docker compose up -d && pnpm dev` is the entire setup path after `pnpm install`. Compose now
+  starts Postgres + Redis + coturn (Redis is no longer behind a `stage2` profile). If a change
   breaks that, fix the change or update the README in the same commit.
 - Compose credentials come from root `.env`, never hardcoded in `docker-compose.yml`.
 - `docker compose down -v` then `db:migrate` + `db:seed` is the documented reset. Keep it working.

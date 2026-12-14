@@ -42,6 +42,19 @@ minutes of video calling per month before the free quota runs out and the
 TURN server stops working entirely (per Metered's own dashboard warning).
 Fine for short test calls, not something to leave running.
 
+### 2b. Redis — optional for the trial
+
+The Render service runs `NODE_ENV=development`, so with **no `REDIS_URL`** the
+API uses the in-memory realtime driver: matchmaking, presence, and rate limiting
+all work on a single instance, but every queue/match/presence entry is lost on
+each deploy or restart. That is acceptable for friends-testing.
+
+Set `REDIS_URL` (blueprint var, `sync: false`) only when you want state to
+survive restarts or you are about to run more than one API instance — point it at
+any managed Redis/Valkey (Upstash free tier, Render Key Value, etc.). Nothing
+else changes: the code auto-switches to the Redis driver and installs the
+Socket.IO Redis adapter. Production (`NODE_ENV=production`) **requires** it.
+
 ### 3. API — Render (free)
 
 1. Sign up at render.com, connect your GitHub account, give it access to

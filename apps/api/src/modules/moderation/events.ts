@@ -11,22 +11,22 @@ import { markSampleReceived } from "./sampling-tracker.js";
 
 export function registerModerationHandlers(io: AppSocketServer, socket: AppSocket): void {
   socket.on(ClientSocketEvent.FrameSample, (payload) => {
-    if (!frameSampleLimiter.consume(socket.data.actor.participantId).allowed) return;
-
-    const parsed = frameSampleSchema.safeParse(payload);
-    if (!parsed.success) return;
-
-    const pair = getActivePair(socket.id);
-    if (!pair || pair.sessionId !== parsed.data.sessionId) return;
-
-    markSampleReceived(pair.sessionId, socket.id);
-
-    const targetParticipantId =
-      pair.participantIdA === socket.data.actor.participantId
-        ? pair.participantIdB
-        : pair.participantIdA;
-
     void (async () => {
+      if (!(await frameSampleLimiter.consume(socket.data.actor.participantId)).allowed) return;
+
+      const parsed = frameSampleSchema.safeParse(payload);
+      if (!parsed.success) return;
+
+      const pair = await getActivePair(socket.id);
+      if (!pair || pair.sessionId !== parsed.data.sessionId) return;
+
+      markSampleReceived(pair.sessionId, socket.id);
+
+      const targetParticipantId =
+        pair.participantIdA === socket.data.actor.participantId
+          ? pair.participantIdB
+          : pair.participantIdA;
+
       try {
         const imageBytes = Buffer.from(parsed.data.imageBase64, "base64");
         const result = await getFrameClassifier().classify(imageBytes);

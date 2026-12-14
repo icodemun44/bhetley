@@ -44,9 +44,8 @@ services:
     image: redis:7-alpine
     container_name: nepchat-redis
     restart: unless-stopped
-    profiles: ["stage2"]
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "${REDIS_PORT:-6380}:6379"
     volumes:
       - redis-data:/data
     healthcheck:

@@ -1,8 +1,10 @@
 import type { Server as HttpServer } from "node:http";
 import { Server } from "socket.io";
+import { createAdapter } from "@socket.io/redis-adapter";
 import { ServerSocketEvent, SessionEndReason } from "@nepchat/types";
-import { env } from "./shared/config/env.js";
+import { env, isRedisRealtime } from "./shared/config/env.js";
 import { logger } from "./shared/logger.js";
+import { pubSubPair } from "./shared/redis/redis.client.js";
 import { resolveSocketActor } from "./shared/socket/auth.js";
 import { resolveRequestCountryCode } from "./shared/geo/resolve-country.js";
 import type { AppSocket, AppSocketServer } from "./shared/socket/types.js";
@@ -11,6 +13,8 @@ import { registerMatchingHandlers } from "./modules/matching/events.js";
 import { startPairingLoop, stopPairingLoop } from "./modules/matching/pairing.js";
 import { ALL_CHAT_MODES, clearMode } from "./modules/matching/queue.js";
 import { allActivePairs, clearPair } from "./modules/matching/registry.js";
+import { markOffline, markOnline } from "./modules/presence/presence.service.js";
+import { registerPresenceHandlers } from "./modules/presence/events.js";
 import { getIceServers } from "./modules/realtime/ice-config.js";
 import { registerRealtimeHandlers } from "./modules/realtime/events.js";
 import { registerUsageHandlers } from "./modules/usage/events.js";
@@ -27,6 +31,12 @@ export function createSocketServer(httpServer: HttpServer): AppSocketServer {
   const io: AppSocketServer = new Server(httpServer, {
     cors: { origin: env.ALLOWED_ORIGINS, credentials: true },
   });
+
+  if (isRedisRealtime) {
+    const [pubClient, subClient] = pubSubPair();
+    io.adapter(createAdapter(pubClient, subClient));
+    logger.info("socket.io redis adapter enabled");
+  }
 
   io.use((socket, next) => {
     resolveSocketActor(socket.handshake.headers.cookie)
@@ -60,14 +70,18 @@ export function createSocketServer(httpServer: HttpServer): AppSocketServer {
   });
 
   io.on("connection", (socket: AppSocket) => {
-    logger.info({ participantId: socket.data.actor.participantId }, "socket connected");
+    const { participantId } = socket.data.actor;
+    logger.info({ participantId }, "socket connected");
 
-    getIceServers(socket.data.actor.participantId)
+    void markOnline(participantId, socket.id);
+
+    getIceServers(participantId)
       .then((payload) => socket.emit(ServerSocketEvent.IceServers, payload))
       .catch((error: unknown) => {
         logger.error({ err: error }, "failed to resolve ICE servers for socket connection");
       });
 
+    registerPresenceHandlers(socket);
     registerMatchingHandlers(io, socket);
     registerRealtimeHandlers(io, socket);
     registerUsageHandlers(io, socket);
@@ -75,10 +89,8 @@ export function createSocketServer(httpServer: HttpServer): AppSocketServer {
     registerModerationHandlers(io, socket);
 
     socket.on("disconnect", (reason) => {
-      logger.info(
-        { participantId: socket.data.actor.participantId, reason },
-        "socket disconnected",
-      );
+      logger.info({ participantId, reason }, "socket disconnected");
+      void markOffline(participantId, socket.id);
     });
   });
 
@@ -93,22 +105,22 @@ export async function shutdownSocketServer(io: AppSocketServer): Promise<void> {
   stopSamplingSweepLoop();
 
   for (const mode of ALL_CHAT_MODES) {
-    for (const entry of clearMode(mode)) {
-      io.sockets.sockets.get(entry.socketId)?.emit(ServerSocketEvent.QueueStatus, {
+    for (const entry of await clearMode(mode)) {
+      io.to(entry.socketId).emit(ServerSocketEvent.QueueStatus, {
         queued: false,
         position: null,
       });
     }
   }
 
-  const pairs = allActivePairs();
+  const pairs = await allActivePairs();
   for (const pair of pairs) {
-    clearPair(pair.socketIdA);
+    await clearPair(pair.socketIdA);
     await endChatSession(pair.sessionId, SessionEndReason.ServerShutdown);
 
     const payload = { sessionId: pair.sessionId, reason: SessionEndReason.ServerShutdown };
-    io.sockets.sockets.get(pair.socketIdA)?.emit(ServerSocketEvent.SessionEnded, payload);
-    io.sockets.sockets.get(pair.socketIdB)?.emit(ServerSocketEvent.SessionEnded, payload);
+    io.to(pair.socketIdA).emit(ServerSocketEvent.SessionEnded, payload);
+    io.to(pair.socketIdB).emit(ServerSocketEvent.SessionEnded, payload);
   }
 
   logger.info({ endedSessions: pairs.length }, "socket server drained for shutdown");

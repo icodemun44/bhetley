@@ -1,72 +1,29 @@
-import { ChatMode, type Interest, type NepalCity } from "@nepchat/types";
+import type { ChatMode } from "@nepchat/types";
+import { matchmakingStore } from "./store/index.js";
+import type { QueueEntry } from "./store/types.js";
 
-export const ALL_CHAT_MODES: readonly ChatMode[] = [ChatMode.Video, ChatMode.Text];
+export { ALL_CHAT_MODES } from "./store/types.js";
+export type { QueueEntry } from "./store/types.js";
 
-export interface QueueEntry {
-  socketId: string;
-  participantId: string;
-  mode: ChatMode;
-  joinedAt: number;
-  interests: Interest[];
-  city: NepalCity | null;
-}
+export const enqueue = (entry: QueueEntry): Promise<void> => matchmakingStore.enqueue(entry);
 
-const queues = new Map<ChatMode, QueueEntry[]>();
+export const enqueueFront = (entry: QueueEntry): Promise<void> =>
+  matchmakingStore.enqueueFront(entry);
 
-function queueFor(mode: ChatMode): QueueEntry[] {
-  let queue = queues.get(mode);
-  if (!queue) {
-    queue = [];
-    queues.set(mode, queue);
-  }
-  return queue;
-}
+export const dequeueBySocketId = (mode: ChatMode, socketId: string): Promise<QueueEntry | null> =>
+  matchmakingStore.dequeueBySocketId(mode, socketId);
 
-export function enqueue(entry: QueueEntry): void {
-  const queue = queueFor(entry.mode);
-  if (queue.some((existing) => existing.socketId === entry.socketId)) return;
-  queue.push(entry);
-}
+export const removeFromAllQueues = (socketId: string): Promise<void> =>
+  matchmakingStore.removeFromAllQueues(socketId);
 
-export function enqueueFront(entry: QueueEntry): void {
-  const queue = queueFor(entry.mode);
-  if (queue.some((existing) => existing.socketId === entry.socketId)) return;
-  queue.unshift(entry);
-}
+export const findQueueEntry = (socketId: string): Promise<QueueEntry | null> =>
+  matchmakingStore.findQueueEntry(socketId);
 
-export function dequeueBySocketId(mode: ChatMode, socketId: string): QueueEntry | null {
-  const queue = queueFor(mode);
-  const index = queue.findIndex((entry) => entry.socketId === socketId);
-  if (index === -1) return null;
-  return queue.splice(index, 1)[0] ?? null;
-}
+export const positionInQueue = (mode: ChatMode, socketId: string): Promise<number | null> =>
+  matchmakingStore.positionInQueue(mode, socketId);
 
-export function removeFromAllQueues(socketId: string): void {
-  for (const mode of ALL_CHAT_MODES) {
-    dequeueBySocketId(mode, socketId);
-  }
-}
+export const queueSnapshot = (mode: ChatMode): Promise<QueueEntry[]> =>
+  matchmakingStore.queueSnapshot(mode);
 
-export function findQueueEntry(socketId: string): QueueEntry | null {
-  for (const mode of ALL_CHAT_MODES) {
-    const found = queueFor(mode).find((entry) => entry.socketId === socketId);
-    if (found) return found;
-  }
-  return null;
-}
-
-export function positionInQueue(mode: ChatMode, socketId: string): number | null {
-  const index = queueFor(mode).findIndex((entry) => entry.socketId === socketId);
-  return index === -1 ? null : index + 1;
-}
-
-export function queueSnapshot(mode: ChatMode): QueueEntry[] {
-  return [...queueFor(mode)];
-}
-
-export function clearMode(mode: ChatMode): QueueEntry[] {
-  const queue = queueFor(mode);
-  const drained = [...queue];
-  queue.length = 0;
-  return drained;
-}
+export const clearMode = (mode: ChatMode): Promise<QueueEntry[]> =>
+  matchmakingStore.clearMode(mode);

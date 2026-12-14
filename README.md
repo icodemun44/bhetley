@@ -25,7 +25,7 @@ cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
 cp apps/admin/.env.example apps/admin/.env
 
-# 3. Start infrastructure (Postgres)
+# 3. Start infrastructure (Postgres + Redis + coturn)
 docker compose up -d
 
 # 4. Set up the database
@@ -61,7 +61,7 @@ packages/
   hooks/          Shared React hooks
   types/          Types shared across api/web/admin (enums, API response envelope)
   utils/          Runtime helpers shared across workspaces (+977 phone, Nepal date keys, HMAC)
-docker-compose.yml  Local Postgres (Redis behind a `stage2` profile, not started by default)
+docker-compose.yml  Local Postgres + Redis + coturn
 ```
 
 Planning documents:
@@ -79,9 +79,10 @@ Containers hold the infrastructure; the apps run on the host via `pnpm dev`. Run
 the API inside a container costs fast HMR and clean debugger attachment for no benefit at this
 size.
 
-Postgres is published on **5433**, not the default 5432, so it does not collide with any other
-Postgres already running on the machine. Change `POSTGRES_PORT` in `.env` (and `DATABASE_URL` in
-`apps/api/.env`) if you prefer a different port.
+Postgres is published on **5433** and Redis on **6380**, not their defaults (5432 / 6379), so
+they do not collide with anything else already running on the machine. Change `POSTGRES_PORT` /
+`REDIS_PORT` in `.env` (and `DATABASE_URL` / `REDIS_URL` in `apps/api/.env`) if you prefer other
+ports.
 
 Reset to a clean state:
 
@@ -96,11 +97,24 @@ pnpm --filter @nepchat/api db:seed
 `docker compose up -d` creates the `nepchat_test` database automatically on a fresh volume (see
 `docker/postgres-initdb/`) — tests and app code never share a database.
 
-Redis is defined but not started — it belongs to the multi-instance stage, not the MVP:
+### Realtime driver (Redis vs in-memory)
 
-```bash
-docker compose --profile stage2 up -d
-```
+Redis holds ephemeral realtime state — the matchmaking queue, active-match
+lookup, presence, recently-matched history, socket-event rate limits, the pairing
+lock — and, once there is more than one API instance, backs the Socket.IO
+adapter. It is **never** the source of truth for money, usage, identity, or
+moderation; those stay in Postgres.
+
+- `REDIS_URL` set (the `.env.example` default, `redis://localhost:6380`) → the
+  API runs Redis-backed matchmaking and presence.
+- `REDIS_URL` blank → the API runs a process-local in-memory driver
+  (single-instance, state lost on restart) — fine for basic feature work, not
+  for chat load testing. Production refuses to boot in this mode.
+- `REALTIME_DRIVER=redis|memory` forces the choice; blank auto-selects from
+  `REDIS_URL`.
+
+See `docs/architecture/realtime.md` for the full picture (key namespace, failure
+behaviour, the four dev modes, WebRTC/Coturn split).
 
 ## Admin access
 
@@ -129,12 +143,12 @@ Run from `apps/api` (or via `pnpm --filter @nepchat/api <script>`):
 
 ## Environment Variables
 
-| File              | Used by              | Notes                                                                                                                      |
-| ----------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `.env`            | `docker-compose.yml` | Postgres credentials and published ports                                                                                   |
-| `apps/api/.env`   | API                  | `DATABASE_URL`, `JWT_SECRET`, token TTLs, `ALLOWED_ORIGINS`, Google OAuth settings, `ADMIN_BOOTSTRAP_EMAIL`, feature flags |
-| `apps/web/.env`   | Web                  | `API_URL`, `SITE_URL` (server-only); `NEXT_PUBLIC_*` values are exposed to the browser                                     |
-| `apps/admin/.env` | Admin                | `VITE_API_URL`, `VITE_WEB_URL` — both sent to the browser bundle                                                           |
+| File              | Used by              | Notes                                                                                                                       |
+| ----------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `.env`            | `docker-compose.yml` | Postgres + Redis credentials and published ports (`POSTGRES_PORT` 5433, `REDIS_PORT` 6380)                                  |
+| `apps/api/.env`   | API                  | `DATABASE_URL`, `REDIS_URL` (+ `REALTIME_DRIVER`), `JWT_SECRET`, token TTLs, `ALLOWED_ORIGINS`, Google OAuth, feature flags |
+| `apps/web/.env`   | Web                  | `API_URL`, `SITE_URL` (server-only); `NEXT_PUBLIC_*` values are exposed to the browser                                      |
+| `apps/admin/.env` | Admin                | `VITE_API_URL`, `VITE_WEB_URL` — both sent to the browser bundle                                                            |
 
 `.env` files are gitignored; only the `.env.example` templates are committed. The API validates its
 environment with Zod at boot and refuses to start on invalid config.

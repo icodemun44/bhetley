@@ -9,6 +9,7 @@ export const ClientSocketEvent = {
   WebrtcAnswer: "webrtc:answer",
   WebrtcIceCandidate: "webrtc:ice-candidate",
   Heartbeat: "usage:heartbeat",
+  PresenceHeartbeat: "presence:heartbeat",
   SendMessage: "chat:message:send",
   FrameSample: "moderation:frame-sample",
 } as const;
@@ -37,6 +38,7 @@ export const SocketErrorCode = {
   NotYourPeer: "NOT_YOUR_PEER",
   RateLimited: "RATE_LIMITED",
   ValidationFailed: "VALIDATION_FAILED",
+  RealtimeUnavailable: "REALTIME_UNAVAILABLE",
 } as const;
 export type SocketErrorCode = (typeof SocketErrorCode)[keyof typeof SocketErrorCode];
 

@@ -23,10 +23,10 @@ import { queueActionLimiter, reportLimiter } from "./rate-limits.js";
 import { clearPair, getActivePair } from "./registry.js";
 import { joinQueueSchema, skipSchema } from "./schemas.js";
 
-function emitQueueStatus(socket: AppSocket, mode: ChatMode): void {
+async function emitQueueStatus(socket: AppSocket, mode: ChatMode): Promise<void> {
   socket.emit(ServerSocketEvent.QueueStatus, {
-    queued: findQueueEntry(socket.id) !== null,
-    position: positionInQueue(mode, socket.id),
+    queued: (await findQueueEntry(socket.id)) !== null,
+    position: await positionInQueue(mode, socket.id),
   });
 }
 
@@ -35,114 +35,130 @@ export async function endActiveSessionForSocket(
   socket: AppSocket,
   reason: SessionEndReason,
 ): Promise<void> {
-  const pair = clearPair(socket.id);
+  const pair = await clearPair(socket.id);
   if (!pair) return;
 
   clearExpectationsForSession(pair.sessionId);
   await endChatSession(pair.sessionId, reason);
 
   const partnerSocketId = pair.socketIdA === socket.id ? pair.socketIdB : pair.socketIdA;
-  const partnerSocket = io.sockets.sockets.get(partnerSocketId);
 
   const payload = { sessionId: pair.sessionId, reason };
   socket.emit(ServerSocketEvent.SessionEnded, payload);
-  partnerSocket?.emit(ServerSocketEvent.SessionEnded, payload);
+  io.to(partnerSocketId).emit(ServerSocketEvent.SessionEnded, payload);
 }
 
 export function registerMatchingHandlers(io: AppSocketServer, socket: AppSocket): void {
   socket.on(ClientSocketEvent.JoinQueue, (payload) => {
-    const participantId = socket.data.actor.participantId;
+    void (async () => {
+      const participantId = socket.data.actor.participantId;
 
-    if (!queueActionLimiter.consume(participantId).allowed) {
-      logger.warn({ participantId }, "join queue rate limited");
-      return;
-    }
+      if (!(await queueActionLimiter.consume(participantId)).allowed) {
+        logger.warn({ participantId }, "join queue rate limited");
+        return;
+      }
 
-    const parsed = joinQueueSchema.safeParse(payload);
-    if (!parsed.success) {
-      logger.warn(
-        { participantId, payload, issues: parsed.error.issues },
-        "join queue validation failed",
-      );
-      socket.emit(ServerSocketEvent.ErrorEvent, {
-        code: SocketErrorCode.ValidationFailed,
-        message: "Invalid queue request",
-      });
-      return;
-    }
-    if (getActivePair(socket.id)) {
-      logger.info({ participantId }, "join queue ignored: already in an active pair");
-      return;
-    }
-    if (findQueueEntry(socket.id)) {
-      logger.info({ participantId }, "join queue ignored: already queued");
-      return;
-    }
+      const parsed = joinQueueSchema.safeParse(payload);
+      if (!parsed.success) {
+        logger.warn(
+          { participantId, payload, issues: parsed.error.issues },
+          "join queue validation failed",
+        );
+        socket.emit(ServerSocketEvent.ErrorEvent, {
+          code: SocketErrorCode.ValidationFailed,
+          message: "Invalid queue request",
+        });
+        return;
+      }
+      if (await getActivePair(socket.id)) {
+        logger.info({ participantId }, "join queue ignored: already in an active pair");
+        return;
+      }
+      if (await findQueueEntry(socket.id)) {
+        logger.info({ participantId }, "join queue ignored: already queued");
+        return;
+      }
 
-    enqueue({
-      socketId: socket.id,
-      participantId,
-      mode: parsed.data.mode,
-      joinedAt: Date.now(),
-      interests: parsed.data.interests ?? [],
-      city: parsed.data.city ?? null,
-    });
-    logger.info({ participantId, mode: parsed.data.mode }, "joined matching queue");
-    emitQueueStatus(socket, parsed.data.mode);
-    void triggerPairingTick(io);
+      try {
+        await enqueue({
+          socketId: socket.id,
+          participantId,
+          mode: parsed.data.mode,
+          joinedAt: Date.now(),
+          interests: parsed.data.interests ?? [],
+          city: parsed.data.city ?? null,
+        });
+      } catch (error) {
+        logger.error({ err: error, participantId }, "matchmaking:join failed");
+        socket.emit(ServerSocketEvent.ErrorEvent, {
+          code: SocketErrorCode.RealtimeUnavailable,
+          message: "Matchmaking is temporarily unavailable. Try again shortly",
+        });
+        return;
+      }
+
+      logger.info({ participantId, mode: parsed.data.mode }, "matchmaking:join");
+      await emitQueueStatus(socket, parsed.data.mode);
+      void triggerPairingTick(io);
+    })();
   });
 
   socket.on(ClientSocketEvent.LeaveQueue, () => {
-    const entry = findQueueEntry(socket.id);
-    if (!entry) return;
-    dequeueBySocketId(entry.mode, socket.id);
-    socket.emit(ServerSocketEvent.QueueStatus, { queued: false, position: null });
+    void (async () => {
+      const entry = await findQueueEntry(socket.id);
+      if (!entry) return;
+      await dequeueBySocketId(entry.mode, socket.id);
+      logger.info({ participantId: socket.data.actor.participantId }, "matchmaking:leave");
+      socket.emit(ServerSocketEvent.QueueStatus, { queued: false, position: null });
+    })();
   });
 
   socket.on(ClientSocketEvent.Skip, (payload) => {
-    if (!queueActionLimiter.consume(socket.data.actor.participantId).allowed) return;
+    void (async () => {
+      if (!(await queueActionLimiter.consume(socket.data.actor.participantId)).allowed) return;
 
-    const parsed = skipSchema.safeParse(payload);
-    if (!parsed.success) return;
+      const parsed = skipSchema.safeParse(payload);
+      if (!parsed.success) return;
 
-    const pair = getActivePair(socket.id);
-    if (!pair || pair.sessionId !== parsed.data.sessionId) {
-      socket.emit(ServerSocketEvent.ErrorEvent, {
-        code: SocketErrorCode.NoActiveSession,
-        message: "No active call to skip",
-      });
-      return;
-    }
-    void endActiveSessionForSocket(io, socket, SessionEndReason.Skipped);
+      const pair = await getActivePair(socket.id);
+      if (!pair || pair.sessionId !== parsed.data.sessionId) {
+        socket.emit(ServerSocketEvent.ErrorEvent, {
+          code: SocketErrorCode.NoActiveSession,
+          message: "No active call to skip",
+        });
+        return;
+      }
+      await endActiveSessionForSocket(io, socket, SessionEndReason.Skipped);
+    })();
   });
 
   socket.on(ClientSocketEvent.Report, (payload) => {
-    if (!reportLimiter.consume(socket.data.actor.participantId).allowed) {
-      socket.emit(ServerSocketEvent.ErrorEvent, {
-        code: SocketErrorCode.RateLimited,
-        message: "Too many reports. Try again later",
-      });
-      return;
-    }
-
-    const parsed = reportSchema.safeParse(payload);
-    if (!parsed.success) return;
-
-    const pair = getActivePair(socket.id);
-    if (!pair || pair.sessionId !== parsed.data.sessionId) {
-      socket.emit(ServerSocketEvent.ErrorEvent, {
-        code: SocketErrorCode.NoActiveSession,
-        message: "No active call to report",
-      });
-      return;
-    }
-
-    const reportedParticipantId =
-      pair.participantIdA === socket.data.actor.participantId
-        ? pair.participantIdB
-        : pair.participantIdA;
-
     void (async () => {
+      if (!(await reportLimiter.consume(socket.data.actor.participantId)).allowed) {
+        socket.emit(ServerSocketEvent.ErrorEvent, {
+          code: SocketErrorCode.RateLimited,
+          message: "Too many reports. Try again later",
+        });
+        return;
+      }
+
+      const parsed = reportSchema.safeParse(payload);
+      if (!parsed.success) return;
+
+      const pair = await getActivePair(socket.id);
+      if (!pair || pair.sessionId !== parsed.data.sessionId) {
+        socket.emit(ServerSocketEvent.ErrorEvent, {
+          code: SocketErrorCode.NoActiveSession,
+          message: "No active call to report",
+        });
+        return;
+      }
+
+      const reportedParticipantId =
+        pair.participantIdA === socket.data.actor.participantId
+          ? pair.participantIdB
+          : pair.participantIdA;
+
       try {
         await fileReport({
           chatSessionId: pair.sessionId,
@@ -159,7 +175,9 @@ export function registerMatchingHandlers(io: AppSocketServer, socket: AppSocket)
   });
 
   socket.on("disconnect", () => {
-    removeFromAllQueues(socket.id);
-    void endActiveSessionForSocket(io, socket, SessionEndReason.PeerDisconnected);
+    void (async () => {
+      await removeFromAllQueues(socket.id);
+      await endActiveSessionForSocket(io, socket, SessionEndReason.PeerDisconnected);
+    })();
   });
 }

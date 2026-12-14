@@ -1,33 +1,18 @@
-import type { ChatMode } from "@nepchat/types";
+import { activeMatchStore } from "./store/index.js";
+import type { ActivePair } from "./store/types.js";
 
-export interface ActivePair {
-  sessionId: string;
-  mode: ChatMode;
-  socketIdA: string;
-  socketIdB: string;
-  participantIdA: string;
-  participantIdB: string;
-}
+export type { ActivePair } from "./store/types.js";
 
-const pairsBySocketId = new Map<string, ActivePair>();
+export const registerPair = (pair: ActivePair): Promise<void> =>
+  activeMatchStore.registerPair(pair);
 
-export function registerPair(pair: ActivePair): void {
-  pairsBySocketId.set(pair.socketIdA, pair);
-  pairsBySocketId.set(pair.socketIdB, pair);
-}
+export const getActivePair = (socketId: string): Promise<ActivePair | null> =>
+  activeMatchStore.getActivePair(socketId);
 
-export function getActivePair(socketId: string): ActivePair | null {
-  return pairsBySocketId.get(socketId) ?? null;
-}
+export const getActivePairByParticipant = (participantId: string): Promise<ActivePair | null> =>
+  activeMatchStore.getActivePairByParticipant(participantId);
 
-export function clearPair(socketId: string): ActivePair | null {
-  const pair = pairsBySocketId.get(socketId);
-  if (!pair) return null;
-  pairsBySocketId.delete(pair.socketIdA);
-  pairsBySocketId.delete(pair.socketIdB);
-  return pair;
-}
+export const clearPair = (socketId: string): Promise<ActivePair | null> =>
+  activeMatchStore.clearPair(socketId);
 
-export function allActivePairs(): ActivePair[] {
-  return [...new Set(pairsBySocketId.values())];
-}
+export const allActivePairs = (): Promise<ActivePair[]> => activeMatchStore.localActivePairs();

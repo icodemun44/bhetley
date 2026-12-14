@@ -1,40 +1,42 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearRecentlyMatchedHistory, isRecentlyMatched, recordMatch } from "./recently-matched.js";
+import { MemoryRecentlyMatchedStore } from "./store/memory.js";
+
+let store: MemoryRecentlyMatchedStore;
 
 beforeEach(() => {
-  clearRecentlyMatchedHistory();
+  store = new MemoryRecentlyMatchedStore();
   vi.useRealTimers();
 });
 
 describe("recently-matched exclusion", () => {
-  it("excludes a partner matched within the exclusion window, in both directions", () => {
-    recordMatch("participant-a", "participant-b");
+  it("excludes a partner matched within the exclusion window, in both directions", async () => {
+    await store.recordMatch("participant-a", "participant-b");
 
-    expect(isRecentlyMatched("participant-a", "participant-b")).toBe(true);
-    expect(isRecentlyMatched("participant-b", "participant-a")).toBe(true);
+    expect(await store.isRecentlyMatched("participant-a", "participant-b")).toBe(true);
+    expect(await store.isRecentlyMatched("participant-b", "participant-a")).toBe(true);
   });
 
-  it("does not exclude a partner that was never matched", () => {
-    recordMatch("participant-a", "participant-b");
+  it("does not exclude a partner that was never matched", async () => {
+    await store.recordMatch("participant-a", "participant-b");
 
-    expect(isRecentlyMatched("participant-a", "participant-c")).toBe(false);
+    expect(await store.isRecentlyMatched("participant-a", "participant-c")).toBe(false);
   });
 
-  it("stops excluding once the match falls outside the exclusion window", () => {
+  it("stops excluding once the match falls outside the exclusion window", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
-    recordMatch("participant-a", "participant-b");
+    await store.recordMatch("participant-a", "participant-b");
 
     vi.setSystemTime(60 * 60 * 1000 + 1);
-    expect(isRecentlyMatched("participant-a", "participant-b")).toBe(false);
+    expect(await store.isRecentlyMatched("participant-a", "participant-b")).toBe(false);
   });
 
-  it("only remembers the most recent N partners per participant", () => {
+  it("only remembers the most recent N partners per participant", async () => {
     for (let i = 0; i < 15; i += 1) {
-      recordMatch("participant-a", `partner-${i}`);
+      await store.recordMatch("participant-a", `partner-${i}`);
     }
 
-    expect(isRecentlyMatched("participant-a", "partner-0")).toBe(false);
-    expect(isRecentlyMatched("participant-a", "partner-14")).toBe(true);
+    expect(await store.isRecentlyMatched("participant-a", "partner-0")).toBe(false);
+    expect(await store.isRecentlyMatched("participant-a", "partner-14")).toBe(true);
   });
 });

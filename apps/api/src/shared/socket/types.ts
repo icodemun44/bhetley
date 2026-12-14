@@ -31,6 +31,7 @@ export interface ClientToServerEvents {
   [ClientSocketEvent.WebrtcAnswer]: (payload: WebrtcAnswerPayload) => void;
   [ClientSocketEvent.WebrtcIceCandidate]: (payload: WebrtcIceCandidatePayload) => void;
   [ClientSocketEvent.Heartbeat]: (payload: HeartbeatPayload) => void;
+  [ClientSocketEvent.PresenceHeartbeat]: () => void;
   [ClientSocketEvent.SendMessage]: (payload: SendMessagePayload) => void;
   [ClientSocketEvent.FrameSample]: (payload: FrameSamplePayload) => void;
 }

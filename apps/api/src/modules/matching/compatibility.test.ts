@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ChatMode, Interest, NepalCity } from "@nepchat/types";
-import type { QueueEntry } from "./queue.js";
+import type { QueueEntry } from "./store/types.js";
 import { isAcceptablePair, isPreferenceMatch } from "./compatibility.js";
 
 function entry(overrides: Partial<QueueEntry> = {}): QueueEntry {
