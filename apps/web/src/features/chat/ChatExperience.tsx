@@ -3,19 +3,22 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChatMode,
   ClientSocketEvent,
   type Interest,
   type NepalCity,
+  ParticipantKind,
   type ReportReason,
   SessionEndReason,
+  SponsorBannerSlot,
 } from "@nepchat/types";
 import {
   LocalMediaStatus,
   MatchmakingStatus,
   type MatchPreferences,
+  type UsageState,
   useFrameSampling,
   useLocalMedia,
   useMatchmaking,
@@ -26,11 +29,30 @@ import {
   WebRtcConnectionState,
 } from "@nepchat/hooks";
 import { ApiRequestError } from "@nepchat/client";
-import { Coins, Flag, FlipHorizontal2, PhoneOff, SkipForward } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Coins,
+  Flag,
+  FlipHorizontal2,
+  Globe2,
+  PhoneOff,
+  Plus,
+  SkipForward,
+  UserRoundPlus,
+  VideoOff,
+} from "lucide-react";
 import {
   Button,
   buttonVariants,
   CallControls,
+  cn,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   IconButton,
   LiveRegion,
   MessageComposer,
@@ -44,13 +66,14 @@ import { meQueryOptions, useMe } from "@/features/auth/useMe";
 import { RewardedAdDialog } from "@/features/ads/RewardedAdDialog";
 import { SponsorBanner } from "@/features/ads/SponsorBanner";
 import { SendCoinsDialog } from "@/features/coins/SendCoinsDialog";
-import { MatchPreferencesPicker } from "./MatchPreferencesPicker";
+import { CITY_LABELS, INTEREST_LABELS, MatchPreferencesPicker } from "./MatchPreferencesPicker";
 import { ReportDialog } from "./ReportDialog";
 
 type PendingIntent = "skip" | "leave" | null;
 
 const MATCH_PREFERENCES_STORAGE_KEY = "nepchat:match-preferences";
 const WEBRTC_CONNECT_TIMEOUT_MS = 25_000;
+const CONNECTED_TOAST_DURATION_MS = 3000;
 
 interface StoredMatchPreferences {
   interests: Interest[];
@@ -81,15 +104,26 @@ export function ChatExperience() {
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isAdOpen, setIsAdOpen] = useState(false);
   const [isSendCoinsOpen, setIsSendCoinsOpen] = useState(false);
+  const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
+  const [showConnectedToast, setShowConnectedToast] = useState(false);
   const [startRequestId, setStartRequestId] = useState(0);
   const [interests, setInterests] = useState<Interest[]>([]);
   const [city, setCity] = useState<NepalCity | null>(null);
   const wantsToSearchRef = useRef(false);
+  const hasRequestedPreviewRef = useRef(false);
   const pendingIntentRef = useRef<PendingIntent>(null);
   const desiredModeRef = useRef<ChatMode>(ChatMode.Video);
   const desiredPreferencesRef = useRef<MatchPreferences>({});
 
   const meQuery = useMe();
+  const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
+  const todayUsageQuery = useQuery({
+    queryKey: ["usage-today"],
+    queryFn: () => apiClient.usage.getToday(),
+    enabled: identityReady,
+    staleTime: 20_000,
+    refetchInterval: 20_000,
+  });
   const localMedia = useLocalMedia();
   const { socket, connectionError, iceServers } = useSocket(identityReady ? API_BASE_URL : "");
   const matchmaking = useMatchmaking(socket);
@@ -104,6 +138,7 @@ export function ChatExperience() {
     iceServers,
   });
   const usage = useUsage({ socket, sessionId: isMatched ? matchmaking.sessionId : null });
+  const liveSessionRemainingSeconds = useLiveRemainingSeconds(usage.remainingSeconds);
   const textChat = useTextChat({ socket, sessionId: isTextMatch ? matchmaking.sessionId : null });
   useFrameSampling({
     socket,
@@ -129,6 +164,15 @@ export function ChatExperience() {
   }, [interests, city]);
 
   useEffect(() => {
+    if (!identityReady) return;
+    if (matchmaking.status !== MatchmakingStatus.Idle) return;
+    if (localMedia.status !== LocalMediaStatus.Idle) return;
+    if (hasRequestedPreviewRef.current) return;
+    hasRequestedPreviewRef.current = true;
+    void localMedia.request();
+  }, [identityReady, matchmaking.status, localMedia.status, localMedia.request]);
+
+  useEffect(() => {
     if (!wantsToSearchRef.current) return;
     if (matchmaking.status !== MatchmakingStatus.Idle) return;
     if (!socket) return;
@@ -144,6 +188,7 @@ export function ChatExperience() {
 
   useEffect(() => {
     if (matchmaking.status !== MatchmakingStatus.Ended) return;
+    void queryClient.invalidateQueries({ queryKey: ["usage-today"] });
     const intent = pendingIntentRef.current;
     pendingIntentRef.current = null;
     const connectionFailed = matchmaking.endReason === SessionEndReason.ConnectionFailed;
@@ -151,6 +196,7 @@ export function ChatExperience() {
       matchmaking.join(desiredModeRef.current, desiredPreferencesRef.current);
     } else if (intent === "leave") {
       matchmaking.leaveQueue();
+      hasRequestedPreviewRef.current = false;
       localMedia.stop();
     }
   }, [
@@ -159,6 +205,7 @@ export function ChatExperience() {
     matchmaking.join,
     matchmaking.leaveQueue,
     localMedia.stop,
+    queryClient,
   ]);
 
   const handleStart = useCallback(
@@ -172,9 +219,14 @@ export function ChatExperience() {
       setStartRequestId((current) => current + 1);
       await queryClient.ensureQueryData(meQueryOptions);
       setIdentityReady(true);
-      if (mode === ChatMode.Video) await localMedia.request();
+      if (mode === ChatMode.Video) {
+        await localMedia.request();
+      } else {
+        hasRequestedPreviewRef.current = false;
+        localMedia.stop();
+      }
     },
-    [queryClient, localMedia.request, interests, city],
+    [queryClient, localMedia.request, localMedia.stop, interests, city],
   );
 
   const handleSkip = useCallback(() => {
@@ -204,6 +256,13 @@ export function ChatExperience() {
       handleConnectionFailed();
     }
   }, [isVideoMatch, webrtc.connectionState, handleConnectionFailed]);
+
+  useEffect(() => {
+    if (webrtc.connectionState !== WebRtcConnectionState.Connected) return;
+    setShowConnectedToast(true);
+    const timer = setTimeout(() => setShowConnectedToast(false), CONNECTED_TOAST_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [webrtc.connectionState]);
 
   useEffect(() => {
     if (!isVideoMatch) return;
@@ -237,16 +296,19 @@ export function ChatExperience() {
       <ChatMessageScreen
         title={t("regionBlockedTitle")}
         body={t("regionBlockedBody")}
+        icon={<Globe2 size={26} strokeWidth={1.7} />}
         action={null}
       />
     );
   }
 
-  if (localMedia.status === LocalMediaStatus.Denied) {
+  if (wantsToSearchRef.current && localMedia.status === LocalMediaStatus.Denied) {
     return (
       <ChatMessageScreen
         title={t("mediaDeniedTitle")}
         body={t("mediaDeniedBody")}
+        icon={<VideoOff size={26} strokeWidth={1.7} />}
+        iconTone="destructive"
         action={
           <Button onClick={() => void handleStart(ChatMode.Video)}>{t("retryButton")}</Button>
         }
@@ -254,11 +316,12 @@ export function ChatExperience() {
     );
   }
 
-  if (localMedia.status === LocalMediaStatus.Unavailable) {
+  if (wantsToSearchRef.current && localMedia.status === LocalMediaStatus.Unavailable) {
     return (
       <ChatMessageScreen
         title={t("mediaUnavailableTitle")}
         body={t("mediaUnavailableBody")}
+        icon={<AlertCircle size={26} strokeWidth={1.7} />}
         action={
           <Button onClick={() => void handleStart(ChatMode.Video)}>{t("retryButton")}</Button>
         }
@@ -266,7 +329,7 @@ export function ChatExperience() {
     );
   }
 
-  if (localMedia.status === LocalMediaStatus.Requesting) {
+  if (wantsToSearchRef.current && localMedia.status === LocalMediaStatus.Requesting) {
     return (
       <ChatMessageScreen title={t("requestingMedia")} body="" action={<Spinner size={28} />} />
     );
@@ -277,6 +340,8 @@ export function ChatExperience() {
       <ChatMessageScreen
         title={t("searchErrorTitle")}
         body={t("searchErrorBody")}
+        icon={<AlertCircle size={26} strokeWidth={1.7} />}
+        iconTone="destructive"
         action={
           <Button
             onClick={() => {
@@ -320,6 +385,7 @@ export function ChatExperience() {
               variant="ghost"
               onClick={() => {
                 matchmaking.leaveQueue();
+                hasRequestedPreviewRef.current = false;
                 localMedia.stop();
               }}
             >
@@ -339,6 +405,7 @@ export function ChatExperience() {
         <ChatMessageScreen
           title={t("endedTitle")}
           body={t(`endReasons.${matchmaking.endReason ?? SessionEndReason.PeerDisconnected}`)}
+          icon={isTimeLimitReached ? <Clock size={26} strokeWidth={1.7} /> : undefined}
           action={
             <div className="flex flex-col gap-3 sm:flex-row">
               {isTimeLimitReached ? (
@@ -361,12 +428,16 @@ export function ChatExperience() {
     return (
       <>
         <LiveRegion message={t("connectedAnnouncement")} />
-        <main id="main-content" className="fixed inset-0 flex flex-col bg-background">
+        <main id="main-content" className="fixed inset-0 z-50 flex flex-col bg-background">
           <header className="flex items-center justify-between gap-3 border-b border-border p-3">
-            <span className="text-sm font-semibold text-foreground">{t("stranger")}</span>
-            {!usage.isSubscribed && usage.remainingSeconds !== null && (
-              <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-                {t("timeRemainingLabel")}: {formatRemainingTime(usage.remainingSeconds)}
+            <span className="shrink-0 text-sm font-semibold text-foreground">{t("stranger")}</span>
+            {!usage.isSubscribed && liveSessionRemainingSeconds !== null && (
+              <span
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1.5 font-mono text-xs font-medium text-muted-foreground"
+                aria-label={`${t("timeRemainingLabel")}: ${formatRemainingTime(liveSessionRemainingSeconds)}`}
+              >
+                <Clock size={13} strokeWidth={1.9} aria-hidden="true" />
+                {formatRemainingTime(liveSessionRemainingSeconds)}
               </span>
             )}
             <div className="flex items-center gap-1">
@@ -396,7 +467,18 @@ export function ChatExperience() {
               />
             </div>
           </header>
-          <MessageThread messages={textChat.messages} emptyLabel={t("textChatEmpty")} />
+          <div className="relative min-h-0 flex-1">
+            <MessageThread
+              messages={textChat.messages}
+              emptyLabel={t("textChatEmpty")}
+              className="absolute inset-0"
+            />
+            {textChat.messages.length === 0 && (
+              <div className="absolute inset-x-4 bottom-4">
+                <SponsorBanner slot={SponsorBannerSlot.Chat} />
+              </div>
+            )}
+          </div>
           <MessageComposer
             onSend={textChat.sendMessage}
             placeholder={t("messagePlaceholder")}
@@ -432,7 +514,7 @@ export function ChatExperience() {
     return (
       <>
         <LiveRegion message={t("connectedAnnouncement")} />
-        <div className="fixed inset-0 overflow-hidden">
+        <div className="fixed inset-0 z-50 overflow-hidden">
           <VideoStage>
             <VideoTile
               stream={webrtc.remoteStream}
@@ -440,26 +522,20 @@ export function ChatExperience() {
               cameraOff={webrtc.remoteStream === null}
             />
             {webrtc.connectionState !== WebRtcConnectionState.Connected && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/50 text-video-chrome-text">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-video-chrome-bg-strong text-video-chrome-text">
                 <Spinner size={28} />
                 <p className="text-sm font-medium">{t("connectingToStranger")}</p>
               </div>
             )}
-            {!usage.isSubscribed && usage.remainingSeconds !== null && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 rounded-full bg-video-chrome-bg px-3 py-1 text-sm font-medium text-video-chrome-text">
-                {t("timeRemainingLabel")}: {formatRemainingTime(usage.remainingSeconds)}
+            {showConnectedToast && (
+              <div className="absolute top-[106px] left-1/2 -translate-x-1/2 rounded-full border border-video-chrome-border bg-video-chrome-bg-strong px-4 py-2.5 text-sm font-medium text-video-chrome-text">
+                {t("connectedToast")}
               </div>
             )}
-            {matchmaking.partnerIsRegistered && (
-              <IconButton
-                icon={<Coins size={18} />}
-                label={t("sendCoins")}
-                variant="secondary"
-                onClick={() => setIsSendCoinsOpen(true)}
-                className="absolute top-4 right-4"
-              />
-            )}
-            <div className="absolute bottom-24 right-4 sm:bottom-28 sm:right-8">
+            <div className="absolute top-4 left-4">
+              <UsagePill usage={usage} label={t("timeRemainingLabel")} />
+            </div>
+            <div className="absolute bottom-40 right-4 sm:bottom-44 sm:right-8">
               <VideoTile
                 variant="thumbnail"
                 stream={localMedia.stream}
@@ -485,7 +561,14 @@ export function ChatExperience() {
               onNext={handleSkip}
               onReport={() => setIsReportOpen(true)}
               onLeave={handleLeave}
-              className="absolute bottom-4 left-1/2 -translate-x-1/2 sm:bottom-8"
+              onGift={matchmaking.partnerIsRegistered ? () => setIsSendCoinsOpen(true) : undefined}
+              giftLabel={t("sendCoins")}
+              micLabel={t("mic")}
+              cameraLabel={t("camera")}
+              nextLabel={t("skip")}
+              reportLabel={t("report")}
+              leaveLabel={t("end")}
+              className="absolute right-4 bottom-6 left-4 mx-auto sm:right-8 sm:bottom-8 sm:left-8"
             />
           </VideoStage>
         </div>
@@ -514,45 +597,190 @@ export function ChatExperience() {
     );
   }
 
+  const todayUsage = todayUsageQuery.data;
+  const showTimePill = todayUsage !== undefined && !todayUsage.isSubscribed;
+
   return (
-    <ChatMessageScreen
-      title={t("introTitle")}
-      body={t("introSubtitle")}
-      action={
-        <div className="flex w-full flex-col items-center gap-3">
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button onClick={() => void handleStart(ChatMode.Video)}>{t("startButton")}</Button>
-            <Button variant="secondary" onClick={() => void handleStart(ChatMode.Text)}>
-              {t("startTextButton")}
-            </Button>
-          </div>
-          <MatchPreferencesPicker
-            interests={interests}
-            city={city}
-            onToggleInterest={(interest) =>
-              setInterests((current) =>
-                current.includes(interest)
-                  ? current.filter((existing) => existing !== interest)
-                  : [...current, interest],
-              )
-            }
-            onChangeCity={setCity}
+    <main
+      id="main-content"
+      className="mx-auto flex w-full max-w-md flex-col gap-3.5 px-5 pt-5 pb-8 lg:max-w-4xl lg:flex-row lg:items-start lg:gap-10 lg:pt-12"
+    >
+      <div className="relative h-52 w-full shrink-0 overflow-hidden rounded-[20px] bg-neutral-900 lg:h-[460px] lg:w-[420px]">
+        {localMedia.status === LocalMediaStatus.Granted && localMedia.stream ? (
+          <VideoTile
+            stream={localMedia.stream}
+            muted
+            mirrored={localMedia.isSelfViewMirrored}
+            cameraOff={!localMedia.isCameraOn}
+            className="size-full"
           />
-          <SponsorBanner />
+        ) : localMedia.status === LocalMediaStatus.Denied ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
+            <VideoOff size={22} strokeWidth={1.7} className="text-neutral-500" />
+            <span className="text-xs text-neutral-400">{t("mediaDeniedTitle")}</span>
+          </div>
+        ) : localMedia.status === LocalMediaStatus.Unavailable ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
+            <AlertCircle size={22} strokeWidth={1.7} className="text-neutral-500" />
+            <span className="text-xs text-neutral-400">{t("mediaUnavailableTitle")}</span>
+          </div>
+        ) : localMedia.status === LocalMediaStatus.Requesting ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+            <Spinner size={22} className="text-neutral-500" />
+            <span className="text-xs text-neutral-400">{t("requestingMedia")}</span>
+          </div>
+        ) : (
+          <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] font-medium tracking-[0.14em] text-neutral-600 uppercase">
+            camera preview
+          </span>
+        )}
+        <span className="absolute top-3 left-3 rounded-full bg-video-chrome-bg-strong px-2.5 py-1.5 text-xs font-medium text-video-chrome-text">
+          {t("cameraPreviewHint")}
+        </span>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-3.5 lg:pt-1">
+        {showTimePill && todayUsage.remainingSeconds !== null && (
+          <div
+            className={cn(
+              "hidden items-center gap-2.5 rounded-full px-4 py-3 lg:flex",
+              isSignedIn ? "bg-muted" : "bg-warning-surface",
+            )}
+          >
+            <Clock
+              size={18}
+              strokeWidth={1.85}
+              className={isSignedIn ? "text-muted-foreground" : "text-warning"}
+            />
+            <span className="text-sm text-foreground">
+              {isSignedIn ? t("timeRemainingLabel") : t("guestTimeRemainingLabel")}
+            </span>
+            <span className="ml-auto font-mono text-sm font-medium text-foreground">
+              {formatRemainingTime(todayUsage.remainingSeconds)}
+            </span>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-2xl font-normal tracking-tight text-foreground">
+            {t("introTitle")}
+          </h1>
+          {!isSignedIn && (
+            <p className="text-sm text-muted-foreground">{t("introSubtitleGuest")}</p>
+          )}
         </div>
-      }
-    />
+
+        <SponsorBanner slot={SponsorBannerSlot.Lobby} />
+
+        {isSignedIn ? (
+          <div className="flex flex-wrap gap-2">
+            {interests.map((interest) => (
+              <span
+                key={interest}
+                className="rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+              >
+                {INTEREST_LABELS[interest]}
+              </span>
+            ))}
+            {city !== null && (
+              <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-foreground">
+                {CITY_LABELS[city]}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsPreferencesOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-input px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-muted"
+            >
+              <Plus size={13} strokeWidth={2} aria-hidden="true" />
+              {t("addInterestButton")}
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-card p-3">
+            <UserRoundPlus size={20} strokeWidth={1.75} className="shrink-0 text-primary" />
+            <p className="text-sm text-foreground">{t("signInUnlockText")}</p>
+          </div>
+        )}
+
+        <Dialog open={isPreferencesOpen} onOpenChange={setIsPreferencesOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("interestsDialogTitle")}</DialogTitle>
+            </DialogHeader>
+            <MatchPreferencesPicker
+              interests={interests}
+              city={city}
+              onToggleInterest={(interest) =>
+                setInterests((current) =>
+                  current.includes(interest)
+                    ? current.filter((existing) => existing !== interest)
+                    : [...current, interest],
+                )
+              }
+              onChangeCity={setCity}
+            />
+            <DialogFooter>
+              <Button onClick={() => setIsPreferencesOpen(false)}>{t("doneButton")}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <div className="sticky bottom-0 mt-2 flex flex-col gap-2.5 border-t border-border bg-background pt-3 pb-5 lg:static lg:border-t-0 lg:bg-transparent lg:pt-2 lg:pb-0">
+          {showTimePill && todayUsage.remainingSeconds !== null && (
+            <span
+              className={cn(
+                "text-center text-xs font-medium lg:hidden",
+                isSignedIn ? "text-muted-foreground" : "text-warning",
+              )}
+            >
+              {isSignedIn ? t("timeRemainingLabel") : t("guestTimeRemainingLabel")}:{" "}
+              {formatRemainingTime(todayUsage.remainingSeconds)}
+            </span>
+          )}
+          <Button size="lg" onClick={() => void handleStart(ChatMode.Video)}>
+            {isSignedIn ? t("startButton") : t("startGuestButton")}
+          </Button>
+          <Button variant="secondary" size="lg" onClick={() => void handleStart(ChatMode.Text)}>
+            {t("startTextButton")}
+          </Button>
+        </div>
+      </div>
+    </main>
   );
 }
 
 interface ChatMessageScreenProps {
   title: string;
   body: string;
+  icon?: ReactNode;
+  iconTone?: "warning" | "destructive";
   media?: ReactNode;
   action: ReactNode;
 }
 
 const SECONDS_PER_MINUTE = 60;
+const USAGE_WARNING_THRESHOLD = 0.8;
+const USAGE_CRITICAL_THRESHOLD = 0.95;
+
+const LIVE_COUNTDOWN_TICK_MS = 1000;
+
+function useLiveRemainingSeconds(serverRemainingSeconds: number | null): number | null {
+  const [displaySeconds, setDisplaySeconds] = useState(serverRemainingSeconds);
+
+  useEffect(() => {
+    setDisplaySeconds(serverRemainingSeconds);
+  }, [serverRemainingSeconds]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setDisplaySeconds((current) => (current === null || current <= 0 ? current : current - 1));
+    }, LIVE_COUNTDOWN_TICK_MS);
+    return () => clearInterval(interval);
+  }, []);
+
+  return displaySeconds;
+}
 
 function formatRemainingTime(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
@@ -560,16 +788,79 @@ function formatRemainingTime(totalSeconds: number): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-function ChatMessageScreen({ title, body, media, action }: ChatMessageScreenProps) {
+function UsagePill({ usage, label }: { usage: UsageState; label: string }) {
+  const liveRemainingSeconds = useLiveRemainingSeconds(usage.remainingSeconds);
+
+  if (usage.isSubscribed) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-video-chrome-border bg-video-chrome-bg-strong px-3.5 py-2 text-xs font-medium text-video-chrome-text">
+        <CheckCircle2 size={13} strokeWidth={2.2} aria-hidden="true" />
+        Unlimited
+      </span>
+    );
+  }
+
+  if (liveRemainingSeconds === null) return null;
+
+  const usedFraction =
+    usage.effectiveDailySeconds > 0 ? 1 - liveRemainingSeconds / usage.effectiveDailySeconds : 0;
+  const isCritical = usedFraction >= USAGE_CRITICAL_THRESHOLD;
+  const isWarning = usedFraction >= USAGE_WARNING_THRESHOLD;
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border bg-video-chrome-bg-strong px-3.5 py-2 text-xs font-medium",
+        isCritical
+          ? "border-destructive/75 text-destructive"
+          : isWarning
+            ? "border-warning/75 text-warning"
+            : "border-video-chrome-border text-video-chrome-text",
+      )}
+    >
+      {isCritical ? (
+        <AlertCircle size={13} strokeWidth={2.2} aria-hidden="true" />
+      ) : isWarning ? (
+        <Clock size={13} strokeWidth={2.2} aria-hidden="true" />
+      ) : (
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
+      )}
+      {label}: {formatRemainingTime(liveRemainingSeconds)}
+    </span>
+  );
+}
+
+function ChatMessageScreen({
+  title,
+  body,
+  icon,
+  iconTone = "warning",
+  media,
+  action,
+}: ChatMessageScreenProps) {
   return (
     <main
       id="main-content"
-      className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center"
+      className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center gap-5 px-5 text-center"
     >
       <LiveRegion message={title} />
-      <h1 className="text-balance text-2xl font-bold text-foreground">{title}</h1>
-      {body !== "" && <p className="text-muted-foreground">{body}</p>}
-      {media !== undefined && <div className="mt-2 flex justify-center">{media}</div>}
+      {icon !== undefined && (
+        <span
+          className={cn(
+            "flex size-14 items-center justify-center rounded-full",
+            iconTone === "destructive"
+              ? "bg-destructive-surface text-destructive"
+              : "bg-warning-surface text-warning",
+          )}
+        >
+          {icon}
+        </span>
+      )}
+      <h1 className="font-display text-balance text-3xl font-normal tracking-tight text-foreground">
+        {title}
+      </h1>
+      {body !== "" && <p className="text-base text-muted-foreground">{body}</p>}
+      {media !== undefined && <div className="mt-1 flex justify-center">{media}</div>}
       <div className="mt-2 flex flex-col items-center gap-3">{action}</div>
     </main>
   );
