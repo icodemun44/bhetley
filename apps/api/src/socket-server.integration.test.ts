@@ -10,7 +10,7 @@ import {
   type MatchedPayload,
   type QueueStatusPayload,
   type SessionEndedPayload,
-} from "@nepchat/types";
+} from "@bhetly/types";
 import { createSocketServer, shutdownSocketServer } from "./socket-server.js";
 import type { AppSocketServer } from "./shared/socket/types.js";
 import { createGuestParticipant } from "./modules/auth/guest.service.js";

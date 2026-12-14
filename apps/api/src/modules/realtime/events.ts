@@ -3,7 +3,7 @@ import {
   ServerSocketEvent,
   SessionEndReason,
   SocketErrorCode,
-} from "@nepchat/types";
+} from "@bhetly/types";
 import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
 import { markChatSessionConnected } from "../chat-session/service.js";
 import { endActiveSessionForSocket } from "../matching/events.js";

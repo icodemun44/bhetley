@@ -1,5 +1,5 @@
 {
-  "name": "@nepchat/hooks",
+  "name": "@bhetly/hooks",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -23,8 +23,8 @@
     "clean": "rimraf dist .turbo"
   },
   "dependencies": {
-    "@nepchat/client": "workspace:*",
-    "@nepchat/types": "workspace:*",
+    "@bhetly/client": "workspace:*",
+    "@bhetly/types": "workspace:*",
     "@tanstack/react-query": "^5.102.2",
     "socket.io-client": "^4.8.3"
   },

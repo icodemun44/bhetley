@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Checkbox, GoogleIcon, buttonVariants, cn } from "@nepchat/design-system";
+import { Checkbox, GoogleIcon, buttonVariants, cn } from "@bhetly/design-system";
 import { API_BASE_URL } from "@/lib/api-client";
 
 export interface GoogleSignInButtonProps {

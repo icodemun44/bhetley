@@ -1,4 +1,4 @@
-import { CoinLedgerEntryType } from "@nepchat/types";
+import { CoinLedgerEntryType } from "@bhetly/types";
 import { prisma } from "../../shared/prisma/client.js";
 
 export interface CoinGrantResult {

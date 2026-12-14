@@ -1,4 +1,4 @@
-import { ClientSocketEvent } from "@nepchat/types";
+import { ClientSocketEvent } from "@bhetly/types";
 import type { AppSocket } from "../../shared/socket/types.js";
 import { heartbeat } from "./presence.service.js";
 

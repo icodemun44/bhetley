@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import type { Socket } from "socket.io-client";
-import { ClientSocketEvent } from "@nepchat/types";
+import { ClientSocketEvent } from "@bhetly/types";
 
 const FRAME_SAMPLE_INTERVAL_MS = 8_000;
 const FRAME_SAMPLE_SIZE_PX = 224;

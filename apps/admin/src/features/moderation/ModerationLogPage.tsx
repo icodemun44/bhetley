@@ -1,4 +1,4 @@
-import type { AdminModerationEvent } from "@nepchat/client";
+import type { AdminModerationEvent } from "@bhetly/client";
 import {
   Badge,
   type BadgeVariant,
@@ -9,8 +9,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@nepchat/design-system";
-import { useApiClient, useInfiniteCursorPage } from "@nepchat/hooks";
+} from "@bhetly/design-system";
+import { useApiClient, useInfiniteCursorPage } from "@bhetly/hooks";
 
 function badgeVariantForType(type: string): BadgeVariant {
   if (type === "FRAME_FLAGGED" || type === "TEXT_FLAGGED") return "danger";

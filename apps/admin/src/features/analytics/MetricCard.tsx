@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { cn } from "@nepchat/design-system";
+import { cn } from "@bhetly/design-system";
 
 export interface MetricCardProps {
   label: string;

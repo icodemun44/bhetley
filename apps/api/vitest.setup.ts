@@ -1,5 +1,5 @@
 process.env.NODE_ENV ??= "test";
-process.env.DATABASE_URL ??= "postgresql://nepchat:nepchat@localhost:5433/nepchat_test";
+process.env.DATABASE_URL ??= "postgresql://bhetly:bhetly@localhost:5433/bhetly_test";
 process.env.JWT_SECRET ??= "test-jwt-secret-at-least-32-characters-long";
 process.env.HASH_SECRET ??= "test-phone-hash-secret-at-least-32-chars";
 process.env.PII_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString("base64");
@@ -11,4 +11,4 @@ process.env.GOOGLE_OAUTH_MODE = "mock";
 process.env.LOG_LEVEL ??= "silent";
 process.env.FEATURE_ADS ??= "true";
 process.env.REALTIME_DRIVER ??= process.env.REDIS_URL ? "redis" : "memory";
-process.env.REDIS_KEY_PREFIX ??= "nepchat-test:";
+process.env.REDIS_KEY_PREFIX ??= "bhetly-test:";

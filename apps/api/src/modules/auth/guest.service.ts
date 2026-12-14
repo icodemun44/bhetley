@@ -1,5 +1,5 @@
-import { ParticipantKind } from "@nepchat/types";
-import { hashForLookup } from "@nepchat/utils";
+import { ParticipantKind } from "@bhetly/types";
+import { hashForLookup } from "@bhetly/utils";
 import { prisma } from "../../shared/prisma/client.js";
 import { env } from "../../shared/config/env.js";
 

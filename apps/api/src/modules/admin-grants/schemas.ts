@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SubscriptionPlan } from "@nepchat/types";
+import { SubscriptionPlan } from "@bhetly/types";
 
 const DAYS_PER_YEAR = 365;
 const SECONDS_PER_DAY = 24 * 60 * 60;

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Coins } from "lucide-react";
-import { ParticipantKind } from "@nepchat/types";
-import { Badge } from "@nepchat/design-system";
+import { ParticipantKind } from "@bhetly/types";
+import { Badge } from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 import { useMe } from "@/features/auth/useMe";
 

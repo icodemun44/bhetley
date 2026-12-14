@@ -1,5 +1,5 @@
 {
-  "name": "@nepchat/client",
+  "name": "@bhetly/client",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -23,7 +23,7 @@
     "clean": "rimraf dist .turbo"
   },
   "dependencies": {
-    "@nepchat/types": "workspace:*",
+    "@bhetly/types": "workspace:*",
     "axios": "^1.13.2"
   },
   "devDependencies": {

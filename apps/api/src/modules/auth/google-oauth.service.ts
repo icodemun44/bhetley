@@ -1,6 +1,6 @@
 import type { User } from "@prisma/client";
-import { AccountStatus, ParticipantKind, UserRole } from "@nepchat/types";
-import { encryptWithKey, hashForLookup } from "@nepchat/utils";
+import { AccountStatus, ParticipantKind, UserRole } from "@bhetly/types";
+import { encryptWithKey, hashForLookup } from "@bhetly/utils";
 import { env } from "../../shared/config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../shared/prisma/client.js";

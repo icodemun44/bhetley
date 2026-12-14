@@ -13,12 +13,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: [
-    "@nepchat/client",
-    "@nepchat/components",
-    "@nepchat/design-system",
-    "@nepchat/hooks",
-    "@nepchat/types",
-    "@nepchat/utils",
+    "@bhetly/client",
+    "@bhetly/components",
+    "@bhetly/design-system",
+    "@bhetly/hooks",
+    "@bhetly/types",
+    "@bhetly/utils",
   ],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

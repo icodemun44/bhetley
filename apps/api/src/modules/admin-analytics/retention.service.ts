@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { getNepalDateKey } from "@nepchat/utils";
+import { getNepalDateKey } from "@bhetly/utils";
 import { prisma } from "../../shared/prisma/client.js";
 import type { ResolvedAnalyticsRange } from "./date-range.js";
 import { getQualifyingActivitySummary } from "./queries.js";

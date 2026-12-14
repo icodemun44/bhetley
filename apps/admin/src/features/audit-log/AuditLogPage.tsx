@@ -1,4 +1,4 @@
-import type { AdminAuditLogEntry } from "@nepchat/client";
+import type { AdminAuditLogEntry } from "@bhetly/client";
 import {
   Button,
   Table,
@@ -7,8 +7,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@nepchat/design-system";
-import { useApiClient, useInfiniteCursorPage } from "@nepchat/hooks";
+} from "@bhetly/design-system";
+import { useApiClient, useInfiniteCursorPage } from "@bhetly/hooks";
 
 function describeAction(action: string): string {
   return action

@@ -1,4 +1,4 @@
-import type { AccountStatus, CursorPage, PaymentStatus, SubscriptionPlan } from "@nepchat/types";
+import type { AccountStatus, CursorPage, PaymentStatus, SubscriptionPlan } from "@bhetly/types";
 import type { ApiClientCore } from "./create-api-client.js";
 
 export interface AdminInviteResult {

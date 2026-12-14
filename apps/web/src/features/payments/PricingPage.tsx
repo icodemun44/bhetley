@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
-import { ParticipantKind, type SubscriptionPlan } from "@nepchat/types";
+import { ParticipantKind, type SubscriptionPlan } from "@bhetly/types";
 import {
   Button,
   buttonVariants,
@@ -17,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
   Spinner,
-} from "@nepchat/design-system";
+} from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 import { useMe } from "@/features/auth/useMe";
 import { redirectToEsewa } from "./esewa-redirect";

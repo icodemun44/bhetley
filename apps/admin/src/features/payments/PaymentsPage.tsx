@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { PaymentStatus } from "@nepchat/types";
-import type { AdminPaymentAttempt } from "@nepchat/client";
+import { PaymentStatus } from "@bhetly/types";
+import type { AdminPaymentAttempt } from "@bhetly/client";
 import {
   Badge,
   type BadgeVariant,
@@ -13,8 +13,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@nepchat/design-system";
-import { useApiClient, useInfiniteCursorPage } from "@nepchat/hooks";
+} from "@bhetly/design-system";
+import { useApiClient, useInfiniteCursorPage } from "@bhetly/hooks";
 
 function badgeVariantForStatus(status: string): BadgeVariant {
   if (status === PaymentStatus.Success) return "success";

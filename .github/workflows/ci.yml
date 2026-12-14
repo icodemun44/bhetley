@@ -13,8 +13,8 @@ env:
   # The postgres and redis services below are what CI runs against - address them
   # directly rather than through repo variables, which have pointed at ports that
   # do not exist in CI.
-  DATABASE_URL: postgresql://nepchat:nepchat@localhost:5432/nepchat_test?schema=public
-  DIRECT_URL: postgresql://nepchat:nepchat@localhost:5432/nepchat_test?schema=public
+  DATABASE_URL: postgresql://bhetly:bhetly@localhost:5432/bhetly_test?schema=public
+  DIRECT_URL: postgresql://bhetly:bhetly@localhost:5432/bhetly_test?schema=public
   REDIS_URL: redis://localhost:6379
   REALTIME_DRIVER: memory
   JWT_SECRET: ${{ vars.CI_JWT_SECRET || 'ci-placeholder-secret-not-used-for-anything-real' }}
@@ -30,13 +30,13 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: nepchat
-          POSTGRES_PASSWORD: nepchat
-          POSTGRES_DB: nepchat_test
+          POSTGRES_USER: bhetly
+          POSTGRES_PASSWORD: bhetly
+          POSTGRES_DB: bhetly_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U nepchat -d nepchat_test"
+          --health-cmd "pg_isready -U bhetly -d bhetly_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -63,9 +63,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm --filter @nepchat/api db:generate
+      - run: pnpm --filter @bhetly/api db:generate
 
-      - run: pnpm --filter @nepchat/api db:deploy
+      - run: pnpm --filter @bhetly/api db:deploy
 
       - run: pnpm typecheck
 
@@ -77,7 +77,7 @@ jobs:
 
       - name: realtime concurrency tests (redis driver)
         run: >-
-          pnpm --filter @nepchat/api exec vitest run
+          pnpm --filter @bhetly/api exec vitest run
           src/modules/matching/pairing-concurrency.integration.test.ts
         env:
           REALTIME_DRIVER: redis

@@ -1,7 +1,7 @@
 "use client";
 
-import { Interest, NepalCity } from "@nepchat/types";
-import { cn } from "@nepchat/design-system";
+import { Interest, NepalCity } from "@bhetly/types";
+import { cn } from "@bhetly/design-system";
 
 const MAX_INTERESTS = 5;
 

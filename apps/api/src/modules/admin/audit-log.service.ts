@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import type { AuditAction, AuditTargetType, CursorPage } from "@nepchat/types";
+import type { AuditAction, AuditTargetType, CursorPage } from "@bhetly/types";
 import { prisma } from "../../shared/prisma/client.js";
 
 const AUDIT_LOG_PAGE_SIZE = 30;

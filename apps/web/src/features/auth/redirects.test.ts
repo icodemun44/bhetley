@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { UserRole } from "@nepchat/types";
-import type { AuthUser } from "@nepchat/client";
+import { UserRole } from "@bhetly/types";
+import type { AuthUser } from "@bhetly/client";
 import { getDefaultRouteForUser, getSafeRedirect } from "./redirects.js";
 
 function userWithRole(role: UserRole): AuthUser {

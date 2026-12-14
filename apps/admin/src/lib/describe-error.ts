@@ -1,5 +1,5 @@
-import { ApiRequestError } from "@nepchat/client";
-import { ApiErrorCode } from "@nepchat/types";
+import { ApiRequestError } from "@bhetly/client";
+import { ApiErrorCode } from "@bhetly/types";
 
 export function describeError(error: unknown): string {
   if (error instanceof ApiRequestError) {

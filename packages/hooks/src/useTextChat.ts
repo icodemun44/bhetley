@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Socket } from "socket.io-client";
-import { ClientSocketEvent, ServerSocketEvent, type MessageReceivedPayload } from "@nepchat/types";
+import { ClientSocketEvent, ServerSocketEvent, type MessageReceivedPayload } from "@bhetly/types";
 
 export interface TextChatMessage {
   id: string;

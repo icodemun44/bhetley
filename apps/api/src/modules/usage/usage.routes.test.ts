@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import request from "supertest";
-import { ParticipantKind, SponsorBannerSlot, UserRole } from "@nepchat/types";
-import { hashForLookup, signHmacSha256 } from "@nepchat/utils";
+import { ParticipantKind, SponsorBannerSlot, UserRole } from "@bhetly/types";
+import { hashForLookup, signHmacSha256 } from "@bhetly/utils";
 import { createApp } from "../../app.js";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";

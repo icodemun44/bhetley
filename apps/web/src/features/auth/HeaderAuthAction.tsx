@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { LogOut, User, UserRound } from "lucide-react";
-import { ParticipantKind } from "@nepchat/types";
+import { ParticipantKind } from "@bhetly/types";
 import {
   buttonVariants,
   cn,
@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
   IconButton,
-} from "@nepchat/design-system";
+} from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 import { ME_QUERY_KEY, useMe } from "./useMe";
 

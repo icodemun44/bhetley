@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { ApiClient } from "@nepchat/client";
+import type { ApiClient } from "@bhetly/client";
 
 export const ApiClientContext = createContext<ApiClient | null>(null);
 

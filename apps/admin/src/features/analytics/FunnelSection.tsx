@@ -1,4 +1,4 @@
-import type { AnalyticsFunnelResult } from "@nepchat/client";
+import type { AnalyticsFunnelResult } from "@bhetly/client";
 import { formatCount, formatPercent } from "./format";
 
 export interface FunnelSectionProps {

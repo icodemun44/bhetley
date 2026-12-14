@@ -1,6 +1,6 @@
 import type { Message, Prisma } from "@prisma/client";
-import { MessageKind, ReportStatus, type ChatMode, type SessionEndReason } from "@nepchat/types";
-import type { CursorPage } from "@nepchat/types";
+import { MessageKind, ReportStatus, type ChatMode, type SessionEndReason } from "@bhetly/types";
+import type { CursorPage } from "@bhetly/types";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../shared/prisma/client.js";
 import {

@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Socket } from "socket.io-client";
-import { ChatMode, ClientSocketEvent, ServerSocketEvent, SessionEndReason } from "@nepchat/types";
+import { ChatMode, ClientSocketEvent, ServerSocketEvent, SessionEndReason } from "@bhetly/types";
 import { MatchmakingStatus, useMatchmaking } from "./useMatchmaking.js";
 
 class FakeSocket extends EventEmitter {

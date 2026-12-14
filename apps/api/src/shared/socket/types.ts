@@ -21,7 +21,7 @@ import {
   type WebrtcFailedPayload,
   type WebrtcIceCandidatePayload,
   type WebrtcOfferPayload,
-} from "@nepchat/types";
+} from "@bhetly/types";
 import type { RequestActor } from "../middleware/require-auth.js";
 
 export interface ClientToServerEvents {

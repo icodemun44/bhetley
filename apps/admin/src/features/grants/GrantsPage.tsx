@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { SubscriptionPlan } from "@nepchat/types";
-import { Button, Form, Input } from "@nepchat/design-system";
-import { useApiClient } from "@nepchat/hooks";
+import { SubscriptionPlan } from "@bhetly/types";
+import { Button, Form, Input } from "@bhetly/design-system";
+import { useApiClient } from "@bhetly/hooks";
 import { describeError } from "../../lib/describe-error";
 
 const SECONDS_PER_MINUTE = 60;

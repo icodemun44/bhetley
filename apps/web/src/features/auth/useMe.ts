@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import type { MeResult } from "@nepchat/client";
+import type { MeResult } from "@bhetly/client";
 import { apiClient } from "@/lib/api-client";
 
 export const ME_QUERY_KEY = ["me"] as const;

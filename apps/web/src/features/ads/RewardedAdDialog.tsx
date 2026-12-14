@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { WatchAdResult } from "@nepchat/client";
+import type { WatchAdResult } from "@bhetly/client";
 import {
   Button,
   Dialog,
@@ -13,7 +13,7 @@ import {
   DialogTitle,
   LiveRegion,
   Spinner,
-} from "@nepchat/design-system";
+} from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 
 const AD_PLAYBACK_SECONDS = 5;

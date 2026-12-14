@@ -1,4 +1,4 @@
-import { type ChatMode } from "@nepchat/types";
+import { type ChatMode } from "@bhetly/types";
 import { env } from "../../../shared/config/env.js";
 import {
   ALL_CHAT_MODES,

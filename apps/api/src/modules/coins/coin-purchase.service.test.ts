@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
-import { ParticipantKind, PaymentStatus } from "@nepchat/types";
-import { encryptWithKey, hashForLookup, signHmacSha256 } from "@nepchat/utils";
+import { ParticipantKind, PaymentStatus } from "@bhetly/types";
+import { encryptWithKey, hashForLookup, signHmacSha256 } from "@bhetly/utils";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { getEsewaSecretKey } from "../payments/esewa-config.js";

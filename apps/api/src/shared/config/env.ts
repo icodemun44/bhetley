@@ -44,7 +44,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().url(),
 
   REDIS_URL: z.string().url().optional(),
-  REDIS_KEY_PREFIX: z.string().default("nepchat:"),
+  REDIS_KEY_PREFIX: z.string().default("bhetly:"),
   REALTIME_DRIVER: z.enum(["redis", "memory"]).optional(),
   API_INSTANCE_COUNT: z.coerce.number().int().positive().default(1),
   PRESENCE_TTL_SECONDS: z.coerce.number().int().positive().default(90),

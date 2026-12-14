@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Coins, History, Sparkles, Users, Video } from "lucide-react";
-import { HeaderBar } from "@nepchat/components";
-import { Logo } from "@nepchat/design-system";
+import { HeaderBar } from "@bhetly/components";
+import { Logo } from "@bhetly/design-system";
 import { HeaderAuthAction } from "@/features/auth/HeaderAuthAction";
 import { LanguageToggle } from "@/features/i18n/LanguageToggle";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";

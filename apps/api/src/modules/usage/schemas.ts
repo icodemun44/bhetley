@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AdNetwork, SponsorBannerSlot } from "@nepchat/types";
+import { AdNetwork, SponsorBannerSlot } from "@bhetly/types";
 
 export const heartbeatSchema = z.object({
   sessionId: z.string().min(1),

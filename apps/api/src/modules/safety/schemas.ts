@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ReportReason } from "@nepchat/types";
+import { ReportReason } from "@bhetly/types";
 
 export const reportSchema = z.object({
   sessionId: z.string().min(1),

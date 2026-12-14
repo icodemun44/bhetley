@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ApiRequestError } from "@nepchat/client";
+import { ApiRequestError } from "@bhetly/client";
 
 const MAX_RETRIES_ON_NETWORK_ERROR = 2;
 

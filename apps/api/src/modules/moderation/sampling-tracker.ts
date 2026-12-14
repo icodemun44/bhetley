@@ -1,4 +1,4 @@
-import { ModerationEventType } from "@nepchat/types";
+import { ModerationEventType } from "@bhetly/types";
 import { logger } from "../../shared/logger.js";
 import { writeModerationEvent } from "./moderation-event.service.js";
 

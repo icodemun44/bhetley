@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useMe } from "@/features/auth/useMe";
 import { useTranslations } from "next-intl";
-import { useInfiniteCursorPage } from "@nepchat/hooks";
-import { ApiRequestError } from "@nepchat/client";
-import { ApiErrorCode, ParticipantKind } from "@nepchat/types";
-import { buttonVariants, LiveRegion, MessageThread, Spinner } from "@nepchat/design-system";
+import { useInfiniteCursorPage } from "@bhetly/hooks";
+import { ApiRequestError } from "@bhetly/client";
+import { ApiErrorCode, ParticipantKind } from "@bhetly/types";
+import { buttonVariants, LiveRegion, MessageThread, Spinner } from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 
 export function SessionHistoryThread({ sessionId }: { sessionId: string }) {

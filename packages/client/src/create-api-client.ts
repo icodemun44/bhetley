@@ -1,5 +1,5 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
-import { ApiErrorCode, type ApiResponse } from "@nepchat/types";
+import { ApiErrorCode, type ApiResponse } from "@bhetly/types";
 import { ApiRequestError, isApiErrorBody } from "./api-error.js";
 import { createAuthApi, type AuthApi } from "./auth.js";
 import { createChatHistoryApi, type ChatHistoryApi } from "./chat-history.js";

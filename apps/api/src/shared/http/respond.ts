@@ -1,5 +1,5 @@
 import type { Response } from "express";
-import type { ApiErrorBody, ApiResponse } from "@nepchat/types";
+import type { ApiErrorBody, ApiResponse } from "@bhetly/types";
 
 export function sendData<TData>(res: Response, data: TData, status = 200): void {
   const body: ApiResponse<TData> = { data, error: null };

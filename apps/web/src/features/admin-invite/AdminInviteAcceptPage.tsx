@@ -3,9 +3,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/features/auth/useMe";
 import { useTranslations } from "next-intl";
-import { ParticipantKind } from "@nepchat/types";
-import { ApiRequestError } from "@nepchat/client";
-import { Button, buttonVariants, Spinner } from "@nepchat/design-system";
+import { ParticipantKind } from "@bhetly/types";
+import { ApiRequestError } from "@bhetly/client";
+import { Button, buttonVariants, Spinner } from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 import { getAdminUrl } from "@/features/auth/redirects";
 import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";

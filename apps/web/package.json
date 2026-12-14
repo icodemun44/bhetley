@@ -1,5 +1,5 @@
 {
-  "name": "@nepchat/web",
+  "name": "@bhetly/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -14,12 +14,12 @@
     "clean": "rimraf .next .turbo"
   },
   "dependencies": {
-    "@nepchat/client": "workspace:*",
-    "@nepchat/components": "workspace:*",
-    "@nepchat/design-system": "workspace:*",
-    "@nepchat/hooks": "workspace:*",
-    "@nepchat/types": "workspace:*",
-    "@nepchat/utils": "workspace:*",
+    "@bhetly/client": "workspace:*",
+    "@bhetly/components": "workspace:*",
+    "@bhetly/design-system": "workspace:*",
+    "@bhetly/hooks": "workspace:*",
+    "@bhetly/types": "workspace:*",
+    "@bhetly/utils": "workspace:*",
     "@tanstack/react-query": "^5.90.6",
     "lucide-react": "^0.545.0",
     "next": "^16.3.3",

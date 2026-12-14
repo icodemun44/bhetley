@@ -5,8 +5,8 @@ import {
   ReportReason,
   SubscriptionPlan,
   SubscriptionStatus,
-} from "@nepchat/types";
-import { encryptWithKey, hashForLookup } from "@nepchat/utils";
+} from "@bhetly/types";
+import { encryptWithKey, hashForLookup } from "@bhetly/utils";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { createGuestParticipant } from "../auth/guest.service.js";

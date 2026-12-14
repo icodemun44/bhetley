@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { SkipLink } from "@nepchat/design-system";
+import { SkipLink } from "@bhetly/design-system";
 import { HeaderBar } from "./HeaderBar.js";
 
 export interface AdminLayoutProps {

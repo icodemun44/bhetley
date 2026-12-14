@@ -1,4 +1,4 @@
-import { envOrDefault } from "@nepchat/utils";
+import { envOrDefault } from "@bhetly/utils";
 
 const DEFAULT_SITE_URL = "http://localhost:3000";
 

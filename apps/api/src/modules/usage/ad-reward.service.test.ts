@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { AdNetwork } from "@nepchat/types";
-import { signHmacSha256 } from "@nepchat/utils";
+import { AdNetwork } from "@bhetly/types";
+import { signHmacSha256 } from "@bhetly/utils";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { createGuestParticipant } from "../auth/guest.service.js";

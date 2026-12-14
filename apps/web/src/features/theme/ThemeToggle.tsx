@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Moon, Sun } from "lucide-react";
-import { IconButton } from "@nepchat/design-system";
+import { IconButton } from "@bhetly/design-system";
 import { Theme, THEME_COOKIE_NAME, isValidTheme } from "./config";
 
 const COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;

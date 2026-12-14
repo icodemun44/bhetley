@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD)
 
-## Product Name: [Working Title — e.g., "NepChat" / "HimalChat"]
+## Product Name: [Working Title — e.g., "Bhetly" / "HimalChat"]
 
 **Document Version:** 1.0
 **Prepared for:** Nepal-exclusive anonymous chat platform (Omegle-style)

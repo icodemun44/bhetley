@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { AdminInviteSummary } from "@nepchat/client";
+import type { AdminInviteSummary } from "@bhetly/client";
 import {
   Badge,
   type BadgeVariant,
@@ -13,8 +13,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@nepchat/design-system";
-import { useApiClient, useInfiniteCursorPage } from "@nepchat/hooks";
+} from "@bhetly/design-system";
+import { useApiClient, useInfiniteCursorPage } from "@bhetly/hooks";
 
 function inviteStatus(invite: AdminInviteSummary): { label: string; variant: BadgeVariant } {
   if (invite.acceptedAt) return { label: "Accepted", variant: "success" };

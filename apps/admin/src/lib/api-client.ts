@@ -1,4 +1,4 @@
-import { createApiClient } from "@nepchat/client";
+import { createApiClient } from "@bhetly/client";
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { ClientSocketEvent, ServerSocketEvent, type IceServersPayload } from "@nepchat/types";
+import { ClientSocketEvent, ServerSocketEvent, type IceServersPayload } from "@bhetly/types";
 
 const PRESENCE_HEARTBEAT_INTERVAL_MS = 12_000;
 

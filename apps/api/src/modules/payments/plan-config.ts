@@ -1,4 +1,4 @@
-import { SubscriptionPlan } from "@nepchat/types";
+import { SubscriptionPlan } from "@bhetly/types";
 import { env } from "../../shared/config/env.js";
 
 export const PURCHASABLE_SUBSCRIPTION_PLANS = [SubscriptionPlan.PremiumMonthly] as const;

@@ -4,9 +4,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ParticipantKind } from "@nepchat/types";
-import { ApiRequestError } from "@nepchat/client";
-import { Button, buttonVariants, Checkbox, Form, Input, Spinner } from "@nepchat/design-system";
+import { ParticipantKind } from "@bhetly/types";
+import { ApiRequestError } from "@bhetly/client";
+import { Button, buttonVariants, Checkbox, Form, Input, Spinner } from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 import { ME_QUERY_KEY, useMe } from "@/features/auth/useMe";
 

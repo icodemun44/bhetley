@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { UserRole } from "@nepchat/types";
+import { UserRole } from "@bhetly/types";
 import { createAuthApi } from "./auth.js";
 import type { ApiClientCore } from "./create-api-client.js";
 

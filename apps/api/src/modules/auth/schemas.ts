@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { OAuthReturnApp } from "@nepchat/types";
+import { OAuthReturnApp } from "@bhetly/types";
 
 const queryBooleanSchema = z.enum(["true", "false"]).transform((value) => value === "true");
 

@@ -1,6 +1,6 @@
-import type { CursorPage } from "@nepchat/types";
-import { AccountStatus, UserRole } from "@nepchat/types";
-import { decryptWithKey, hashForLookup, normalizeNepalPhone } from "@nepchat/utils";
+import type { CursorPage } from "@bhetly/types";
+import { AccountStatus, UserRole } from "@bhetly/types";
+import { decryptWithKey, hashForLookup, normalizeNepalPhone } from "@bhetly/utils";
 import { AppError } from "../../shared/errors/app-error.js";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";

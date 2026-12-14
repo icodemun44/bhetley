@@ -2,12 +2,7 @@ import type { AddressInfo } from "node:net";
 import { createServer, type Server as HttpServer } from "node:http";
 import { io as ioClient, type Socket as ClientSocket } from "socket.io-client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  ChatMode,
-  ClientSocketEvent,
-  ServerSocketEvent,
-  type MatchedPayload,
-} from "@nepchat/types";
+import { ChatMode, ClientSocketEvent, ServerSocketEvent, type MatchedPayload } from "@bhetly/types";
 import { createSocketServer, shutdownSocketServer } from "../../socket-server.js";
 import type { AppSocketServer } from "../../shared/socket/types.js";
 import { flushTestRedis } from "../../shared/redis/redis.test-helpers.js";

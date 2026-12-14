@@ -1,4 +1,4 @@
-import type { ChatMode } from "@nepchat/types";
+import type { ChatMode } from "@bhetly/types";
 import { matchmakingStore } from "./store/index.js";
 import type { QueueEntry } from "./store/types.js";
 

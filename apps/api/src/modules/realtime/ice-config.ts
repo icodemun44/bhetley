@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import type { IceServerConfig, IceServersPayload } from "@nepchat/types";
+import type { IceServerConfig, IceServersPayload } from "@bhetly/types";
 import { env, TurnProvider } from "../../shared/config/env.js";
 import { logger } from "../../shared/logger.js";
 

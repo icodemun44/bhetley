@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { AdNetwork } from "@nepchat/types";
-import { getNepalDateKey } from "@nepchat/utils";
+import { AdNetwork } from "@bhetly/types";
+import { getNepalDateKey } from "@bhetly/utils";
 import { prisma } from "../../shared/prisma/client.js";
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;

@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import request from "supertest";
-import { ChatMode, ParticipantKind } from "@nepchat/types";
-import { hashForLookup } from "@nepchat/utils";
+import { ChatMode, ParticipantKind } from "@bhetly/types";
+import { hashForLookup } from "@bhetly/utils";
 import { createApp } from "../../app.js";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";

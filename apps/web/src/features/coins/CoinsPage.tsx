@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, Clock, Coins as CoinsIcon, Gift, ShoppingBag, Wallet } from "lucide-react";
-import { useInfiniteCursorPage } from "@nepchat/hooks";
-import type { CoinGiftResult } from "@nepchat/client";
-import { CoinGiftStatus, ParticipantKind } from "@nepchat/types";
+import { useInfiniteCursorPage } from "@bhetly/hooks";
+import type { CoinGiftResult } from "@bhetly/client";
+import { CoinGiftStatus, ParticipantKind } from "@bhetly/types";
 import {
   Button,
   buttonVariants,
@@ -19,7 +19,7 @@ import {
   DialogTitle,
   Input,
   Spinner,
-} from "@nepchat/design-system";
+} from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 import { useMe } from "@/features/auth/useMe";
 import { redirectToEsewa } from "@/features/payments/esewa-redirect";

@@ -3,7 +3,7 @@ import { closeRedis } from "./redis.client.js";
 import { tryLock, unlock, withLock } from "./redis.locks.js";
 import { flushTestRedis, redisTestsEnabled } from "./redis.test-helpers.js";
 
-const LOCK_KEY = "nepchat-test:lock:example";
+const LOCK_KEY = "bhetly-test:lock:example";
 
 describe.skipIf(!redisTestsEnabled)("redis distributed lock", () => {
   beforeEach(flushTestRedis);

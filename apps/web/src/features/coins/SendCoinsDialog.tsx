@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
-} from "@nepchat/design-system";
+} from "@bhetly/design-system";
 
 const DEFAULT_SEND_AMOUNT = 10;
 const MIN_SEND_AMOUNT = 1;

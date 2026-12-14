@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { ParticipantKind } from "@nepchat/types";
-import { getNepalDateKey } from "@nepchat/utils";
+import { ParticipantKind } from "@bhetly/types";
+import { getNepalDateKey } from "@bhetly/utils";
 import { prisma } from "../../shared/prisma/client.js";
 import { grantBonusTime } from "./time-grant.service.js";
 

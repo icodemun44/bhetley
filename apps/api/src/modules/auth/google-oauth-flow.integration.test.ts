@@ -3,7 +3,7 @@ import request from "supertest";
 import { createApp } from "../../app.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { env } from "../../shared/config/env.js";
-import { hashForLookup } from "@nepchat/utils";
+import { hashForLookup } from "@bhetly/utils";
 import { GUEST_COOKIE_NAME } from "./guest-cookie.js";
 import { googleOAuthPerIpLimiter } from "./google-oauth-rate-limits.js";
 import { guestCreationPerIpLimiter } from "../../shared/middleware/guest-creation-limiter.js";

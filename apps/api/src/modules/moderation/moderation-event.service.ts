@@ -1,4 +1,4 @@
-import type { CursorPage, ModerationEventType } from "@nepchat/types";
+import type { CursorPage, ModerationEventType } from "@bhetly/types";
 import { prisma } from "../../shared/prisma/client.js";
 
 export interface WriteModerationEventInput {

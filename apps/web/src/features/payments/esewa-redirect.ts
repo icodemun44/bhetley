@@ -1,4 +1,4 @@
-import type { EsewaFormFields } from "@nepchat/client";
+import type { EsewaFormFields } from "@bhetly/client";
 
 export function redirectToEsewa(form: EsewaFormFields): void {
   const htmlForm = document.createElement("form");

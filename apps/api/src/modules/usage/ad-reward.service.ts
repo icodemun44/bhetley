@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
-import { getNepalDateKey, verifyHmacSha256 } from "@nepchat/utils";
-import { AdNetwork } from "@nepchat/types";
+import { getNepalDateKey, verifyHmacSha256 } from "@bhetly/utils";
+import { AdNetwork } from "@bhetly/types";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
 

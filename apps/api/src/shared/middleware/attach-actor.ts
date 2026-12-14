@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { ParticipantKind } from "@nepchat/types";
+import { ParticipantKind } from "@bhetly/types";
 import { verifyAccessToken } from "../../modules/auth/tokens.js";
 import {
   GUEST_COOKIE_NAME,

@@ -1,7 +1,7 @@
 import type { Server as HttpServer } from "node:http";
 import { Server } from "socket.io";
 import { createAdapter } from "@socket.io/redis-adapter";
-import { ServerSocketEvent, SessionEndReason } from "@nepchat/types";
+import { ServerSocketEvent, SessionEndReason } from "@bhetly/types";
 import { env, isRedisRealtime } from "./shared/config/env.js";
 import { logger } from "./shared/logger.js";
 import { pubSubPair } from "./shared/redis/redis.client.js";

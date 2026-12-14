@@ -1,7 +1,7 @@
 import { Link, Route, Routes, useLocation } from "react-router-dom";
-import { UserRole } from "@nepchat/types";
-import { AdminLayout, Sidebar, type SidebarItem } from "@nepchat/components";
-import { Logo } from "@nepchat/design-system";
+import { UserRole } from "@bhetly/types";
+import { AdminLayout, Sidebar, type SidebarItem } from "@bhetly/components";
+import { Logo } from "@bhetly/design-system";
 import { ThemeToggle } from "./features/theme/ThemeToggle";
 import { AnalyticsPage } from "./features/analytics/AnalyticsPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";

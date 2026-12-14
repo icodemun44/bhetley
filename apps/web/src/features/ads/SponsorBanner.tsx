@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { SponsorBannerSlot } from "@nepchat/types";
+import type { SponsorBannerSlot } from "@bhetly/types";
 import { apiClient } from "@/lib/api-client";
 
 export interface SponsorBannerProps {

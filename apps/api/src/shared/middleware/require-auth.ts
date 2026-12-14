@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { ParticipantKind, UserRole, type UserRole as UserRoleType } from "@nepchat/types";
+import { ParticipantKind, UserRole, type UserRole as UserRoleType } from "@bhetly/types";
 import { AppError } from "../errors/app-error.js";
 
 export interface RequestActor {

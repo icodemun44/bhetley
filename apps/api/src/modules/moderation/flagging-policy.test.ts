@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { ChatMode, ModerationEventType, ParticipantKind, ReportReason } from "@nepchat/types";
+import { ChatMode, ModerationEventType, ParticipantKind, ReportReason } from "@bhetly/types";
 import { prisma } from "../../shared/prisma/client.js";
 import { startChatSession, endChatSession } from "../chat-session/service.js";
-import { SessionEndReason } from "@nepchat/types";
+import { SessionEndReason } from "@bhetly/types";
 import { shouldSampleParticipant } from "./flagging-policy.js";
 
 const createdParticipantIds: string[] = [];

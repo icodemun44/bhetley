@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { CoinPurchaseAttempt } from "@prisma/client";
-import { CoinLedgerEntryType, PaymentStatus } from "@nepchat/types";
+import { CoinLedgerEntryType, PaymentStatus } from "@bhetly/types";
 import { env } from "../../shared/config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../shared/prisma/client.js";

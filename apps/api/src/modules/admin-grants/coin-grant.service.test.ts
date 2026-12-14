@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { ParticipantKind } from "@nepchat/types";
+import { ParticipantKind } from "@bhetly/types";
 import { prisma } from "../../shared/prisma/client.js";
 import { grantCoins } from "./coin-grant.service.js";
 

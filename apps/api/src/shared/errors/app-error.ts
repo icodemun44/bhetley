@@ -1,4 +1,4 @@
-import { ApiErrorCode } from "@nepchat/types";
+import { ApiErrorCode } from "@bhetly/types";
 
 const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
   [ApiErrorCode.ValidationFailed]: 400,

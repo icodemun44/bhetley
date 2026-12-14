@@ -1,4 +1,4 @@
-import { ClientSocketEvent, ServerSocketEvent, SessionEndReason } from "@nepchat/types";
+import { ClientSocketEvent, ServerSocketEvent, SessionEndReason } from "@bhetly/types";
 import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
 import { logger } from "../../shared/logger.js";
 import { heartbeat as refreshPresence } from "../presence/presence.service.js";

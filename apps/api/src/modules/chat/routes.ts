@@ -1,5 +1,5 @@
 import { Router, type Request } from "express";
-import { ParticipantKind } from "@nepchat/types";
+import { ParticipantKind } from "@bhetly/types";
 import { AppError } from "../../shared/errors/app-error.js";
 import { sendData } from "../../shared/http/respond.js";
 import { requireAuth, type RequestActor } from "../../shared/middleware/require-auth.js";

@@ -1,7 +1,7 @@
 import type { AdminInvite, User } from "@prisma/client";
-import type { CursorPage } from "@nepchat/types";
-import { UserRole } from "@nepchat/types";
-import { decryptWithKey, encryptWithKey, generateOpaqueToken, hashForLookup } from "@nepchat/utils";
+import type { CursorPage } from "@bhetly/types";
+import { UserRole } from "@bhetly/types";
+import { decryptWithKey, encryptWithKey, generateOpaqueToken, hashForLookup } from "@bhetly/utils";
 import { AppError } from "../../shared/errors/app-error.js";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";

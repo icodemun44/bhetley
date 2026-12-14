@@ -1,4 +1,4 @@
-import { hashForLookup } from "@nepchat/utils";
+import { hashForLookup } from "@bhetly/utils";
 import { timingSafeEqual } from "node:crypto";
 import { env, isCrossSiteDeployment } from "../../shared/config/env.js";
 

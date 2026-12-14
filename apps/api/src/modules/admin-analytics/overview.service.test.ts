@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { ChatMode, ParticipantKind, SessionEndReason } from "@nepchat/types";
-import { encryptWithKey, hashForLookup, nepalDateKeyToUtcRange } from "@nepchat/utils";
+import { ChatMode, ParticipantKind, SessionEndReason } from "@bhetly/types";
+import { encryptWithKey, hashForLookup, nepalDateKeyToUtcRange } from "@bhetly/utils";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
 import type { ResolvedAnalyticsRange } from "./date-range.js";

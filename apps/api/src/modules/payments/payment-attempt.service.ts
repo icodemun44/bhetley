@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { PaymentAttempt } from "@prisma/client";
-import type { CursorPage } from "@nepchat/types";
-import { PaymentStatus, type SubscriptionPlan } from "@nepchat/types";
+import type { CursorPage } from "@bhetly/types";
+import { PaymentStatus, type SubscriptionPlan } from "@bhetly/types";
 import { env } from "../../shared/config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../shared/prisma/client.js";

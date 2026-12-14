@@ -1,4 +1,4 @@
-import { getNepalDateKey, nepalDateKeyToUtcRange } from "@nepchat/utils";
+import { getNepalDateKey, nepalDateKeyToUtcRange } from "@bhetly/utils";
 import { AppError } from "../../shared/errors/app-error.js";
 import type { AnalyticsRangeQuery } from "./schemas.js";
 

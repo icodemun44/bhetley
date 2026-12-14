@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { AlertCircle } from "lucide-react";
-import { ReportReason } from "@nepchat/types";
+import { ReportReason } from "@bhetly/types";
 import {
   Button,
   cn,
@@ -13,7 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@nepchat/design-system";
+} from "@bhetly/design-system";
 
 const REPORT_REASONS: ReportReason[] = [
   ReportReason.Nudity,

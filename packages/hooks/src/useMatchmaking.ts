@@ -16,7 +16,7 @@ import {
   type ReportReason,
   type SessionEndedPayload,
   type SocketErrorPayload,
-} from "@nepchat/types";
+} from "@bhetly/types";
 
 export interface MatchPreferences {
   interests?: Interest[];

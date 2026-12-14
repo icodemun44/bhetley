@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AccountStatus } from "@nepchat/types";
-import type { AdminUserSummary } from "@nepchat/client";
+import { AccountStatus } from "@bhetly/types";
+import type { AdminUserSummary } from "@bhetly/client";
 import {
   Badge,
   type BadgeVariant,
@@ -19,8 +19,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@nepchat/design-system";
-import { useApiClient, useInfiniteCursorPage } from "@nepchat/hooks";
+} from "@bhetly/design-system";
+import { useApiClient, useInfiniteCursorPage } from "@bhetly/hooks";
 import { useAdminIdentity } from "../auth/AdminIdentity";
 
 function badgeVariantForStatus(status: string): BadgeVariant {

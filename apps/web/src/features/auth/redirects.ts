@@ -1,6 +1,6 @@
-import { UserRole } from "@nepchat/types";
-import { envOrDefault } from "@nepchat/utils";
-import type { AuthUser } from "@nepchat/client";
+import { UserRole } from "@bhetly/types";
+import { envOrDefault } from "@bhetly/utils";
+import type { AuthUser } from "@bhetly/client";
 
 const DEFAULT_ADMIN_URL = "http://localhost:5173";
 

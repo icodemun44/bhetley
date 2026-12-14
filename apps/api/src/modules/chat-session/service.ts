@@ -1,4 +1,4 @@
-import { ChatMode, type SessionEndReason } from "@nepchat/types";
+import { ChatMode, type SessionEndReason } from "@bhetly/types";
 import { prisma } from "../../shared/prisma/client.js";
 
 export interface StartChatSessionInput {

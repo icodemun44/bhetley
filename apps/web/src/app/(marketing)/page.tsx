@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ArrowRight, Flag, ShieldCheck, ShieldEllipsis, UserRoundPlus, Video } from "lucide-react";
-import { buttonVariants, Logo, Sunburst } from "@nepchat/design-system";
+import { buttonVariants, Logo, Sunburst } from "@bhetly/design-system";
 
 export default async function LandingPage() {
   const t = await getTranslations();

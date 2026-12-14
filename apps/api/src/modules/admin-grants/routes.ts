@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { AuditAction, AuditTargetType } from "@nepchat/types";
+import { AuditAction, AuditTargetType } from "@bhetly/types";
 import { AppError } from "../../shared/errors/app-error.js";
 import { sendData } from "../../shared/http/respond.js";
 import {

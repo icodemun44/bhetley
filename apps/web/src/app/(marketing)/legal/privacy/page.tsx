@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LegalPageLayout } from "@nepchat/design-system";
+import { LegalPageLayout } from "@bhetly/design-system";
 import { privacyContent } from "@/features/legal/legal-content";
 
 export const metadata: Metadata = {

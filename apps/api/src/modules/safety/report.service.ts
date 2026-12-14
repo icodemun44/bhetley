@@ -1,5 +1,5 @@
-import type { CursorPage, ReportReason } from "@nepchat/types";
-import { ModerationEventType, ReportStatus } from "@nepchat/types";
+import type { CursorPage, ReportReason } from "@bhetly/types";
+import { ModerationEventType, ReportStatus } from "@bhetly/types";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { writeModerationEvent } from "../moderation/moderation-event.service.js";

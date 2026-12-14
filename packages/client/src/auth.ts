@@ -1,4 +1,4 @@
-import { ParticipantKind, type UserRole } from "@nepchat/types";
+import { ParticipantKind, type UserRole } from "@bhetly/types";
 import type { ApiClientCore } from "./create-api-client.js";
 
 export interface AuthUser {

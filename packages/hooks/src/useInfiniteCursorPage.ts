@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, type UseInfiniteQueryResult } from "@tanstack/react-query";
-import type { CursorPage } from "@nepchat/types";
+import type { CursorPage } from "@bhetly/types";
 
 export interface UseInfiniteCursorPageParams<TItem> {
   queryKey: readonly unknown[];

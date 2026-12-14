@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { ParticipantKind, SubscriptionPlan } from "@nepchat/types";
+import { ParticipantKind, SubscriptionPlan } from "@bhetly/types";
 import { prisma } from "../../shared/prisma/client.js";
 import { grantSubscription } from "./subscription-grant.service.js";
 

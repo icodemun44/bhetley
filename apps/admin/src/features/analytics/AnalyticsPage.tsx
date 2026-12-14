@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { AnalyticsRangeParams, AnalyticsRangePreset } from "@nepchat/client";
-import { cn, Spinner, TrendChart } from "@nepchat/design-system";
-import { useApiClient } from "@nepchat/hooks";
+import type { AnalyticsRangeParams, AnalyticsRangePreset } from "@bhetly/client";
+import { cn, Spinner, TrendChart } from "@bhetly/design-system";
+import { useApiClient } from "@bhetly/hooks";
 import { describeError } from "../../lib/describe-error";
 import { MetricCard } from "./MetricCard";
 import { FunnelSection } from "./FunnelSection";

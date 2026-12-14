@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { OAuthReturnApp } from "@nepchat/types";
-import { signHmacSha256, verifyHmacSha256 } from "@nepchat/utils";
+import { OAuthReturnApp } from "@bhetly/types";
+import { signHmacSha256, verifyHmacSha256 } from "@bhetly/utils";
 import { env } from "../../shared/config/env.js";
 
 const oauthStatePayloadSchema = z.object({

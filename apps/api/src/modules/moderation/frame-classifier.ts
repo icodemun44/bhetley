@@ -11,7 +11,7 @@ export interface FrameClassifier {
   classify(imageBytes: Buffer): Promise<FrameModerationResult>;
 }
 
-const MOCK_FLAG_MARKER = Buffer.from("NEPCHAT_TEST_FLAG_FRAME");
+const MOCK_FLAG_MARKER = Buffer.from("BHETLY_TEST_FLAG_FRAME");
 
 class MockFrameClassifier implements FrameClassifier {
   async classify(imageBytes: Buffer): Promise<FrameModerationResult> {

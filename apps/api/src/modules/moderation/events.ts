@@ -1,4 +1,4 @@
-import { ClientSocketEvent, ModerationEventType, SessionEndReason } from "@nepchat/types";
+import { ClientSocketEvent, ModerationEventType, SessionEndReason } from "@bhetly/types";
 import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
 import { logger } from "../../shared/logger.js";
 import { endActiveSessionForSocket } from "../matching/events.js";

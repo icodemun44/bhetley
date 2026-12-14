@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { cn } from "@nepchat/design-system";
+import { cn } from "@bhetly/design-system";
 
 export interface NavLinkProps {
   href: string;

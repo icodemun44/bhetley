@@ -1,5 +1,5 @@
 import { parseCookie as parseCookieHeader } from "cookie";
-import { ParticipantKind } from "@nepchat/types";
+import { ParticipantKind } from "@bhetly/types";
 import type { RequestActor } from "../middleware/require-auth.js";
 import { verifyAccessToken } from "../../modules/auth/tokens.js";
 import { GUEST_COOKIE_NAME, decodeGuestCookie } from "../../modules/auth/guest-cookie.js";

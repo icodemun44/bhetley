@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ParticipantKind } from "@nepchat/types";
-import { Logo } from "@nepchat/design-system";
+import { ParticipantKind } from "@bhetly/types";
+import { Logo } from "@bhetly/design-system";
 import { useMe } from "./useMe";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 

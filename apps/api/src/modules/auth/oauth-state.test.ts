@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OAuthReturnApp } from "@nepchat/types";
+import { OAuthReturnApp } from "@bhetly/types";
 import { createOAuthNonce, decodeOAuthState, encodeOAuthState } from "./oauth-state.js";
 
 describe("OAuth state encode/decode", () => {

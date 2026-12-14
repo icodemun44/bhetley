@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useInfiniteCursorPage } from "@nepchat/hooks";
-import { ApiRequestError, type SessionHistoryPartner } from "@nepchat/client";
-import { ApiErrorCode, ChatMode, ParticipantKind } from "@nepchat/types";
-import { Button, buttonVariants, LiveRegion, Spinner } from "@nepchat/design-system";
+import { useInfiniteCursorPage } from "@bhetly/hooks";
+import { ApiRequestError, type SessionHistoryPartner } from "@bhetly/client";
+import { ApiErrorCode, ChatMode, ParticipantKind } from "@bhetly/types";
+import { Button, buttonVariants, LiveRegion, Spinner } from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 import { useMe } from "@/features/auth/useMe";
 

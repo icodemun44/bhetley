@@ -1,4 +1,4 @@
-import { generateOpaqueToken } from "@nepchat/utils";
+import { generateOpaqueToken } from "@bhetly/utils";
 
 const EXCHANGE_CODE_TTL_MS = 60_000;
 

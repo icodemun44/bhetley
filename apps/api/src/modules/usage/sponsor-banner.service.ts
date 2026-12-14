@@ -1,4 +1,4 @@
-import { SponsorBannerSlot } from "@nepchat/types";
+import { SponsorBannerSlot } from "@bhetly/types";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
 

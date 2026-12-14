@@ -4,7 +4,7 @@ import {
   ServerSocketEvent,
   SessionEndReason,
   SocketErrorCode,
-} from "@nepchat/types";
+} from "@bhetly/types";
 import type { AppSocket, AppSocketServer } from "../../shared/socket/types.js";
 import { logger } from "../../shared/logger.js";
 import { endActiveSessionForSocket } from "../matching/events.js";

@@ -1,4 +1,4 @@
-import type { ChatMode, CursorPage, SessionEndReason } from "@nepchat/types";
+import type { ChatMode, CursorPage, SessionEndReason } from "@bhetly/types";
 import type { ApiClientCore } from "./create-api-client.js";
 
 export interface SessionHistoryPartner {

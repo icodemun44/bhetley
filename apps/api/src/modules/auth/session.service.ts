@@ -1,5 +1,5 @@
 import type { User } from "@prisma/client";
-import { hashForLookup } from "@nepchat/utils";
+import { hashForLookup } from "@bhetly/utils";
 import { AppError } from "../../shared/errors/app-error.js";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";

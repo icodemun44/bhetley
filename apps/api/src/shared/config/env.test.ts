@@ -56,7 +56,7 @@ describe("production environment guards", () => {
       GOOGLE_OAUTH_CLIENT_ID: "real-client-id",
       GOOGLE_OAUTH_CLIENT_SECRET: "real-client-secret",
       MODERATION_FRAME_PROVIDER: "onnx",
-      NSFW_MODEL_PATH: "/etc/nepchat/nsfw-model.onnx",
+      NSFW_MODEL_PATH: "/etc/bhetly/nsfw-model.onnx",
       REDIS_URL: "redis://redis.internal:6379",
       REALTIME_DRIVER: "",
     });
@@ -73,7 +73,7 @@ describe("production environment guards", () => {
       GOOGLE_OAUTH_CLIENT_ID: "real-client-id",
       GOOGLE_OAUTH_CLIENT_SECRET: "real-client-secret",
       MODERATION_FRAME_PROVIDER: "onnx",
-      NSFW_MODEL_PATH: "/etc/nepchat/nsfw-model.onnx",
+      NSFW_MODEL_PATH: "/etc/bhetly/nsfw-model.onnx",
       REDIS_URL: "",
       REALTIME_DRIVER: "",
     });

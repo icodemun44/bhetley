@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { ChatMode, ParticipantKind, SessionEndReason } from "@nepchat/types";
+import { ChatMode, ParticipantKind, SessionEndReason } from "@bhetly/types";
 import { prisma } from "../../shared/prisma/client.js";
 import { endChatSession, markChatSessionConnected, startChatSession } from "./service.js";
 

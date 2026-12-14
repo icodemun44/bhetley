@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { IconButton } from "@nepchat/design-system";
+import { IconButton } from "@bhetly/design-system";
 import { Theme, THEME_STORAGE_KEY, isValidTheme } from "./config";
 
 function readInitialTheme(): Theme {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "@nepchat/design-system";
+import { cn } from "@bhetly/design-system";
 
 export const HeaderBarVariant = {
   Flush: "flush",

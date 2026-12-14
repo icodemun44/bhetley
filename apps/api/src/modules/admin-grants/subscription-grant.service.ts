@@ -1,4 +1,4 @@
-import type { SubscriptionPlan } from "@nepchat/types";
+import type { SubscriptionPlan } from "@bhetly/types";
 import {
   activateOrExtendSubscriptionFromPayment,
   type SubscriptionActivationResult,

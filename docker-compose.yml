@@ -1,19 +1,19 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: nepchat-postgres
+    container_name: bhetly-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-nepchat}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nepchat}
-      POSTGRES_DB: ${POSTGRES_DB:-nepchat}
+      POSTGRES_USER: ${POSTGRES_USER:-bhetly}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bhetly}
+      POSTGRES_DB: ${POSTGRES_DB:-bhetly}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./docker/postgres-initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nepchat} -d ${POSTGRES_DB:-nepchat}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bhetly} -d ${POSTGRES_DB:-bhetly}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -21,7 +21,7 @@ services:
 
   coturn:
     image: coturn/coturn:4.6
-    container_name: nepchat-coturn
+    container_name: bhetly-coturn
     restart: unless-stopped
     command:
       - -n
@@ -31,7 +31,7 @@ services:
       - --max-port=49200
       - --use-auth-secret
       - --static-auth-secret=${TURN_STATIC_AUTH_SECRET}
-      - --realm=nepchat.local
+      - --realm=bhetly.local
       - --no-cli
       - --no-tls
       - --no-dtls
@@ -42,7 +42,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: nepchat-redis
+    container_name: bhetly-redis
     restart: unless-stopped
     ports:
       - "${REDIS_PORT:-6380}:6379"

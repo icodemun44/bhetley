@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ReportStatus } from "@nepchat/types";
-import type { AdminReportSummary } from "@nepchat/client";
+import { ReportStatus } from "@bhetly/types";
+import type { AdminReportSummary } from "@bhetly/client";
 import {
   Badge,
   type BadgeVariant,
@@ -18,8 +18,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@nepchat/design-system";
-import { useApiClient, useInfiniteCursorPage } from "@nepchat/hooks";
+} from "@bhetly/design-system";
+import { useApiClient, useInfiniteCursorPage } from "@bhetly/hooks";
 
 const STATUS_FILTERS: { label: string; value: ReportStatus | null }[] = [
   { label: "All", value: null },

@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
-import { OAuthReturnApp, ParticipantKind } from "@nepchat/types";
-import { constantTimeEqual } from "@nepchat/utils";
+import { OAuthReturnApp, ParticipantKind } from "@bhetly/types";
+import { constantTimeEqual } from "@bhetly/utils";
 import { env } from "../../shared/config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { logger } from "../../shared/logger.js";

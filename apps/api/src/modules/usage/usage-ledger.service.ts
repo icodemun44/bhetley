@@ -1,4 +1,4 @@
-import { getNepalDateKey } from "@nepchat/utils";
+import { getNepalDateKey } from "@bhetly/utils";
 import { prisma } from "../../shared/prisma/client.js";
 
 export async function getSecondsUsedToday(

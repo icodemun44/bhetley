@@ -1,6 +1,6 @@
 # Realtime architecture — Redis, Socket.IO, WebRTC, Coturn
 
-How NepChat's realtime layer is split. This is the application architecture; it
+How Bhetly's realtime layer is split. This is the application architecture; it
 does not imply any particular hosting. See "Future production scaling" at the
 bottom for what changes when there is more than one API instance — **not built
 yet**.
@@ -22,7 +22,7 @@ Redis, media over direct P2P WebRTC, Coturn as fallback relay only.**
 
 ```
 User A
-  ├── HTTPS ──────────────► API (REST via @nepchat/client)        ← Postgres
+  ├── HTTPS ──────────────► API (REST via @bhetly/client)        ← Postgres
   ├── Socket.IO ──────────► API (matchmaking, signaling relay)    ← Redis
   └── WebRTC ─────────────► User B         (direct P2P media)
                               └── if P2P fails ──► Coturn ──► User B
@@ -54,7 +54,7 @@ Single reusable connection: `shared/redis/redis.client.ts#getRedis()` is the onl
 place an `ioredis` client is constructed (the adapter gets two `.duplicate()`s).
 Modules never `new Redis()`.
 
-### Redis key namespace (`REDIS_KEY_PREFIX`, default `nepchat:`)
+### Redis key namespace (`REDIS_KEY_PREFIX`, default `bhetly:`)
 
 | Key                                 | Type          | TTL                                    | Purpose                                 |
 | ----------------------------------- | ------------- | -------------------------------------- | --------------------------------------- |
@@ -130,7 +130,7 @@ are actually waiting to be paired.
 | 4 — TURN relay | Mode 3 with coturn reachable; NAT blocks the direct path, or set `FEATURE_FORCE_TURN_RELAY=true`          | + media falls back through Coturn                                         |
 
 `docker compose up -d` now starts **Postgres + Redis + Coturn** (Redis is no
-longer behind a `stage2` profile). NepChat's Redis is published on host port
+longer behind a `stage2` profile). Bhetly's Redis is published on host port
 **6380** (6379 is a common collision).
 
 ## STUN / TURN

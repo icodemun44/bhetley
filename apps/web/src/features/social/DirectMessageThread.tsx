@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/features/auth/useMe";
 import { useTranslations } from "next-intl";
-import { useInfiniteCursorPage } from "@nepchat/hooks";
-import { ApiRequestError } from "@nepchat/client";
-import { ParticipantKind } from "@nepchat/types";
+import { useInfiniteCursorPage } from "@bhetly/hooks";
+import { ApiRequestError } from "@bhetly/client";
+import { ParticipantKind } from "@bhetly/types";
 import {
   Button,
   buttonVariants,
@@ -15,7 +15,7 @@ import {
   MessageComposer,
   MessageThread,
   Spinner,
-} from "@nepchat/design-system";
+} from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 import { SendCoinsDialog } from "@/features/coins/SendCoinsDialog";
 

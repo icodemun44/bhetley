@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { OAuthReturnApp, UserRole } from "@nepchat/types";
-import type { AuthUser } from "@nepchat/client";
-import { buttonVariants, cn, GoogleIcon, Spinner } from "@nepchat/design-system";
-import { useApiClient } from "@nepchat/hooks";
+import { OAuthReturnApp, UserRole } from "@bhetly/types";
+import type { AuthUser } from "@bhetly/client";
+import { buttonVariants, cn, GoogleIcon, Spinner } from "@bhetly/design-system";
+import { useApiClient } from "@bhetly/hooks";
 import { API_BASE_URL } from "@/lib/api-client";
 
 const WEB_URL = import.meta.env.VITE_WEB_URL ?? "http://localhost:3000";

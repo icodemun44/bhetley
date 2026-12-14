@@ -1,5 +1,5 @@
 {
-  "name": "@nepchat/components",
+  "name": "@bhetly/components",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -23,7 +23,7 @@
     "clean": "rimraf dist .turbo"
   },
   "dependencies": {
-    "@nepchat/design-system": "workspace:*"
+    "@bhetly/design-system": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0"

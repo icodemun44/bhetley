@@ -10,7 +10,7 @@ import {
   type WebrtcConnectedPayload,
   type WebrtcIceCandidatePayload,
   type WebrtcOfferPayload,
-} from "@nepchat/types";
+} from "@bhetly/types";
 
 export const WebRtcConnectionState = {
   New: "new",

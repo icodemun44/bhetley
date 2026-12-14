@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/features/auth/useMe";
 import { useTranslations } from "next-intl";
-import { useInfiniteCursorPage } from "@nepchat/hooks";
-import { ParticipantKind } from "@nepchat/types";
+import { useInfiniteCursorPage } from "@bhetly/hooks";
+import { ParticipantKind } from "@bhetly/types";
 import {
   Avatar,
   AvatarFallback,
@@ -15,7 +15,7 @@ import {
   cn,
   LiveRegion,
   Spinner,
-} from "@nepchat/design-system";
+} from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 
 const ConnectionsTab = {

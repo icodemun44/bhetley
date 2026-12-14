@@ -1,4 +1,4 @@
-import type { AnalyticsRetentionBucket, AnalyticsRetentionResult } from "@nepchat/client";
+import type { AnalyticsRetentionBucket, AnalyticsRetentionResult } from "@bhetly/client";
 import {
   Table,
   TableBody,
@@ -6,7 +6,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@nepchat/design-system";
+} from "@bhetly/design-system";
 import { formatCount, formatPercent } from "./format";
 
 export interface RetentionSectionProps {

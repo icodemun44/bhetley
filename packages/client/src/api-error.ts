@@ -1,4 +1,4 @@
-import { ApiErrorCode, type ApiErrorBody } from "@nepchat/types";
+import { ApiErrorCode, type ApiErrorBody } from "@bhetly/types";
 
 export class ApiRequestError extends Error {
   readonly code: ApiErrorCode;

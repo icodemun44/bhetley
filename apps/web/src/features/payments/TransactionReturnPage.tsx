@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { buttonVariants, LiveRegion, Spinner } from "@nepchat/design-system";
+import { buttonVariants, LiveRegion, Spinner } from "@bhetly/design-system";
 import { apiClient } from "@/lib/api-client";
 
 export type TransactionReturnOutcome = "success" | "failure";

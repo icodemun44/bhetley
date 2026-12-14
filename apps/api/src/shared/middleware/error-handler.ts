@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { ZodError } from "zod";
-import { ApiErrorCode } from "@nepchat/types";
+import { ApiErrorCode } from "@bhetly/types";
 import { AppError } from "../errors/app-error.js";
 import { sendError } from "../http/respond.js";
 import { logger } from "../logger.js";

@@ -1,6 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
-import type { UserRole } from "@nepchat/types";
-import { generateOpaqueToken, hashForLookup } from "@nepchat/utils";
+import type { UserRole } from "@bhetly/types";
+import { generateOpaqueToken, hashForLookup } from "@bhetly/utils";
 import { env } from "../../shared/config/env.js";
 import { parseDurationToMs } from "../../shared/time/duration.js";
 

@@ -1,4 +1,4 @@
-# NepChat
+# Bhetly
 
 Nepal-only anonymous 1:1 video and text chat. Node.js + React monorepo, structured as a modular
 monolith so it can move fast now and split into separate services later without a rewrite.
@@ -29,9 +29,9 @@ cp apps/admin/.env.example apps/admin/.env
 docker compose up -d
 
 # 4. Set up the database
-pnpm --filter @nepchat/api db:generate
-pnpm --filter @nepchat/api db:migrate
-pnpm --filter @nepchat/api db:seed
+pnpm --filter @bhetly/api db:generate
+pnpm --filter @bhetly/api db:migrate
+pnpm --filter @bhetly/api db:seed
 
 # 5. Run everything
 pnpm dev
@@ -89,12 +89,12 @@ Reset to a clean state:
 ```bash
 docker compose down -v
 docker compose up -d
-pnpm --filter @nepchat/api db:migrate
-pnpm --filter @nepchat/api db:migrate:test   # applies the same migrations to nepchat_test
-pnpm --filter @nepchat/api db:seed
+pnpm --filter @bhetly/api db:migrate
+pnpm --filter @bhetly/api db:migrate:test   # applies the same migrations to bhetly_test
+pnpm --filter @bhetly/api db:seed
 ```
 
-`docker compose up -d` creates the `nepchat_test` database automatically on a fresh volume (see
+`docker compose up -d` creates the `bhetly_test` database automatically on a fresh volume (see
 `docker/postgres-initdb/`) — tests and app code never share a database.
 
 ### Realtime driver (Redis vs in-memory)
@@ -131,7 +131,7 @@ Team screen.
 
 ## Database Scripts
 
-Run from `apps/api` (or via `pnpm --filter @nepchat/api <script>`):
+Run from `apps/api` (or via `pnpm --filter @bhetly/api <script>`):
 
 | Script        | Purpose                                   |
 | ------------- | ----------------------------------------- |

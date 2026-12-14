@@ -1,5 +1,5 @@
-import type { CursorPage } from "@nepchat/types";
-import { FollowStatus } from "@nepchat/types";
+import type { CursorPage } from "@bhetly/types";
+import { FollowStatus } from "@bhetly/types";
 import { prisma } from "../../shared/prisma/client.js";
 
 const CONNECTIONS_PAGE_SIZE = 30;

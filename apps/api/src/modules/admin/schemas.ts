@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AccountStatus, ReportStatus } from "@nepchat/types";
+import { AccountStatus, ReportStatus } from "@bhetly/types";
 
 export const cursorQuerySchema = z.object({
   cursor: z.string().min(1).optional(),

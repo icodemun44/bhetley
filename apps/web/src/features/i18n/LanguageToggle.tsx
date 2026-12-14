@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { Globe } from "lucide-react";
-import { IconButton } from "@nepchat/design-system";
+import { IconButton } from "@bhetly/design-system";
 import { Locale, LOCALE_COOKIE_NAME } from "@/i18n/config";
 
 const COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;

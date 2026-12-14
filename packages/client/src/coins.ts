@@ -1,4 +1,4 @@
-import type { CoinGiftStatus, CursorPage, PaymentStatus } from "@nepchat/types";
+import type { CoinGiftStatus, CursorPage, PaymentStatus } from "@bhetly/types";
 import type { ApiClientCore } from "./create-api-client.js";
 import type { EsewaFormFields } from "./payments.js";
 

@@ -53,27 +53,27 @@ importers:
 
   apps/admin:
     dependencies:
+      '@bhetly/client':
+        specifier: workspace:*
+        version: link:../../packages/client
+      '@bhetly/components':
+        specifier: workspace:*
+        version: link:../../packages/components
+      '@bhetly/design-system':
+        specifier: workspace:*
+        version: link:../../packages/design-system
+      '@bhetly/hooks':
+        specifier: workspace:*
+        version: link:../../packages/hooks
+      '@bhetly/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@fontsource/noto-sans':
         specifier: ^5.2.10
         version: 5.3.0
       '@fontsource/noto-sans-devanagari':
         specifier: ^5.2.7
         version: 5.3.0
-      '@nepchat/client':
-        specifier: workspace:*
-        version: link:../../packages/client
-      '@nepchat/components':
-        specifier: workspace:*
-        version: link:../../packages/components
-      '@nepchat/design-system':
-        specifier: workspace:*
-        version: link:../../packages/design-system
-      '@nepchat/hooks':
-        specifier: workspace:*
-        version: link:../../packages/hooks
-      '@nepchat/types':
-        specifier: workspace:*
-        version: link:../../packages/types
       '@tanstack/react-query':
         specifier: ^5.90.6
         version: 5.102.2(react@19.2.8)
@@ -120,10 +120,10 @@ importers:
 
   apps/api:
     dependencies:
-      '@nepchat/types':
+      '@bhetly/types':
         specifier: workspace:*
         version: link:../../packages/types
-      '@nepchat/utils':
+      '@bhetly/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       '@prisma/client':
@@ -214,22 +214,22 @@ importers:
 
   apps/web:
     dependencies:
-      '@nepchat/client':
+      '@bhetly/client':
         specifier: workspace:*
         version: link:../../packages/client
-      '@nepchat/components':
+      '@bhetly/components':
         specifier: workspace:*
         version: link:../../packages/components
-      '@nepchat/design-system':
+      '@bhetly/design-system':
         specifier: workspace:*
         version: link:../../packages/design-system
-      '@nepchat/hooks':
+      '@bhetly/hooks':
         specifier: workspace:*
         version: link:../../packages/hooks
-      '@nepchat/types':
+      '@bhetly/types':
         specifier: workspace:*
         version: link:../../packages/types
-      '@nepchat/utils':
+      '@bhetly/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       '@tanstack/react-query':
@@ -281,7 +281,7 @@ importers:
 
   packages/client:
     dependencies:
-      '@nepchat/types':
+      '@bhetly/types':
         specifier: workspace:*
         version: link:../types
       axios:
@@ -297,7 +297,7 @@ importers:
 
   packages/components:
     dependencies:
-      '@nepchat/design-system':
+      '@bhetly/design-system':
         specifier: workspace:*
         version: link:../design-system
     devDependencies:
@@ -362,10 +362,10 @@ importers:
 
   packages/hooks:
     dependencies:
-      '@nepchat/client':
+      '@bhetly/client':
         specifier: workspace:*
         version: link:../client
-      '@nepchat/types':
+      '@bhetly/types':
         specifier: workspace:*
         version: link:../types
       '@tanstack/react-query':

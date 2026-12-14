@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type SponsorBannerConfig } from "@nepchat/client";
-import { SponsorBannerSlot } from "@nepchat/types";
-import { Button, Form, Input } from "@nepchat/design-system";
-import { useApiClient } from "@nepchat/hooks";
+import { type SponsorBannerConfig } from "@bhetly/client";
+import { SponsorBannerSlot } from "@bhetly/types";
+import { Button, Form, Input } from "@bhetly/design-system";
+import { useApiClient } from "@bhetly/hooks";
 import { describeError } from "../../lib/describe-error";
 
 const SPONSOR_BANNERS_QUERY_KEY = ["sponsor-banners"];

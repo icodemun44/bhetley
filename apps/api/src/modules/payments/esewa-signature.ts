@@ -1,4 +1,4 @@
-import { signHmacSha256, verifyHmacSha256 } from "@nepchat/utils";
+import { signHmacSha256, verifyHmacSha256 } from "@bhetly/utils";
 import { z } from "zod";
 import { getEsewaSecretKey } from "./esewa-config.js";
 

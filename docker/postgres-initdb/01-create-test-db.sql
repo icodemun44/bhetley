@@ -1,1 +1,1 @@
-CREATE DATABASE nepchat_test;
+CREATE DATABASE bhetly_test;

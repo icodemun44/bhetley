@@ -7,7 +7,7 @@ import {
   ServerSocketEvent,
   type TimeExpiredPayload,
   type UsageUpdatePayload,
-} from "@nepchat/types";
+} from "@bhetly/types";
 
 const HEARTBEAT_INTERVAL_MS = 20_000;
 

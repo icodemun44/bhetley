@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { ParticipantKind, UserRole } from "@nepchat/types";
-import { encryptWithKey, hashForLookup } from "@nepchat/utils";
+import { ParticipantKind, UserRole } from "@bhetly/types";
+import { encryptWithKey, hashForLookup } from "@bhetly/utils";
 import { env } from "../../shared/config/env.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { updateProfile } from "./profile.service.js";
