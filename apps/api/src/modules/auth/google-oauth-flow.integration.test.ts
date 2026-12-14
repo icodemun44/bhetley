@@ -1,9 +1,19 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../../app.js";
 import { prisma } from "../../shared/prisma/client.js";
 import { env } from "../../shared/config/env.js";
 import { hashForLookup } from "@nepchat/utils";
+import { GUEST_COOKIE_NAME } from "./guest-cookie.js";
+import { googleOAuthPerIpLimiter } from "./google-oauth-rate-limits.js";
+
+function clearedGuestCookieHeader(setCookieHeaders: string[] | undefined): string | undefined {
+  return setCookieHeaders?.find((cookie) => cookie.startsWith(`${GUEST_COOKIE_NAME}=`));
+}
+
+beforeEach(() => {
+  googleOAuthPerIpLimiter.reset();
+});
 
 const app = createApp();
 const testEmails: string[] = [];
@@ -57,6 +67,41 @@ describe("Google OAuth sign-in (mock provider)", () => {
     expect(user?.googleId).not.toBeNull();
   });
 
+  it("clears the guest cookie on a successful sign-in, so it can't outlive the upgraded participant", async () => {
+    const email = trackEmail("agent-e2e-clears-guest-cookie@example.com");
+    const agent = request.agent(app);
+
+    const startResponse = await agent
+      .get("/auth/google/start")
+      .query({ tosAccepted: "true", ageAttested: "true", mockEmail: email });
+    const callbackResponse = await agent.get(
+      callbackPathFromRedirect(startResponse.headers.location),
+    );
+
+    const clearedGuestCookie = clearedGuestCookieHeader(
+      callbackResponse.headers["set-cookie"] as string[] | undefined,
+    );
+    expect(clearedGuestCookie).toBeDefined();
+    expect(clearedGuestCookie).toMatch(/Expires=Thu, 01 Jan 1970/);
+  });
+
+  it("clears the guest cookie on logout", async () => {
+    const email = trackEmail("agent-e2e-logout-clears-guest-cookie@example.com");
+    const agent = request.agent(app);
+
+    const startResponse = await agent
+      .get("/auth/google/start")
+      .query({ tosAccepted: "true", ageAttested: "true", mockEmail: email });
+    await agent.get(callbackPathFromRedirect(startResponse.headers.location));
+
+    const logoutResponse = await agent.post("/auth/session/logout");
+    const clearedGuestCookie = clearedGuestCookieHeader(
+      logoutResponse.headers["set-cookie"] as string[] | undefined,
+    );
+    expect(clearedGuestCookie).toBeDefined();
+    expect(clearedGuestCookie).toMatch(/Expires=Thu, 01 Jan 1970/);
+  });
+
   it("logs an existing Google user back in instead of creating a duplicate account", async () => {
     const email = trackEmail("agent-e2e-repeat@example.com");
 
@@ -95,7 +140,7 @@ describe("Google OAuth sign-in (mock provider)", () => {
     expect(callbackResponse.headers.location).toBe(`${env.WEB_APP_URL}/admin-invite?token=abc123`);
   });
 
-  it("ignores a returnTo that is not a local path", async () => {
+  it("redirects to a login error page for a returnTo that is not a local path, rather than exposing a raw error", async () => {
     const agent = request.agent(app);
     const response = await agent.get("/auth/google/start").query({
       tosAccepted: "true",
@@ -103,16 +148,35 @@ describe("Google OAuth sign-in (mock provider)", () => {
       returnTo: "https://evil.example.com",
     });
 
-    expect(response.body.error.code).toBe("VALIDATION_FAILED");
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe(`${env.WEB_APP_URL}/login?oauthError=1`);
   });
 
-  it("rejects starting the flow without accepting the ToS and age attestation", async () => {
+  it("redirects to a login error page when starting the flow without accepting the ToS and age attestation", async () => {
     const agent = request.agent(app);
     const response = await agent
       .get("/auth/google/start")
       .query({ tosAccepted: "false", ageAttested: "true" });
 
-    expect(response.body.error.code).toBe("VALIDATION_FAILED");
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe(`${env.WEB_APP_URL}/login?oauthError=1`);
+  });
+
+  it("redirects an already-signed-in user home instead of erroring", async () => {
+    const email = trackEmail("agent-e2e-already-signed-in@example.com");
+    const agent = request.agent(app);
+
+    const startResponse = await agent
+      .get("/auth/google/start")
+      .query({ tosAccepted: "true", ageAttested: "true", mockEmail: email });
+    await agent.get(callbackPathFromRedirect(startResponse.headers.location));
+
+    const secondStart = await agent
+      .get("/auth/google/start")
+      .query({ tosAccepted: "true", ageAttested: "true" });
+
+    expect(secondStart.status).toBe(302);
+    expect(secondStart.headers.location).toBe(env.WEB_APP_URL);
   });
 
   it("refuses to re-login a banned account, redirecting to the login error page", async () => {

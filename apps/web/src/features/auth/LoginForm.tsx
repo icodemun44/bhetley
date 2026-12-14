@@ -1,13 +1,26 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useQuery } from "@tanstack/react-query";
+import { ParticipantKind } from "@nepchat/types";
+import { apiClient } from "@/lib/api-client";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 
 export function LoginForm() {
   const t = useTranslations("auth");
+  const router = useRouter();
   const searchParams = useSearchParams();
   const oauthFailed = searchParams.get("oauthError") === "1";
+  const meQuery = useQuery({ queryKey: ["me"], queryFn: () => apiClient.auth.me() });
+  const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
+
+  useEffect(() => {
+    if (isSignedIn) router.replace("/");
+  }, [isSignedIn, router]);
+
+  if (isSignedIn) return null;
 
   return (
     <div className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">

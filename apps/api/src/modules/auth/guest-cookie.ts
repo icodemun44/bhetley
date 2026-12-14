@@ -29,10 +29,16 @@ export function decodeGuestCookie(cookieValue: string): string | null {
   return participantId;
 }
 
-export const guestCookieOptions = {
+const baseGuestCookieOptions = {
   httpOnly: true,
   secure: isCrossSiteDeployment || env.NODE_ENV === "production",
   sameSite: isCrossSiteDeployment ? ("none" as const) : ("lax" as const),
-  maxAge: GUEST_COOKIE_MAX_AGE_MS,
   path: "/",
 };
+
+export const guestCookieOptions = {
+  ...baseGuestCookieOptions,
+  maxAge: GUEST_COOKIE_MAX_AGE_MS,
+};
+
+export const clearedGuestCookieOptions = baseGuestCookieOptions;

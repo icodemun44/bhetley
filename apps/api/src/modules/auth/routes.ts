@@ -16,6 +16,7 @@ import {
   clearedOauthNonceCookieOptions,
   oauthNonceCookieOptions,
 } from "./oauth-nonce-cookie.js";
+import { GUEST_COOKIE_NAME, clearedGuestCookieOptions } from "./guest-cookie.js";
 import { googleOAuthPerIpLimiter } from "./google-oauth-rate-limits.js";
 import { sessionActionLimiter } from "./session-rate-limits.js";
 import {
@@ -54,23 +55,27 @@ export function deviceContextFrom(req: {
   };
 }
 
-authRouter.get("/auth/google/start", async (req, res, next) => {
+authRouter.get("/auth/google/start", async (req, res) => {
   try {
     const ip = req.ip ?? "unknown";
     if (!googleOAuthPerIpLimiter.consume(ip).allowed) {
-      throw AppError.rateLimited("Too many sign-in attempts from this network. Try again later");
+      redirectToLoginWithError(res);
+      return;
     }
 
     if (!req.actor) {
-      throw AppError.rateLimited("Too many requests from this network. Try again later");
+      redirectToLoginWithError(res);
+      return;
     }
     if (req.actor.kind !== ParticipantKind.Guest) {
-      throw AppError.validation("You're already signed in");
+      res.redirect(env.WEB_APP_URL);
+      return;
     }
 
     const query = googleStartQuerySchema.parse(req.query);
     if (!query.tosAccepted || !query.ageAttested) {
-      throw AppError.validation("Accept the Terms of Service and confirm your age to continue");
+      redirectToLoginWithError(res);
+      return;
     }
 
     const nonce = createOAuthNonce();
@@ -91,7 +96,8 @@ authRouter.get("/auth/google/start", async (req, res, next) => {
     );
     res.redirect(authorizationUrl);
   } catch (error) {
-    next(error);
+    logger.error({ err: error }, "google oauth start failed");
+    redirectToLoginWithError(res);
   }
 });
 
@@ -142,6 +148,7 @@ authRouter.get("/auth/google/callback", async (req, res) => {
     const session = await issueSession(user, deviceContextFrom(req));
     res.cookie(ACCESS_TOKEN_COOKIE_NAME, session.accessToken, accessTokenCookieOptions);
     res.cookie(REFRESH_TOKEN_COOKIE_NAME, session.refreshToken, refreshTokenCookieOptions);
+    res.clearCookie(GUEST_COOKIE_NAME, clearedGuestCookieOptions);
 
     const returnTo =
       statePayload.returnTo && statePayload.returnTo.startsWith("/") ? statePayload.returnTo : "";
@@ -181,6 +188,7 @@ authRouter.post("/auth/session/logout", async (req, res, next) => {
 
     res.clearCookie(ACCESS_TOKEN_COOKIE_NAME, clearedAccessTokenCookieOptions);
     res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, clearedRefreshTokenCookieOptions);
+    res.clearCookie(GUEST_COOKIE_NAME, clearedGuestCookieOptions);
 
     sendData(res, { loggedOut: true });
   } catch (error) {
