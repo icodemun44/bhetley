@@ -38,6 +38,12 @@ export interface PaymentAttemptStatusResult {
   amountNpr: number;
 }
 
+export interface SubscriptionStatusResult {
+  isActive: boolean;
+  plan: SubscriptionPlan | null;
+  currentPeriodEnd: string | null;
+}
+
 export function createPaymentsApi(client: ApiClientCore) {
   return {
     listPlans() {
@@ -51,6 +57,9 @@ export function createPaymentsApi(client: ApiClientCore) {
     },
     getAttemptStatus(transactionUuid: string) {
       return client.get<PaymentAttemptStatusResult>(`/payments/attempts/${transactionUuid}`);
+    },
+    getSubscriptionStatus() {
+      return client.get<SubscriptionStatusResult>("/payments/subscription");
     },
   };
 }

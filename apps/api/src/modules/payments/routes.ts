@@ -20,6 +20,7 @@ import {
   paymentCallbackSchema,
   transactionUuidParamSchema,
 } from "./schemas.js";
+import { getSubscriptionStatus } from "../usage/subscription.service.js";
 
 export const paymentsRouter: Router = Router();
 
@@ -72,6 +73,16 @@ paymentsRouter.post("/payments/callback", async (req, res, next) => {
 
     const result = await resolvePaymentCallback(payload);
     sendData(res, { status: result.attempt.status, alreadyResolved: result.alreadyResolved });
+  } catch (error) {
+    next(error);
+  }
+});
+
+paymentsRouter.get("/payments/subscription", requireAuth, async (req, res, next) => {
+  try {
+    const actor = requireUserActor(req);
+    const status = await getSubscriptionStatus(actor.userId);
+    sendData(res, status);
   } catch (error) {
     next(error);
   }

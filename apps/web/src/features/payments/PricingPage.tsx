@@ -27,10 +27,18 @@ export function PricingPage() {
   const [openPlan, setOpenPlan] = useState<SubscriptionPlan | null>(null);
 
   const meQuery = useMe();
+  const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
+
   const plansQuery = useQuery({
     queryKey: ["payments", "plans"],
     queryFn: () => apiClient.payments.listPlans(),
   });
+  const subscriptionQuery = useQuery({
+    queryKey: ["payments", "subscription"],
+    queryFn: () => apiClient.payments.getSubscriptionStatus(),
+    enabled: isSignedIn,
+  });
+  const isAlreadyPremium = subscriptionQuery.data?.isActive ?? false;
 
   const initiateMutation = useMutation({
     mutationFn: (plan: SubscriptionPlan) => apiClient.payments.initiate(plan),
@@ -38,8 +46,6 @@ export function PricingPage() {
       redirectToEsewa(result.form);
     },
   });
-
-  const isSignedIn = meQuery.data?.kind === ParticipantKind.User;
 
   const faqs = [
     { question: t("faq1Question"), answer: t("faq1Answer") },
@@ -127,7 +133,11 @@ export function PricingPage() {
                 </li>
               ))}
             </ul>
-            {isSignedIn ? (
+            {isAlreadyPremium ? (
+              <Button disabled className="mt-auto w-full">
+                {t("currentPlanLabel")}
+              </Button>
+            ) : isSignedIn ? (
               <Button
                 onClick={() => setOpenPlan(premiumPlan.plan)}
                 className="mt-auto w-full bg-primary text-primary-foreground hover:bg-primary/90"

@@ -205,6 +205,58 @@ describe("POST /payments/callback", () => {
   });
 });
 
+describe("GET /payments/subscription", () => {
+  it("rejects an unauthenticated request", async () => {
+    const response = await request(app).get("/payments/subscription");
+    expect(response.body.error.code).toBe("UNAUTHORIZED");
+  });
+
+  it("reports no active subscription for a user who never bought one", async () => {
+    const user = await newAuthenticatedUser("no-subscription");
+
+    const response = await request(app).get("/payments/subscription").set("Cookie", user.cookie);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual({ isActive: false, plan: null, currentPeriodEnd: null });
+  });
+
+  it("reports an active subscription once granted", async () => {
+    const user = await newAuthenticatedUser("active-subscription");
+    const periodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    await prisma.subscription.create({
+      data: {
+        userId: user.id,
+        plan: "PREMIUM_MONTHLY",
+        status: "ACTIVE",
+        currentPeriodEnd: periodEnd,
+      },
+    });
+
+    const response = await request(app).get("/payments/subscription").set("Cookie", user.cookie);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.isActive).toBe(true);
+    expect(response.body.data.plan).toBe("PREMIUM_MONTHLY");
+    expect(response.body.data.currentPeriodEnd).toBe(periodEnd.toISOString());
+  });
+
+  it("reports an expired subscription as not active", async () => {
+    const user = await newAuthenticatedUser("expired-subscription");
+    await prisma.subscription.create({
+      data: {
+        userId: user.id,
+        plan: "PREMIUM_MONTHLY",
+        status: "ACTIVE",
+        currentPeriodEnd: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      },
+    });
+
+    const response = await request(app).get("/payments/subscription").set("Cookie", user.cookie);
+
+    expect(response.body.data.isActive).toBe(false);
+  });
+});
+
 describe("GET /payments/attempts/:transactionUuid", () => {
   it("only returns an attempt to the user who owns it", async () => {
     const owner = await newAuthenticatedUser("attempt-owner");

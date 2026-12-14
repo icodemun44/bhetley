@@ -2,6 +2,21 @@ import type { Prisma, Subscription, SubscriptionEvent } from "@prisma/client";
 import { SubscriptionEventType, SubscriptionStatus, type SubscriptionPlan } from "@nepchat/types";
 import { prisma } from "../../shared/prisma/client.js";
 
+export interface SubscriptionStatusResult {
+  isActive: boolean;
+  plan: SubscriptionPlan | null;
+  currentPeriodEnd: Date | null;
+}
+
+export async function getSubscriptionStatus(userId: string): Promise<SubscriptionStatusResult> {
+  const subscription = await prisma.subscription.findUnique({ where: { userId } });
+  return {
+    isActive: isSubscriptionActive(subscription),
+    plan: subscription?.plan ?? null,
+    currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
+  };
+}
+
 export function isSubscriptionActive(
   subscription: Pick<Subscription, "status" | "currentPeriodEnd"> | null,
   now: Date = new Date(),

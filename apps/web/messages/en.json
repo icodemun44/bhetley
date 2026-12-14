@@ -196,6 +196,7 @@
     "premiumMonthlyDescription": "Unlimited daily video and text chat time.",
     "priceLabel": "Rs. {price}/month",
     "upgradeButton": "Upgrade",
+    "currentPlanLabel": "Your current plan",
     "signInToUpgrade": "Sign in to upgrade",
     "confirmTitle": "Confirm your purchase",
     "confirmDescription": "You'll be redirected to eSewa to pay Rs. {price}. Your subscription starts as soon as the payment is confirmed.",
