@@ -73,7 +73,7 @@ export function UsersPage() {
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Users</h1>
+        <h1 className="font-display text-3xl font-normal tracking-tight text-foreground">Users</h1>
         <p className="text-muted-foreground">
           Search by nickname, phone, or email. Suspend or ban an account when needed.
         </p>

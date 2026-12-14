@@ -71,7 +71,7 @@ export function TeamPage() {
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Team</h1>
+        <h1 className="font-display text-3xl font-normal tracking-tight text-foreground">Team</h1>
         <p className="text-muted-foreground">
           Invite a new admin by email. There is no email delivery wired up yet, so share the
           generated link with them directly (Slack, WhatsApp, etc).

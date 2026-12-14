@@ -38,7 +38,9 @@ export function ModerationLogPage() {
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Moderation</h1>
+        <h1 className="font-display text-3xl font-normal tracking-tight text-foreground">
+          Moderation
+        </h1>
         <p className="text-muted-foreground">
           Automated signals from reports, flagged text, flagged video frames, and missing frame
           samples. These are not reviewed automatically — use Users or Reports to act on a

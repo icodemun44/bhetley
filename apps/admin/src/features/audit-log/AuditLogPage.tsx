@@ -30,7 +30,9 @@ export function AuditLogPage() {
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Audit log</h1>
+        <h1 className="font-display text-3xl font-normal tracking-tight text-foreground">
+          Audit log
+        </h1>
         <p className="text-muted-foreground">
           Every destructive admin action is recorded here and cannot be edited or deleted.
         </p>

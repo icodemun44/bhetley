@@ -48,7 +48,9 @@ export function PaymentsPage() {
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Payments</h1>
+        <h1 className="font-display text-3xl font-normal tracking-tight text-foreground">
+          Payments
+        </h1>
         <p className="text-muted-foreground">
           Look up a payment attempt by user id or eSewa transaction UUID.
         </p>

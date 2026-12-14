@@ -1,6 +1,8 @@
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { UserRole } from "@nepchat/types";
 import { AdminLayout, Sidebar, type SidebarItem } from "@nepchat/components";
+import { Logo } from "@nepchat/design-system";
+import { ThemeToggle } from "./features/theme/ThemeToggle";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { PlatformConfigPage } from "./features/platform-config/PlatformConfigPage";
 import { ReportsPage } from "./features/reports/ReportsPage";
@@ -31,7 +33,15 @@ export function App() {
 
   return (
     <AdminLayout
-      brand="Bhetley Admin"
+      brand={
+        <span className="flex items-center gap-2">
+          <Logo showWordmark={false} size={24} />
+          <span className="font-display text-lg font-normal tracking-tight text-foreground">
+            Admin
+          </span>
+        </span>
+      }
+      headerActions={<ThemeToggle />}
       sidebar={
         <Sidebar
           items={navItems}

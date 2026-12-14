@@ -80,15 +80,22 @@ export function ReportsPage() {
   });
 
   function openReview(report: AdminReportSummary): void {
+    const currentStatusIsAnOutcome = REVIEW_OPTIONS.some(
+      (option) => option.value === report.status,
+    );
     setReviewing(report);
-    setReviewStatus(ReportStatus.UnderReview);
+    setReviewStatus(
+      currentStatusIsAnOutcome ? (report.status as ReportStatus) : ReportStatus.UnderReview,
+    );
     setNotes(report.resolutionNotes ?? "");
   }
 
   return (
     <section className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Reports</h1>
+        <h1 className="font-display text-3xl font-normal tracking-tight text-foreground">
+          Reports
+        </h1>
         <p className="text-muted-foreground">
           Review reports filed by participants and take action against the reported user.
         </p>
